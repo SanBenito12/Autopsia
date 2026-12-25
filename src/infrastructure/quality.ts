@@ -1,0 +1,56 @@
+import { SourceFile } from 'ts-morph';
+import { DEFAULT_LIMITS } from '../domain/limits';
+import { QualityLimits } from '../domain/types';
+import { Fact } from './checks/ast';
+import { bugRiskFacts } from './checks/bug-risk';
+import { cleanCodeFacts } from './checks/clean-code';
+import { componentSizeFacts } from './checks/component-size';
+import { directFetchFacts } from './checks/direct-fetch';
+import { listFacts } from './checks/lists';
+import { memoryLeakFacts } from './checks/memory-leaks';
+import { reactHookFacts } from './checks/react-hooks';
+import { renderCostFacts } from './checks/render-cost';
+import { runtimeGlobalFacts } from './checks/runtime-globals';
+import { runtimeSafetyFacts } from './checks/runtime-safety';
+import { securityFacts } from './checks/security';
+import { RuntimeContext } from './platform';
+
+/** Comprobaciones que no tienen sentido fuera del móvil o de un navegador. */
+const NATIVE_ONLY = new Set<Fact['kind']>(['missing-keyboard-avoiding']);
+const NOT_IN_NODE = new Set<Fact['kind']>(['missing-keyboard-avoiding', 'console-in-prod', 'cleartext-http']);
+/** Mismo problema, distinta explicación: en web no hay bridge ni App Transport Security. */
+const WEB_VARIANT: Partial<Record<Fact['kind'], Fact['kind']>> = {
+  'console-in-prod': 'console-in-web',
+  'cleartext-http': 'cleartext-http-web',
+};
+
+function adaptToPlatform(facts: Fact[], platform: RuntimeContext['platform']): Fact[] {
+  if (platform === 'node') return facts.filter((fact) => !NOT_IN_NODE.has(fact.kind));
+  if (platform !== 'web') return facts;
+  return facts
+    .filter((fact) => !NATIVE_ONLY.has(fact.kind))
+    .map((fact) => ({ ...fact, kind: WEB_VARIANT[fact.kind] ?? fact.kind }));
+}
+
+export interface FactContext extends RuntimeContext {
+  /** El archivo pertenece a la capa de dominio: además se buscan globales del entorno. */
+  domain?: boolean;
+}
+
+export function collectCodeFacts(sf: SourceFile, limits: QualityLimits = {}, context: FactContext = { react: true }): Fact[] {
+  const resolved = { ...DEFAULT_LIMITS, ...limits };
+  const facts = [
+    ...listFacts(sf),
+    ...componentSizeFacts(sf, resolved),
+    ...directFetchFacts(sf),
+    ...memoryLeakFacts(sf),
+    ...renderCostFacts(sf),
+    ...runtimeSafetyFacts(sf),
+    ...cleanCodeFacts(sf, resolved),
+    ...bugRiskFacts(sf, context.react),
+    ...(context.react ? reactHookFacts(sf) : []),
+    ...securityFacts(sf),
+    ...runtimeGlobalFacts(sf, context.domain === true),
+  ];
+  return adaptToPlatform(facts, context.platform).sort((a, b) => a.line - b.line);
+}

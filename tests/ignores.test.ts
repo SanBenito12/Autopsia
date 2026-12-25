@@ -2,13 +2,13 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { parseIgnoreDirectives } from '../src/ignores';
-import { buildGraph } from '../src/scanner';
-import { checkDependencyDirection } from '../src/rules/dependency-direction';
-import { checkDirectDataAccess } from '../src/rules/direct-data-access';
-import { checkForbiddenExternal } from '../src/rules/forbidden-external';
-import { checkCircularDeps } from '../src/rules/circular-deps';
-import { AutopsiaConfig } from '../src/types';
+import { parseIgnoreDirectives } from '../src/domain/ignores';
+import { checkCircularDeps } from '../src/domain/rules/circular-deps';
+import { checkDependencyDirection } from '../src/domain/rules/dependency-direction';
+import { checkDirectDataAccess } from '../src/domain/rules/direct-data-access';
+import { checkForbiddenExternal } from '../src/domain/rules/forbidden-external';
+import { AutopsiaConfig } from '../src/domain/types';
+import { buildGraph } from '../src/infrastructure/scanner';
 
 describe('parseIgnoreDirectives', () => {
   it('extrae next-line con regla y razón', () => {

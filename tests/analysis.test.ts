@@ -2,9 +2,10 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { computeAnalysisCoverage, validateConfig } from '../src/analysis';
-import { buildGraph } from '../src/scanner';
-import { AutopsiaConfig } from '../src/types';
+import { validateConfig } from '../src/domain/config-validation';
+import { computeAnalysisCoverage } from '../src/domain/coverage';
+import { AutopsiaConfig } from '../src/domain/types';
+import { buildGraph } from '../src/infrastructure/scanner';
 
 let root: string;
 

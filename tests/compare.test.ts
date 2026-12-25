@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { compareReports } from '../src/compare';
-import { ScanResult, Violation } from '../src/types';
+import { compareReports } from '../src/domain/comparison';
+import { ScanResult, Violation } from '../src/domain/types';
 
 const v: Violation = { rule: 'direct-data-access', severity: 'error', file: 'src/screen.ts', message: 'axios', line: 1 };
 function report(violations: Violation[], tolerated: Violation[] = [], classifiedFiles = 1): ScanResult {

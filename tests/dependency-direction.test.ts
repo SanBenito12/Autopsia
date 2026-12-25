@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkDependencyDirection } from '../src/rules/dependency-direction';
+import { checkDependencyDirection } from '../src/domain/rules/dependency-direction';
 import { loadGraph, rel, SAMPLE_APP } from './helpers';
 
 describe('dependency-direction', () => {

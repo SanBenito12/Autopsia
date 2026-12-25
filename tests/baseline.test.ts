@@ -2,14 +2,9 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import {
-  applyBaseline,
-  Baseline,
-  baselinePath,
-  loadBaseline,
-  saveBaseline,
-} from '../src/baseline';
-import { Violation } from '../src/types';
+import { baselinePath, loadBaseline, saveBaseline } from '../src/api';
+import { applyBaseline, Baseline } from '../src/domain/baseline';
+import { Violation } from '../src/domain/types';
 
 let tmpRoot: string;
 

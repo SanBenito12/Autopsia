@@ -1,0 +1,92 @@
+import * as path from 'path';
+import { Command, ProjectFolder } from '../ports';
+import { readJson } from '../project-files';
+
+export interface ToolOptions {
+  tsconfig?: string;
+}
+
+/** Herramientas propias del proyecto; vacío cuando no se encontró ninguna. */
+export interface ProjectTools {
+  usesTypescript: boolean;
+  types: Command[];
+  lint: Command[];
+  tests: Command[];
+}
+
+interface Manifest {
+  packageManager?: string;
+  scripts?: Record<string, string>;
+}
+
+const TYPE_SCRIPTS = ['typecheck', 'type-check', 'check-types', 'check:types', 'types:check', 'tsc'];
+const LINT_SCRIPTS = ['lint:check', 'lint:ci', 'lint'];
+const TEST_SCRIPTS = ['test:ci', 'test'];
+
+/** Verificar no debe reescribir el código de nadie, quedarse esperando ni dar por bueno un test que no existe. */
+const UNSAFE_SCRIPTS = [/--(fix|write|apply)\b/, /--watch(All)?\b(?!=false)/, /no test specified/i];
+/** `tsc` sin `-b` ni `-p`: con un tsconfig de solo references no mira ningún archivo. */
+const PLAIN_TSC = /^\s*tsc(\s+--noEmit)?\s*$/;
+
+const MANAGERS = ['npm', 'yarn', 'pnpm', 'bun'];
+const LOCKFILES: Record<string, string> = { 'pnpm-lock.yaml': 'pnpm', 'yarn.lock': 'yarn', 'bun.lock': 'bun', 'bun.lockb': 'bun' };
+
+function packageManager(project: ProjectFolder, manifest: Manifest): string {
+  const declared = manifest.packageManager?.split('@')[0] ?? '';
+  if (MANAGERS.includes(declared)) return declared;
+  const lockfile = Object.keys(LOCKFILES).find((name) => project.exists(name));
+  return lockfile ? LOCKFILES[lockfile] : 'npm';
+}
+
+function findScript(manifest: Manifest, names: string[]): string | undefined {
+  return names.find((name) => {
+    const body = manifest.scripts?.[name];
+    return !!body && !UNSAFE_SCRIPTS.some((pattern) => pattern.test(body));
+  });
+}
+
+function runScript(project: ProjectFolder, manifest: Manifest, names: string[]): Command[] {
+  const name = findScript(manifest, names);
+  if (!name) return [];
+  const manager = packageManager(project, manifest);
+  return [{ label: `${manager} run ${name}`, program: manager, args: ['run', name] }];
+}
+
+/** Herramienta instalada en el propio proyecto, ejecutada con Node sin pasar por el gestor. */
+function localTool(project: ProjectFolder, script: string, label: string, args: string[]): Command[] {
+  const file = path.join(project.root, 'node_modules', script);
+  return project.exists(file) ? [{ label, program: 'node', args: [file, ...args] }] : [];
+}
+
+/**
+ * Un tsconfig que solo tiene `references` (plantilla de Vite) no comprueba
+ * ningún archivo con `tsc --noEmit`: hay que comprobar cada proyecto.
+ */
+function tsconfigTargets(project: ProjectFolder, explicit?: string): { targets: string[]; isSolution: boolean } {
+  if (explicit) return { targets: [path.resolve(explicit)], isSolution: false };
+  if (!project.exists('tsconfig.json')) return { targets: [], isSolution: false };
+  const text = project.readText('tsconfig.json');
+  const hasOwnFiles = !/"files"\s*:\s*\[\s*\]/.test(text);
+  const references = [...text.matchAll(/"path"\s*:\s*"([^"]+)"/g)].map((match) => path.resolve(project.root, match[1]));
+  if (hasOwnFiles || references.length === 0) return { targets: [path.join(project.root, 'tsconfig.json')], isSolution: false };
+  return { targets: references, isSolution: true };
+}
+
+export function findProjectTools(project: ProjectFolder, { tsconfig }: ToolOptions): ProjectTools {
+  const manifest = project.exists('package.json') ? readJson(project, 'package.json') as Manifest : {};
+  const { targets, isSolution } = tsconfigTargets(project, tsconfig);
+
+  const typeScript = findScript(manifest, TYPE_SCRIPTS);
+  const isBlind = isSolution && PLAIN_TSC.test(manifest.scripts?.[typeScript ?? ''] ?? '');
+  const compile = targets.flatMap((target) => localTool(project, 'typescript/bin/tsc', 'tsc --noEmit', ['--noEmit', '-p', target]));
+
+  const lint = runScript(project, manifest, LINT_SCRIPTS);
+  // Si el script de lint reescribe archivos, se usa ESLint directamente en modo lectura.
+  const hasUnsafeLint = lint.length === 0 && LINT_SCRIPTS.some((name) => manifest.scripts?.[name]);
+  return {
+    usesTypescript: targets.length > 0,
+    types: typeScript && !tsconfig && !isBlind ? runScript(project, manifest, TYPE_SCRIPTS) : compile,
+    lint: hasUnsafeLint ? localTool(project, 'eslint/bin/eslint.js', 'eslint .', ['.']) : lint,
+    tests: runScript(project, manifest, TEST_SCRIPTS),
+  };
+}

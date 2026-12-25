@@ -1,15 +1,12 @@
 import { driver, type DriveStep } from 'driver.js';
 import 'driver.js/dist/driver.css';
+import { readPreference, savePreference } from '../platform/preferences';
 import type { T } from './i18n';
 
 const SEEN_KEY = 'tour-seen-v1';
 
-export function tourSeen(): boolean {
-  try { return localStorage.getItem(SEEN_KEY) === '1'; } catch { return true; }
-}
-function markSeen(): void {
-  try { localStorage.setItem(SEEN_KEY, '1'); } catch {}
-}
+export const tourSeen = (): boolean => readPreference(SEEN_KEY) === '1';
+const markSeen = (): void => savePreference(SEEN_KEY, '1');
 
 /**
  * Tour guiado. Con un proyecto abierto recorre la pantalla del caso; sin

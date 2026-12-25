@@ -2,7 +2,8 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { setupCi, GITHUB_WORKFLOW_TEMPLATE } from '../src/setup-ci';
+import { setupCi } from '../src/api';
+import { GITHUB_WORKFLOW_TEMPLATE } from '../src/application/setup-ci';
 
 describe('setup-ci command', () => {
   let tmpRoot: string;
@@ -16,8 +17,8 @@ describe('setup-ci command', () => {
   });
 
   it('crea .github/workflows/autopsia.yml con el workflow correcto', () => {
-    const exitCode = setupCi(tmpRoot);
-    expect(exitCode).toBe(0);
+    const { status } = setupCi(tmpRoot);
+    expect(status).toBe('created');
 
     const workflowPath = path.join(tmpRoot, '.github', 'workflows', 'autopsia.yml');
     expect(fs.existsSync(workflowPath)).toBe(true);
@@ -29,8 +30,8 @@ describe('setup-ci command', () => {
   });
 
   it('soporta --dry-run sin crear archivos', () => {
-    const exitCode = setupCi(tmpRoot, { dryRun: true });
-    expect(exitCode).toBe(0);
+    const { status } = setupCi(tmpRoot, { dryRun: true });
+    expect(status).toBe('preview');
 
     const workflowPath = path.join(tmpRoot, '.github', 'workflows', 'autopsia.yml');
     expect(fs.existsSync(workflowPath)).toBe(false);
@@ -41,8 +42,8 @@ describe('setup-ci command', () => {
     fs.mkdirSync(path.dirname(workflowPath), { recursive: true });
     fs.writeFileSync(workflowPath, '# existing workflow', 'utf-8');
 
-    const exitCode = setupCi(tmpRoot, { force: false });
-    expect(exitCode).toBe(1);
+    const { status } = setupCi(tmpRoot, { force: false });
+    expect(status).toBe('exists');
     expect(fs.readFileSync(workflowPath, 'utf-8')).toBe('# existing workflow');
   });
 
@@ -51,8 +52,8 @@ describe('setup-ci command', () => {
     fs.mkdirSync(path.dirname(workflowPath), { recursive: true });
     fs.writeFileSync(workflowPath, '# existing workflow', 'utf-8');
 
-    const exitCode = setupCi(tmpRoot, { force: true });
-    expect(exitCode).toBe(0);
+    const { status } = setupCi(tmpRoot, { force: true });
+    expect(status).toBe('created');
     expect(fs.readFileSync(workflowPath, 'utf-8')).toBe(GITHUB_WORKFLOW_TEMPLATE);
   });
 });

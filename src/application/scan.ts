@@ -1,0 +1,123 @@
+import * as path from 'path';
+import { applyBaseline } from '../domain/baseline';
+import { validateConfig } from '../domain/config-validation';
+import { computeAnalysisCoverage } from '../domain/coverage';
+import { computeHealth } from '../domain/health';
+import { computeReadiness } from '../domain/readiness';
+import { runRules } from '../domain/rules/run';
+import { detectConfigSmells, detectSourceGaps } from '../domain/smells';
+import { AnalysisIssue, AutopsiaConfig, FileNode, ScanResult, Violation } from '../domain/types';
+import { t } from '../shared/i18n';
+import { Ports, ProjectFolder } from './ports';
+import { loadBaseline, resolveConfigPath } from './project-files';
+
+/**
+ * Núcleo del escaneo sin salida por consola. Lo usan la CLI y la app de
+ * escritorio.
+ */
+export interface ScanProjectOptions {
+  /** Ruta del config (relativa al root o absoluta). Default: autopsia.config.json */
+  config?: string;
+  tsconfig?: string;
+  /** false ignora autopsia-baseline.json */
+  baseline?: boolean;
+  /** Se llama justo antes de construir el grafo (tras validar la entrada). */
+  onScanStart?: (root: string) => void;
+}
+
+export type ScanErrorCode = 'missing-path' | 'missing-config' | 'read-error' | 'invalid-config' | 'missing-tsconfig';
+
+export interface ScanError {
+  code: ScanErrorCode;
+  message: string;
+  configPath?: string;
+  issues?: AnalysisIssue[];
+}
+
+export interface ScanSuccess {
+  ok: true;
+  result: ScanResult;
+  config: AutopsiaConfig;
+  configPath: string;
+  /** Todas las violaciones no suprimidas, incluidas las toleradas por el baseline. */
+  allViolations: Violation[];
+}
+
+interface ScanFailure {
+  ok: false;
+  error: ScanError;
+}
+
+export type ScanOutcome = ScanSuccess | ScanFailure;
+
+interface LoadedConfig {
+  ok: true;
+  config: AutopsiaConfig;
+  configPath: string;
+}
+
+const fail = (code: ScanErrorCode, message: string, extra: Partial<ScanError> = {}): ScanFailure =>
+  ({ ok: false, error: { code, message, ...extra } });
+
+/** Comprueba todo lo que el usuario puede corregir antes de empezar a analizar. */
+function loadConfig(folder: ProjectFolder, opts: ScanProjectOptions): LoadedConfig | ScanFailure {
+  if (!folder.exists('')) return fail('missing-path', t('cli.missingPath', { p0: folder.root }));
+  const configPath = resolveConfigPath(folder, opts.config);
+  if (!folder.exists(configPath)) return fail('missing-config', t('cli.missingConfig', { p0: folder.root }), { configPath });
+
+  let config: AutopsiaConfig;
+  try {
+    config = JSON.parse(folder.readText(configPath)) as AutopsiaConfig;
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    return fail('read-error', t('cli.readError', { p0: reason }), { configPath });
+  }
+  const issues = validateConfig(config);
+  if (issues.length > 0) return fail('invalid-config', t('cli.invalidConfig'), { configPath, issues });
+
+  const tsconfig = opts.tsconfig && path.resolve(opts.tsconfig);
+  if (tsconfig && !folder.exists(tsconfig)) return fail('missing-tsconfig', t('cli.missingTsconfig', { p0: tsconfig }));
+  return { ok: true, config, configPath };
+}
+
+function countByLayer(graph: FileNode[], config: AutopsiaConfig): Record<string, number> {
+  return Object.fromEntries(config.layers.map(({ name }) => [name, graph.filter((node) => node.layer === name).length]));
+}
+
+export function scanProject({ openFolder, analyzer }: Ports, scanPath: string, opts: ScanProjectOptions = {}): ScanOutcome {
+  const root = path.resolve(scanPath);
+  const folder = openFolder(root);
+  const loaded = loadConfig(folder, opts);
+  if (!loaded.ok) return loaded;
+  const { config, configPath } = loaded;
+
+  opts.onScanStart?.(root);
+  const graph = analyzer.buildGraph(root, config, opts.tsconfig);
+  const found = runRules(graph, config);
+  // Comentarios autopsia-ignore: las suprimidas solo se cuentan
+  const allViolations = found.filter((v) => !v.suppressed);
+  const suppressedCount = found.length - allViolations.length;
+
+  // Baseline: las violaciones ya registradas se toleran; solo las nuevas cuentan
+  const baseline = opts.baseline === false ? null : loadBaseline(folder);
+  const { fresh: violations, tolerated } = baseline
+    ? applyBaseline(allViolations, baseline)
+    : { fresh: allViolations, tolerated: undefined };
+
+  const filesByLayer = countByLayer(graph, config);
+  const result: Omit<ScanResult, 'readiness'> = {
+    scannedAt: new Date().toISOString(),
+    root,
+    totalFiles: graph.length,
+    filesByLayer,
+    violations,
+    tolerated,
+    suppressedCount: suppressedCount > 0 ? suppressedCount : undefined,
+    graph,
+    analysis: computeAnalysisCoverage(graph, config, analyzer.loadTsconfig(root, opts.tsconfig).issues),
+    configWarnings: [...detectConfigSmells(graph, config), ...detectSourceGaps(analyzer.inventorySources(root, config))],
+    // La salud refleja TODAS las violaciones (también las toleradas)
+    healthByLayer: computeHealth({ violations: allViolations, filesByLayer, graph }),
+  };
+  return { ok: true, result: { ...result, readiness: computeReadiness(result, config) }, config, configPath, allViolations };
+}

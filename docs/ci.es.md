@@ -97,7 +97,7 @@ Eso es todo. Requisitos: `autopsia.config.json` commiteado (lo genera `npx autop
 
 ## Verificación del paquete para mantenedores
 
-Con Node 22/24: `npm ci`, `npm run build`, `npm test` y `npm run test:package`. La última orden empaqueta e instala en un directorio temporal, ejecuta la CLI instalada y comprueba el HTML sin scripts externos. Puede necesitar red para resolver dependencias. El workflow repite la verificación en Linux, Windows y macOS y comprueba la CLI compilada con Node 18.
+Con Node 22/24: `npm ci`, `npm run scan:self` (Autopsia analiza su propio código), `npm run build`, `npm test` y `npm run test:package`. La última orden empaqueta e instala en un directorio temporal, ejecuta la CLI instalada y comprueba el HTML sin scripts externos. Puede necesitar red para resolver dependencias. El workflow repite la verificación en Linux, Windows y macOS y comprueba la CLI compilada con Node 18.
 
 ## Idioma y alcance
 

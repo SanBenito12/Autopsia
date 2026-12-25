@@ -27,6 +27,9 @@ jobs:
       - name: Typecheck
         run: npx tsc --noEmit
 
+      - name: Autopsia audits itself
+        run: npm run scan:self
+
       - name: Tests
         run: npm test
 

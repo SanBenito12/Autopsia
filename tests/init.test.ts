@@ -2,8 +2,11 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { buildConfig, detectLayers, initProject, measureConfigCoverage } from '../src/init';
-import { AutopsiaConfig } from '../src/types';
+import { openFolder } from '../src/infrastructure/project-folder';
+import { initProject, measureConfigCoverage } from '../src/api';
+import { detectLayers } from '../src/application/init/layer-detection';
+import { buildConfig } from '../src/application/init/layered-config';
+import { AutopsiaConfig } from '../src/domain/types';
 
 let tmpRoot: string;
 
@@ -26,7 +29,7 @@ afterEach(() => {
 describe('detectLayers', () => {
   it('detecta capas por feature sin solapar carpetas dentro de domain', () => {
     mkdirs('src/features/auth/domain/services', 'src/features/auth/presentation', 'src/features/cart/data', 'src/domain');
-    expect(detectLayers(tmpRoot)).toEqual([
+    expect(detectLayers(openFolder(tmpRoot))).toEqual([
       { name: 'presentation', folders: ['features/auth/presentation'] },
       { name: 'domain', folders: ['domain', 'features/auth/domain'] },
       { name: 'data', folders: ['features/cart/data'] },
@@ -34,13 +37,13 @@ describe('detectLayers', () => {
   });
   it('detecta las cuatro capas con nombres canónicos', () => {
     mkdirs('src/presentation', 'src/domain', 'src/data', 'src/infrastructure');
-    const detected = detectLayers(tmpRoot);
+    const detected = detectLayers(openFolder(tmpRoot));
     expect(detected.map((d) => d.name)).toEqual(['presentation', 'domain', 'data', 'infrastructure']);
   });
 
   it('detecta nombres alternativos (screens, core, repositories, services)', () => {
     mkdirs('src/screens', 'src/core', 'src/repositories', 'src/services');
-    const detected = detectLayers(tmpRoot);
+    const detected = detectLayers(openFolder(tmpRoot));
     expect(detected).toEqual([
       { name: 'presentation', folders: ['screens'] },
       { name: 'domain', folders: ['core'] },
@@ -51,25 +54,25 @@ describe('detectLayers', () => {
 
   it('agrupa varias carpetas de la misma capa', () => {
     mkdirs('src/screens', 'src/ui', 'src/domain');
-    const detected = detectLayers(tmpRoot);
+    const detected = detectLayers(openFolder(tmpRoot));
     const presentation = detected.find((d) => d.name === 'presentation');
     expect(presentation?.folders.sort()).toEqual(['screens', 'ui']);
   });
 
   it('sin src/ no detecta nada', () => {
-    expect(detectLayers(tmpRoot)).toEqual([]);
+    expect(detectLayers(openFolder(tmpRoot))).toEqual([]);
   });
 
   it('ignora carpetas que no corresponden a ninguna capa', () => {
     mkdirs('src/utils', 'src/assets');
-    expect(detectLayers(tmpRoot)).toEqual([]);
+    expect(detectLayers(openFolder(tmpRoot))).toEqual([]);
   });
 });
 
 describe('buildConfig', () => {
   it('genera reglas por defecto: dependencias hacia adentro (todas → domain)', () => {
     mkdirs('src/presentation', 'src/domain', 'src/data', 'src/infrastructure');
-    const config = buildConfig(detectLayers(tmpRoot));
+    const config = buildConfig(detectLayers(openFolder(tmpRoot)));
 
     const byName = Object.fromEntries(config.layers.map((l) => [l.name, l]));
     expect(byName['presentation'].allowedDependencies).toEqual(['domain']);
@@ -86,7 +89,7 @@ describe('buildConfig', () => {
 
   it('solo permite depender de capas realmente detectadas', () => {
     mkdirs('src/screens', 'src/data');
-    const config = buildConfig(detectLayers(tmpRoot));
+    const config = buildConfig(detectLayers(openFolder(tmpRoot)));
 
     const byName = Object.fromEntries(config.layers.map((l) => [l.name, l]));
     // no hay domain ni infrastructure: las listas se filtran
@@ -96,7 +99,7 @@ describe('buildConfig', () => {
 
   it('los patterns apuntan a las carpetas reales', () => {
     mkdirs('src/views', 'src/core');
-    const config = buildConfig(detectLayers(tmpRoot));
+    const config = buildConfig(detectLayers(openFolder(tmpRoot)));
 
     const byName = Object.fromEntries(config.layers.map((l) => [l.name, l]));
     expect(byName['presentation'].patterns).toEqual(['src/views/*']);
@@ -107,7 +110,7 @@ describe('buildConfig', () => {
     mkdirs('src/infrastructure', 'src/features/auth');
     fs.writeFileSync(path.join(tmpRoot, 'src/infrastructure/client.ts'), 'export {};\n');
     fs.writeFileSync(path.join(tmpRoot, 'src/features/auth/Login.tsx'), 'export {};\n');
-    const config = buildConfig(detectLayers(tmpRoot));
+    const config = buildConfig(detectLayers(openFolder(tmpRoot)));
 
     expect(measureConfigCoverage(tmpRoot, config)).toEqual({
       totalFiles: 2,
@@ -206,7 +209,7 @@ describe('proyectos web', () => {
 
 describe('reviewable React Native proposal', () => {
   it('previews composition, application and recognized shared layers without writing', async () => {
-    const { buildReactNativeConfig } = await import('../src/init');
+    const { buildReactNativeConfig } = await import('../src/application/init/react-native-config');
     mkdirs(
       'src/app', 'src/di', 'src/application', 'src/domain', 'src/presentation',
       'src/shared/domain', 'src/shared/components', 'src/shared/theme', 'src/shared/hooks', 'src/shared/utils',
@@ -214,7 +217,7 @@ describe('reviewable React Native proposal', () => {
     );
     fs.writeFileSync(path.join(tmpRoot, 'src/shared/hooks/.gitkeep'), '');
     fs.writeFileSync(path.join(tmpRoot, 'App.tsx'), 'export {};');
-    const proposal = buildReactNativeConfig(tmpRoot);
+    const proposal = buildReactNativeConfig(openFolder(tmpRoot));
     const byName = Object.fromEntries(proposal.layers.map(l => [l.name, l]));
     expect(byName.composition.files).toEqual(['App.tsx']);
     expect(byName.composition.allowedDependencies).toContain('presentation');

@@ -9,6 +9,11 @@
 - **Web and JavaScript support**: `.js`, `.jsx`, `.mjs`, `.cjs`, `.mts` and `.cts` files, platform detected from the closest `package.json` (or set with `platform`), and `init --preset web`, used automatically for web projects. `.vue`, `.svelte` and `.astro` files are reported as not analyzed.
 - **`autopsia verify`**: one verdict from the scan plus the project's own type check, lint and tests. Missing evidence is reported as incomplete.
 - `scan --max-warnings <n>` and a working `scan --format json`.
+- Autopsia audits itself: `npm run scan:self` checks the CLI and the desktop app against `autopsia.config.json` in CI, with no exceptions or baseline.
+
+### Changed
+- The engine is split into domain, application, infrastructure and presentation layers connected in `src/api.ts`. Rules, messages, report formats and baselines are unchanged.
+- Scans of large projects are faster: each file's syntax tree is walked once and shared by all checks.
 
 ### Fixed
 - JavaScript projects were reported as clean without being analyzed.
@@ -17,6 +22,10 @@
 - `@/` imports without `paths` in `tsconfig.json` were treated as npm packages.
 - GitHub annotations did not escape special characters.
 - Changing the line count of an oversized component no longer invalidates its baseline entry.
+- Long reports were cut off when the output was piped and the command exited with an error code.
+- A missing path in `doctor`, and invalid JSON in a report, baseline or `package.json`, now say which file is wrong.
+- A truncated HTML report shows the error instead of a blank page.
+- Desktop: a failed scan no longer leaves the window loading forever, failed actions show an error, and code previews can no longer read sibling folders of the project.
 
 ### Upgrade notes
 - `domain-purity`, `react-hooks` and `security` default to `error`, `direct-data-access` now includes browser storage, and JavaScript files count. A CI that passed may fail. Review the findings, then use `scan --update-baseline` for existing debt or set the level in `rules`.

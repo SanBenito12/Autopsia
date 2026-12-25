@@ -23,7 +23,7 @@ Builds are unsigned for now: on first launch, right-click the app → Open.
 
 ## Layout
 
-- `src/main` — window, native menu, IPC, recent projects, file watcher
+- `src/main` — window, native menu, IPC, recent projects, project files
 - `src/main/engine.ts` — utility process that runs scan / doctor / init / baseline via `../src/api.ts`
 - `src/preload` — typed `window.autopsia` bridge
-- `src/renderer` — React UI (findings, dependency graph, doctor, configuration, guided tour with driver.js)
+- `src/renderer` — React UI (findings, dependency graph, doctor, configuration, guided tour with driver.js); only `platform/` touches the preload bridge and browser storage

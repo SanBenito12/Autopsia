@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { CodeSnippet, Lang, ReportComparison, ScanOk, Violation } from '@shared/types';
-import { api } from '../lib/api';
+import { api } from '../platform/api';
+import { errorMessage } from '../lib/errors';
 import { ruleName, type T } from '../lib/i18n';
 import { basename, dirname, displayPath } from '../lib/layers';
 import type { PushToast } from '../components/Toasts';
-import { buildFindingAiPrompt, guideFor, ignoreComment, rulesDocUrl } from '../lib/guides';
+import { buildFindingAiPrompt } from '../lib/ai-prompts';
+import { guideFor, ignoreComment, rulesDocUrl } from '../lib/guides';
+import { keyed, keyedText } from '../lib/keyed';
 
 type Filter = 'all' | 'new' | 'tolerated';
 export type Category = 'all' | 'arch' | 'perf' | 'safety' | 'ui';
@@ -229,15 +232,13 @@ function Detail({ t, lang, item, root, toast }: { t: T; lang: Lang; item: Item; 
   useEffect(() => {
     let active = true;
     setSnippet(null);
-    if (api.readSnippet) {
-      api.readSnippet(root, v.file, v.line).then((res) => {
-        if (active) setSnippet(res);
-      });
-    }
+    api.readSnippet(root, v.file, v.line)
+      .then((res) => { if (active) setSnippet(res); })
+      .catch((error) => toast(t('engineError', errorMessage(error)), 'err'));
     return () => {
       active = false;
     };
-  }, [root, v.file, v.line]);
+  }, [root, v.file, v.line, t, toast]);
 
   const copyIgnore = async () => {
     await navigator.clipboard.writeText(ignoreComment(lang, v));
@@ -261,7 +262,7 @@ function Detail({ t, lang, item, root, toast }: { t: T; lang: Lang; item: Item; 
       {chain ? (
         <>
           <p className="sub">{t('chain')}</p>
-          <ol className="chain mono">{chain.map((step, i) => <li key={i}>{step}</li>)}</ol>
+          <ol className="chain mono">{keyedText(chain).map(({ key, item }) => <li key={key}>{item}</li>)}</ol>
         </>
       ) : v.detail ? <p className="sub">{v.detail}</p> : null}
       {snippet && snippet.lines.length > 0 && (
@@ -286,7 +287,7 @@ function Detail({ t, lang, item, root, toast }: { t: T; lang: Lang; item: Item; 
         <section className="guide">
           <h3>{t('howToFix')}</h3>
           {guide.hint && <p className="hint">{guide.hint}</p>}
-          <ul>{guide.fixes.map((fix, i) => <li key={i}>{fix}</li>)}</ul>
+          <ul>{keyedText(guide.fixes).map(({ key, item }) => <li key={key}>{item}</li>)}</ul>
           {(guide.badCode || guide.goodCode) && (
             <div className="code-diff">
               <h4>{t('codeExampleTitle')}</h4>
@@ -322,8 +323,8 @@ function AnalysisNotes({ t, root, issues, onDoctor }: { t: T; root: string; issu
     <details className="notes">
       <summary>{t('analysisIssues')} ({issues.length})</summary>
       <ul className="selectable">
-        {issues.slice(0, 30).map((issue, i) => (
-          <li key={i}>{issue.file ? <code title={issue.file}>{displayPath(root, issue.file)}{issue.line ? `:${issue.line}` : ''}</code> : null} {issue.message}</li>
+        {keyed(issues.slice(0, 30), (issue) => `${issue.file}:${issue.line}:${issue.message}`).map(({ key, item: issue }) => (
+          <li key={key}>{issue.file ? <code title={issue.file}>{displayPath(root, issue.file)}{issue.line ? `:${issue.line}` : ''}</code> : null} {issue.message}</li>
         ))}
       </ul>
       {onDoctor && <button className="btn quiet" style={{ marginTop: 6 }} onClick={onDoctor}>{t('seeDoctor')}</button>}

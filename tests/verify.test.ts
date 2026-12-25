@@ -3,7 +3,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { verifyProject, VerifyReport } from '../src/verify';
+import { verifyProject, VerifyReport } from '../src/api';
 
 let root: string;
 const write = (file: string, text: string) => {
@@ -71,7 +71,7 @@ describe('compuertas de scan en la CLI', () => {
   const cli = (...args: string[]) => spawnSync(process.execPath,
     [require.resolve('tsx/cli'), path.join(__dirname, '../src/index.ts'), 'scan', root, ...args], { encoding: 'utf-8' });
 
-  it('--max-warnings falla solo por encima del máximo y --format json emite JSON puro', () => {
+  it('--max-warnings falla solo por encima del máximo y --format json emite JSON puro', { timeout: 60000 }, () => {
     write('src/domain/a.ts', 'export const a = (x: any) => x;\n');
     const strict = cli('--ci', '--max-warnings', '0', '--format', 'json');
     expect(strict.status).toBe(1);

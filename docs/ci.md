@@ -58,7 +58,7 @@ When fixing old debt, regenerate and review the baseline in the same PR. A growi
 
 ## Maintainer validation
 
-Use Node 22 or 24: `npm ci`, `npx tsc --noEmit`, `npm test`, `npm run build`, and `npm run test:package`. The package check installs a tarball in a temporary directory and verifies CLI and offline HTML. CI runs on Linux, Windows and macOS with Node 22/24, plus a minimum Node 18 runtime check.
+Use Node 22 or 24: `npm ci`, `npx tsc --noEmit`, `npm test`, `npm run scan:self` (Autopsia auditing its own code), `npm run build`, and `npm run test:package`. The package check installs a tarball in a temporary directory and verifies CLI and offline HTML. CI runs on Linux, Windows and macOS with Node 22/24, plus a minimum Node 18 runtime check.
 
 ## Readiness and migration to 0.6
 

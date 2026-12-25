@@ -3,12 +3,12 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { spawnSync } from 'child_process';
-import { diagnose } from '../src/doctor';
-import { loadTsconfig } from '../src/tsconfig';
-import { buildGraph } from '../src/scanner';
-import { validateConfig } from '../src/analysis';
-import { matchingLayers } from '../src/classifier';
-import { AutopsiaConfig } from '../src/types';
+import { diagnose } from '../src/api';
+import { matchingLayers } from '../src/domain/classifier';
+import { validateConfig } from '../src/domain/config-validation';
+import { AutopsiaConfig } from '../src/domain/types';
+import { buildGraph } from '../src/infrastructure/scanner';
+import { loadTsconfig } from '../src/infrastructure/tsconfig';
 let root: string;
 const config: AutopsiaConfig = { layers: [{ name: 'app', files: ['App.tsx'] }], dataAccessModules: [], noDirectDataAccessIn: [], strict: true };
 function write(file: string, value: unknown) { const dest = path.join(root, file); fs.mkdirSync(path.dirname(dest), { recursive: true }); fs.writeFileSync(dest, typeof value === 'string' ? value : JSON.stringify(value)); }

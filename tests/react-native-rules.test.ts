@@ -2,12 +2,12 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { buildGraph } from '../src/scanner';
-import { runRules } from '../src/rules/run';
-import { detectConfigSmells } from '../src/smells';
-import { validateConfig } from '../src/analysis';
-import { scanProject } from '../src/scan';
-import { AutopsiaConfig } from '../src/types';
+import { scanProject } from '../src/api';
+import { validateConfig } from '../src/domain/config-validation';
+import { runRules } from '../src/domain/rules/run';
+import { detectConfigSmells } from '../src/domain/smells';
+import { AutopsiaConfig } from '../src/domain/types';
+import { buildGraph } from '../src/infrastructure/scanner';
 
 let root: string;
 const config: AutopsiaConfig = {

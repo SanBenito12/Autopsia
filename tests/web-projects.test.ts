@@ -2,11 +2,11 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { applyBaseline, toEntry } from '../src/baseline';
-import { validateConfig } from '../src/analysis';
-import { printGitHubAnnotations } from '../src/reporter';
-import { scanProject } from '../src/scan';
-import { AutopsiaConfig, ScanResult, Violation } from '../src/types';
+import { scanProject } from '../src/api';
+import { applyBaseline, toEntry } from '../src/domain/baseline';
+import { validateConfig } from '../src/domain/config-validation';
+import { AutopsiaConfig, ScanResult, Violation } from '../src/domain/types';
+import { printGitHubAnnotations } from '../src/presentation/github';
 
 let root: string;
 const config: AutopsiaConfig = {

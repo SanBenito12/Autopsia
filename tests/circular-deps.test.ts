@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkCircularDeps } from '../src/rules/circular-deps';
+import { checkCircularDeps } from '../src/domain/rules/circular-deps';
 import { loadGraph, rel, SAMPLE_APP } from './helpers';
 
 describe('circular-deps', () => {

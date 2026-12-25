@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { ScanResult } from '../src/types';
-import { checkDependencyDirection } from '../src/rules/dependency-direction';
-import { checkDirectDataAccess } from '../src/rules/direct-data-access';
-import { checkForbiddenExternal } from '../src/rules/forbidden-external';
-import { checkCircularDeps } from '../src/rules/circular-deps';
-import { computeHealth } from '../src/reporter';
+import { computeHealth } from '../src/domain/health';
+import { checkCircularDeps } from '../src/domain/rules/circular-deps';
+import { checkDependencyDirection } from '../src/domain/rules/dependency-direction';
+import { checkDirectDataAccess } from '../src/domain/rules/direct-data-access';
+import { checkForbiddenExternal } from '../src/domain/rules/forbidden-external';
+import { ScanResult } from '../src/domain/types';
 import { loadGraph, SAMPLE_APP } from './helpers';
 
 // Réplica del pipeline de `autopsia scan` (src/index.ts) sobre el fixture.

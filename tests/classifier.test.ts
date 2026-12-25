@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { classifyFile } from '../src/classifier';
-import { AutopsiaConfig } from '../src/types';
+import { classifyFile } from '../src/domain/classifier';
+import { AutopsiaConfig } from '../src/domain/types';
 
 function configWith(patterns: string[], name = 'capa'): AutopsiaConfig {
   return {

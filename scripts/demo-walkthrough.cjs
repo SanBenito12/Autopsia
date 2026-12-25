@@ -5,8 +5,8 @@ const os = require('node:os');
 const { spawnSync } = require('node:child_process');
 const assert = require('node:assert/strict');
 const root = path.resolve(__dirname, '..');
-const { generateHtml } = require('../dist/viewer');
-const { setLocale } = require('../dist/i18n');
+const { generateHtml, setLocale } = require('../src/api');
+const parseJson = require('./parse-json.cjs');
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'autopsia-demo-'));
 function scan(args) {
   const run = spawnSync(process.execPath, [path.join(root, 'dist/index.js'), 'scan', temp, ...args], {
@@ -22,7 +22,7 @@ try {
   fs.writeFileSync(path.join(root, 'docs/demo-doctor.txt'), diagnostic.stdout.split(temp).join('fixtures/sample-app'));
   const before = path.join(temp, 'before.json');
   const output = scan(['-o', before]);
-  const report = JSON.parse(fs.readFileSync(before, 'utf8'));
+  const report = parseJson(fs.readFileSync(before, 'utf8'), before);
   assert.equal(report.violations.length, 5);
   report.root = 'fixtures/sample-app';
   fs.writeFileSync(path.join(root, 'docs/report.html'), generateHtml(report));
@@ -37,7 +37,7 @@ try {
   fs.writeFileSync(path.join(temp, 'src/presentation/screens/helperB.ts'), 'export const b = () => 1;\n');
   const after = path.join(temp, 'after.json');
   const comparison = scan(['--compare', before, '-o', after]);
-  const result = JSON.parse(fs.readFileSync(after, 'utf8'));
+  const result = parseJson(fs.readFileSync(after, 'utf8'), after);
   assert.equal(result.violations.length, 4);
   assert.equal(result.comparison.resolved.length, 1);
   assert.equal(result.comparison.added.length, 0);

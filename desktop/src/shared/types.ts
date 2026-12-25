@@ -12,7 +12,7 @@ import type {
   ReportComparison,
   ScanResult,
   Violation,
-} from '../../../src/types';
+} from '../../../src/domain/types';
 
 export type {
   AnalysisIssue,

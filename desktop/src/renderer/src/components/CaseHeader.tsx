@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CleanArchVerdict, Lang, ReadinessPhase, ScanOk } from '@shared/types';
-import { api } from '../lib/api';
+import { api } from '../platform/api';
 import { relativeTime, type Key, type T } from '../lib/i18n';
 import { EditableName } from './EditableName';
 

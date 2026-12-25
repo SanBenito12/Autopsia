@@ -1,0 +1,190 @@
+import chalk from 'chalk';
+import { Command } from 'commander';
+import * as path from 'path';
+import { compareReports, loadReport, saveBaseline, scanProject, startWatcher } from '../api';
+import { ScanError, ScanSuccess } from '../application/scan';
+import { ScanResult, Violation } from '../domain/types';
+import { printGitHubAnnotations } from '../presentation/github';
+import { printComparison, printReport } from '../presentation/report';
+import { present, t } from '../shared/i18n';
+import { openReport, writeGitHubSummary, writeHtml, writeJson, writeStdout } from './output';
+
+interface ScanOptions {
+  config: string;
+  compare?: string;
+  output?: string;
+  tsconfig?: string;
+  html?: string | boolean;
+  open?: boolean;
+  ci?: boolean;
+  updateBaseline?: boolean;
+  baseline: boolean;
+  watch?: boolean;
+  format?: string;
+  maxWarnings?: string;
+}
+
+const FORMATS = ['cli', 'github', 'json'];
+const DEFAULT_HTML = 'autopsia-report.html';
+
+/** Mensaje de error si las opciones de scan no son válidas. */
+function invalidOption({ format, maxWarnings }: ScanOptions): string | undefined {
+  if (format !== undefined && !FORMATS.includes(format)) return t('cli.invalidFormat');
+  if (maxWarnings !== undefined && !/^\d+$/.test(maxWarnings)) return t('cli.invalidMaxWarnings');
+  return undefined;
+}
+
+/** Reporte con el que comparar; se lee antes de escanear para fallar pronto. */
+function previousReport(file: string | undefined): { report?: ScanResult; error?: string } {
+  if (!file) return {};
+  try {
+    return { report: loadReport(file) };
+  } catch (error) {
+    return { error: t('cli.compareError', { p0: error instanceof Error ? error.message : String(error) }) };
+  }
+}
+
+function printScanError({ code, message, issues = [] }: ScanError, scanPath: string): void {
+  if (code === 'invalid-config') {
+    const problems = issues.map((issue) => chalk.red(`  - ${present(issue).message}`));
+    console.error([chalk.red.bold(message), ...problems, ''].join('\n'));
+    return;
+  }
+  console.error(chalk.red(message));
+  if (code !== 'missing-config') return;
+  console.error(chalk.gray(t('cli.initHint')));
+  console.error(chalk.bold(`    npx autopsia-rn init ${scanPath}`));
+  console.error(chalk.bold(`    npx autopsia-rn scan ${scanPath}`));
+}
+
+function updateBaseline(root: string, violations: Violation[]): void {
+  const file = saveBaseline(root, violations);
+  console.log(chalk.green(t('baseline.saved', { p0: file })));
+  console.log(`${chalk.gray(t('baseline.hint', { p0: violations.length }))}\n`);
+}
+
+/** --html sin valor (o --open solo) usa el nombre por defecto. */
+function emitHtml(result: ScanResult, { html, open, watch }: ScanOptions): void {
+  const file = typeof html === 'string' ? html : DEFAULT_HTML;
+  if (html || open) {
+    writeHtml(result, file);
+    if (open) openReport(file);
+  } else if (!watch) {
+    console.log(`${chalk.gray(t('cli.graphHint'))}\n`);
+  }
+}
+
+/** Salida para personas: consola, GitHub Actions y archivos pedidos. */
+function emitReport({ result, allViolations }: ScanSuccess, opts: ScanOptions): void {
+  if (opts.format !== 'github') printReport(result);
+  if (result.comparison) printComparison(result.comparison);
+  if (opts.format === 'github' || (process.env.GITHUB_ACTIONS === 'true' && opts.ci)) {
+    printGitHubAnnotations(result.violations);
+    writeGitHubSummary(result);
+  }
+  if (opts.updateBaseline) updateBaseline(result.root, allViolations);
+  if (opts.output) {
+    writeJson(opts.output, result);
+    console.log(`${chalk.gray(t('report.json', { p0: opts.output }))}\n`);
+  }
+  emitHtml(result, opts);
+}
+
+/** Con --format json, stdout lleva solo el reporte para poder encadenarlo. */
+function emitJson({ result, allViolations }: ScanSuccess, opts: ScanOptions): void {
+  if (opts.updateBaseline) saveBaseline(result.root, allViolations);
+  if (opts.output) writeJson(opts.output, result);
+  writeStdout(`${JSON.stringify(result, null, 2)}\n`);
+  if (opts.html || opts.open) emitHtml(result, opts);
+}
+
+function failsCi({ result, config }: ScanSuccess, { ci, maxWarnings }: ScanOptions): boolean {
+  if (!ci) return false;
+  const warnings = result.violations.filter((v) => v.severity === 'warning').length;
+  const hasTooManyWarnings = maxWarnings !== undefined && warnings > Number(maxWarnings);
+  if (hasTooManyWarnings) console.error(chalk.red(t('cli.tooManyWarnings', { p0: warnings, p1: maxWarnings })));
+  const isUnproven = config.strict === true && result.analysis?.complete !== true;
+  return hasTooManyWarnings || isUnproven || warnings < result.violations.length;
+}
+
+function executeScan(scanPath: string, opts: ScanOptions): { exitCode: number; result?: ScanResult } {
+  const previous = previousReport(opts.compare);
+  const error = invalidOption(opts) ?? previous.error;
+  if (error) {
+    console.error(chalk.red(error));
+    return { exitCode: 2 };
+  }
+
+  const isJson = opts.format === 'json';
+  const outcome = scanProject(scanPath, {
+    config: opts.config,
+    tsconfig: opts.tsconfig,
+    baseline: opts.baseline,
+    onScanStart: isJson ? undefined : (root) => console.log(chalk.gray(t('cli.scanning', { p0: root }))),
+  });
+  if (!outcome.ok) {
+    printScanError(outcome.error, scanPath);
+    return { exitCode: 2 };
+  }
+  const { result } = outcome;
+  if (previous.report) result.comparison = compareReports(previous.report, result);
+  (isJson ? emitJson : emitReport)(outcome, opts);
+  return { exitCode: failsCi(outcome, opts) ? 1 : 0, result };
+}
+
+/** Escanea una vez o, con --watch, en cada cambio. */
+function scanOrWatch(scanPath: string, opts: ScanOptions): void {
+  const { exitCode } = executeScan(scanPath, opts);
+  if (!opts.watch) {
+    process.exitCode = exitCode;
+    return;
+  }
+  const root = path.resolve(scanPath);
+  console.log(chalk.blue(t('watcher.start', { p0: root })));
+  startWatcher({
+    root,
+    onChange: (changed) => {
+      console.log(chalk.yellow(t('watcher.changed', { p0: changed })));
+      const { result } = executeScan(scanPath, { ...opts, open: false, ci: false });
+      if (result?.violations.length === 0) console.log(chalk.green(t('watcher.clean')));
+    },
+  });
+}
+
+const CONFIG_OPTION = ['-c, --config <file>', 'autopsia.config.json'] as const;
+
+export function registerScan(program: Command): void {
+  program
+    .command('scan')
+    .description(t('cli.scan'))
+    .argument('[path]', t('cli.path'), '.')
+    .option(CONFIG_OPTION[0], t('cli.config'), CONFIG_OPTION[1])
+    .option('-o, --output <file>', t('cli.output'))
+    .option('--tsconfig <file>', t('cli.tsconfig'))
+    .option('--html [file]', t('cli.html'))
+    .option('--open', t('cli.open'))
+    .option('--ci', t('cli.ci'))
+    .option('--max-warnings <n>', t('cli.maxWarnings'))
+    .option('--compare <file>', t('cli.compare'))
+    .option('--update-baseline', t('cli.baseline'))
+    .option('--no-baseline', t('cli.noBaseline'))
+    .option('-w, --watch', t('cli.watch'))
+    .option('--format <format>', t('cli.format'))
+    .addHelpText('after', t('cli.scanExamples'))
+    .action(scanOrWatch);
+}
+
+export function registerView(program: Command): void {
+  program
+    .command('view')
+    .description(t('cli.view'))
+    .argument('[path]', t('cli.path'), '.')
+    .option(CONFIG_OPTION[0], t('cli.config'), CONFIG_OPTION[1])
+    .option('-o, --output <file>', t('cli.output'))
+    .option('--tsconfig <file>', t('cli.tsconfig'))
+    .option('--html [file]', t('cli.html'))
+    .option('-w, --watch', t('cli.watch'))
+    .addHelpText('after', t('cli.viewExamples'))
+    .action((viewPath: string, opts: Pick<ScanOptions, 'config' | 'output' | 'tsconfig' | 'html' | 'watch'>) =>
+      scanOrWatch(viewPath, { ...opts, html: opts.html ?? true, open: true, baseline: true }));
+}

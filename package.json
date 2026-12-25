@@ -29,10 +29,11 @@
     "test:package": "node scripts/test-package.cjs",
     "test": "vitest run",
     "prepublishOnly": "npm run build && npm test && npm run test:package",
+    "scan:self": "tsx src/index.ts scan . --ci --max-warnings 0",
     "scan:fixture": "tsx src/index.ts scan fixtures/sample-app --config fixtures/sample-app/autopsia.config.json",
     "scan:alias": "tsx src/index.ts scan fixtures/alias-app --config fixtures/alias-app/autopsia.config.json",
     "demo:html": "tsx src/index.ts scan fixtures/sample-app --config fixtures/sample-app/autopsia.config.json --html demo/report.html",
-    "demo:walkthrough": "node scripts/demo-walkthrough.cjs",
+    "demo:walkthrough": "tsx scripts/demo-walkthrough.cjs",
     "desktop:dev": "npm --prefix desktop run dev",
     "desktop:dist": "npm --prefix desktop run dist:mac"
   },

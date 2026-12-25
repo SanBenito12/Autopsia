@@ -1,0 +1,335 @@
+import type { Diagnostic } from '../shared/i18n';
+export interface LayerConfig {
+  /** Nombre de la capa, p. ej. "presentation" */
+  name: string;
+  /** Patrones de ruta (substring o glob simple con *) que identifican la capa */
+  patterns?: string[];
+  /** Exact, case-sensitive paths relative to the scanned root, using / separators. */
+  files?: string[];
+  /**
+   * Capas de las que ESTA capa puede depender.
+   * Si es null/omitido, no hay restricción.
+   */
+  allowedDependencies?: string[];
+  /**
+   * Módulos externos (npm) prohibidos en esta capa.
+   * Soporta prefijos: "@supabase" bloquea "@supabase/supabase-js".
+   */
+  forbiddenExternal?: string[];
+}
+
+/** Nivel de una regla: error (default, falla --ci), warning (no falla) u off */
+export type RuleLevel = 'error' | 'warning' | 'off';
+
+export interface FeatureRuleConfig {
+  /** Patrones que identifican las carpetas de features (ej. ["src/features/*", "features/*"]) */
+  patterns?: string[];
+  /** Si true (default), exige importar a través del index.ts o API pública de la feature */
+  enforcePublicApi?: boolean;
+  /** Dependencias cruzadas permitidas entre features: { "cart": ["auth", "products"] } */
+  allowedCrossImports?: Record<string, string[]>;
+}
+
+export type Platform = 'react-native' | 'web' | 'node';
+
+export interface AutopsiaConfig {
+  layers: LayerConfig[];
+  /** Módulos externos que se consideran "acceso directo a datos/red" */
+  dataAccessModules: string[];
+  /** Capas donde el acceso directo a datos es violación (típicamente presentation) */
+  noDirectDataAccessIn: string[];
+  /** Reglas de aislamiento entre features / módulos */
+  features?: FeatureRuleConfig;
+  /** Carpetas a ignorar */
+  ignore?: string[];
+  /** Severidad por regla. Si se omite, todas corren como "error". */
+  rules?: Record<string, RuleLevel>;
+  /** Fuerza la plataforma. Si se omite, se deduce del package.json más cercano a cada archivo. */
+  platform?: Platform;
+  /** Límites de component-size y clean-code. */
+  limits?: QualityLimits;
+  /**
+   * Exige cobertura arquitectónica completa: todos los archivos deben pertenecer
+   * a una sola capa y todos los imports internos deben poder resolverse.
+   */
+  strict?: boolean;
+}
+
+export interface QualityLimits {
+  /** Default 250 */
+  componentLines?: number;
+  /** Default 150 */
+  hookLines?: number;
+  /** Líneas de código por función que no es componente ni hook. Default 60 */
+  functionLines?: number;
+  /** Líneas de código por archivo. Default 500 */
+  fileLines?: number;
+  /** Complejidad cognitiva máxima por función. Default 15 */
+  cognitiveComplexity?: number;
+  /** Bloques anidados permitidos. Default 4 */
+  nestingDepth?: number;
+  /** Parámetros permitidos por función. Default 4 */
+  parameters?: number;
+}
+
+export type DependencyKind = 'import' | 'dynamic-import' | 'require' | 're-export';
+
+/** Evidencia de una dependencia encontrada en el AST. */
+export interface Dependency {
+  suppressedRules?: string[];
+  unanalyzable?: boolean;
+  /** Texto escrito en el módulo, p. ej. "@/domain/User". */
+  specifier: string;
+  kind: DependencyKind;
+  line: number;
+  column: number;
+  typeOnly: boolean;
+  external: boolean;
+  /** Ruta relativa al proyecto para dependencias internas resueltas. */
+  resolvedPath?: string;
+  /** false significa que era un import interno, pero TypeScript no pudo resolverlo. */
+  resolved: boolean;
+}
+
+/**
+ * Reglas suprimidas por comentarios `autopsia-ignore-*`, por import.
+ * La clave es la ruta resuelta (internos) o el especificador (externos);
+ * el valor es la lista de reglas suprimidas, donde "*" significa todas.
+ */
+export interface FileSuppressions {
+  internal: Record<string, string[]>;
+  external: Record<string, string[]>;
+}
+
+export interface FileNode {
+  /** Ruta relativa al root escaneado */
+  path: string;
+  layer: string | null;
+  /** Imports internos resueltos (rutas relativas al root) */
+  internalImports: string[];
+  /** Imports externos (paquetes npm / react-native) */
+  externalImports: string[];
+  /** Solo imports de tipos (import type ...) — se excluyen de reglas de dependencia */
+  typeOnlyImports: string[];
+  /** Dependencias completas con evidencia y estado de resolución. */
+  dependencies?: Dependency[];
+  /** Solo presente si el archivo tiene comentarios autopsia-ignore */
+  suppressions?: FileSuppressions;
+  /** Solo presente si el AST tiene hallazgos de calidad de React Native */
+  codeFacts?: CodeFact[];
+}
+
+export type CodeFactKind =
+  | 'scrollview-map'
+  | 'flatlist-key'
+  | 'flatlist-render'
+  | 'component-size'
+  | 'hook-size'
+  | 'direct-fetch'
+  | 'timer-leak'
+  | 'listener-leak'
+  | 'animation-leak'
+  | 'inline-context-value'
+  | 'high-freq-context'
+  | 'heavy-render-compute'
+  | 'animated-js-driver'
+  | 'console-in-prod'
+  | 'async-use-effect'
+  | 'unsafe-json-parse'
+  | 'silent-catch'
+  | 'stuck-loading'
+  | 'state-mutation'
+  | 'insecure-token-storage'
+  | 'cleartext-http'
+  | 'hardcoded-secret'
+  | 'async-effect-race'
+  | 'missing-keyboard-avoiding'
+  | 'console-in-web'
+  | 'cleartext-http-web'
+  | 'data-global'
+  | 'host-global'
+  | 'function-size'
+  | 'file-size'
+  | 'cognitive-complexity'
+  | 'deep-nesting'
+  | 'too-many-params'
+  | 'explicit-any'
+  | 'ts-suppression'
+  | 'duplicate-function'
+  | 'conditional-hook'
+  | 'endless-effect'
+  | 'missing-key'
+  | 'index-key'
+  | 'leaked-render'
+  | 'floating-promise'
+  | 'async-iterator'
+  | 'async-promise-executor'
+  | 'mutated-state'
+  | 'assignment-condition'
+  | 'unsafe-html'
+  | 'dynamic-code'
+  | 'web-token-storage'
+  | 'public-secret-env'
+  | 'open-post-message'
+  | 'weak-random';
+
+export type CleanArchVerdict = 'verified' | 'partial' | 'unverified' | 'failing';
+
+export type CleanCodeVerdict = 'clean' | 'improvable' | 'failing';
+
+export type PhaseStatus = 'pass' | 'warn' | 'fail';
+
+export type ReadinessPhaseId = 'foundation' | 'architecture' | 'flows' | 'production';
+
+export interface ReadinessPhase {
+  id: ReadinessPhaseId;
+  status: PhaseStatus;
+  /** Número de pendientes o avisos en esta fase */
+  issuesCount: number;
+}
+
+export interface FeatureHealth {
+  /** Nombre del flujo o feature (p. ej. "auth", "login", "home") */
+  name: string;
+  /** Total de archivos detectados en este flujo */
+  files: number;
+  /** Capas presentes en este flujo */
+  layers: string[];
+  /** Violaciones de arquitectura dentro del flujo */
+  architectureViolations: number;
+  /** Avisos de calidad/rendimiento UI (FlatList vs ScrollView, tamaño, RAM, etc.) */
+  uiWarnings: number;
+  /** Salud porcentual (0–100) de archivos limpios en el flujo */
+  healthPercent: number;
+  status: 'healthy' | 'warning' | 'critical';
+}
+
+export type RemediationPriority = 'critical' | 'high' | 'medium';
+
+export type RemediationStepId =
+  | 'runtime-safety'
+  | 'memory-leak'
+  | 'architecture'
+  | 'render-bottleneck'
+  | 'ui-lists-size'
+  | 'clean-code';
+
+export interface RemediationStep {
+  id: RemediationStepId;
+  priority: RemediationPriority;
+  /** Número de hallazgos en este paso */
+  count: number;
+  /** Archivos afectados */
+  filesCount: number;
+  /** Flujos afectados (p. ej. ["auth", "bikes"]) */
+  affectedFlows: string[];
+  /** Reglas asociadas para filtrar directamente en la UI */
+  rules: string[];
+}
+
+export interface ProjectReadiness {
+  cleanArchVerdict: CleanArchVerdict;
+  /** Opcional: los reportes anteriores a clean-code no lo incluyen. */
+  cleanCodeVerdict?: CleanCodeVerdict;
+  phases: ReadinessPhase[];
+  features: FeatureHealth[];
+  /** Mapa ruta de archivo -> nombre del flujo/feature al que pertenece */
+  flowByFile?: Record<string, string>;
+  /** Plan de acción priorizado cuando la app tiene problemas o riesgos para producción */
+  remediationPlan?: RemediationStep[];
+}
+
+/** Patrón de código encontrado en el AST que alimenta las reglas de calidad. */
+export interface CodeFact {
+  kind: CodeFactKind;
+  line: number;
+  params: Record<string, string | number>;
+  /** Reglas suprimidas en esa línea por comentarios autopsia-ignore */
+  suppressedRules?: string[];
+}
+
+export type AnalysisIssueKind =
+  | 'tsconfig-error'
+  | 'empty-project'
+  | 'unanalyzable-import'
+  | 'invalid-config'
+  | 'ambiguous-layer'
+  | 'unclassified-file'
+  | 'unresolved-import'
+  | 'config-smell';
+
+export interface AnalysisIssue {
+  diagnostic?: Diagnostic;
+  kind: AnalysisIssueKind;
+  message: string;
+  file?: string;
+  line?: number;
+  detail?: string;
+}
+
+export interface AnalysisCoverage {
+  unanalyzableDependencies?: number;
+  classifiedFiles: number;
+  unclassifiedFiles: number;
+  totalDependencies: number;
+  resolvedInternalDependencies: number;
+  unresolvedInternalDependencies: number;
+  configErrors: number;
+  ambiguousFiles: number;
+  /** true solo cuando no quedó ninguna parte arquitectónica sin comprobar. */
+  complete: boolean;
+  issues: AnalysisIssue[];
+}
+
+/** Archivos del proyecto que no son .ts/.tsx y qué se hace con ellos. */
+export interface SourceInventory {
+  /** Archivos JavaScript (y .mts/.cts) que se analizan junto a los .ts/.tsx */
+  javascript: string[];
+  /** JavaScript fuera de toda capa: no se evalúa y se avisa. */
+  skippedJavascript: string[];
+  /** Componentes .vue, .svelte o .astro: el motor no los interpreta. */
+  unsupported: string[];
+}
+
+export type Severity = 'error' | 'warning';
+
+export interface Violation {
+  diagnostic?: Diagnostic;
+  rule: string;
+  severity: Severity;
+  file: string;
+  line?: number;
+  message: string;
+  detail?: string;
+  /** true si un comentario autopsia-ignore la suprime (se cuenta, no se reporta) */
+  suppressed?: boolean;
+}
+
+export interface ScanResult {
+  comparison?: ReportComparison;
+  scannedAt: string;
+  root: string;
+  totalFiles: number;
+  filesByLayer: Record<string, number>;
+  /** Violaciones activas (nuevas respecto al baseline, si existe) */
+  violations: Violation[];
+  /** Violaciones ya registradas en autopsia-baseline.json — no fallan --ci */
+  tolerated?: Violation[];
+  /** Violaciones suprimidas con comentarios autopsia-ignore (solo conteo) */
+  suppressedCount?: number;
+  healthByLayer: Record<string, number>;
+  graph: FileNode[];
+  /** Cobertura y problemas que pueden impedir certificar el resultado. */
+  analysis?: AnalysisCoverage;
+  /** Configuración que puede dar un resultado limpio aunque la arquitectura no lo esté. */
+  configWarnings?: AnalysisIssue[];
+  /** Evaluación de Clean Architecture, madurez por fases y salud por flujo/feature. */
+  readiness?: ProjectReadiness;
+}
+
+export interface ReportComparison {
+  added: Violation[];
+  resolved: Violation[];
+  persistent: Violation[];
+  coverage: { previous: number | null; current: number | null; delta: number | null };
+}

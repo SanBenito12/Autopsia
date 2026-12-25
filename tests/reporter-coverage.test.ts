@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { analysisCoveragePercent, printReport } from '../src/reporter';
-import { ScanResult } from '../src/types';
+import { analysisCoveragePercent } from '../src/domain/coverage';
+import { ScanResult } from '../src/domain/types';
+import { printReport } from '../src/presentation/report';
 
 function result(): ScanResult {
   return {

@@ -1,7 +1,7 @@
 import { Project } from 'ts-morph';
 import { describe, expect, it } from 'vitest';
-import { collectCodeFacts, FactContext } from '../src/quality';
-import { CodeFactKind, QualityLimits } from '../src/types';
+import { CodeFactKind, QualityLimits } from '../src/domain/types';
+import { collectCodeFacts, FactContext } from '../src/infrastructure/quality';
 
 const project = new Project({ useInMemoryFileSystem: true, compilerOptions: { allowJs: true, jsx: 4, strict: true, target: 99 } });
 let counter = 0;
