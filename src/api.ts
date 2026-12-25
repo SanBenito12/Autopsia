@@ -12,9 +12,11 @@ export { saveBaseline, loadBaseline, baselinePath, BASELINE_FILE } from './basel
 export { compareReports, loadReport } from './compare';
 export { generateHtml, violationEdges } from './viewer';
 export { analysisCoveragePercent } from './reporter';
+export { verifyProject } from './verify';
+export type { VerifyReport, VerifyStep, VerifyOptions, VerifyVerdict } from './verify';
 export { startWatcher } from './watcher';
 export { ALL_RULES } from './rules/run';
-export { computeReadiness, computeFeatureHealth, inferFeatureOrFlow, ARCH_RULES, UI_QUALITY_RULES } from './readiness';
+export { computeReadiness, computeFeatureHealth, inferFeatureOrFlow, ARCH_RULES, UI_QUALITY_RULES, CLEAN_CODE_RULES } from './readiness';
 export { present, setLocale, getLocale, format } from './i18n';
 export type { Locale } from './i18n';
 export * from './types';

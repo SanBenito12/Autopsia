@@ -92,10 +92,27 @@ Para medir una refactorización, guarda un JSON con `-o before.json` y después 
 | `scrollview-map` | `<ScrollView>` que pinta listas dinámicas con `.map()` en vez de `FlatList` |
 | `flatlist-performance` | `<FlatList>` sin `keyExtractor` o con `renderItem` creado en línea |
 | `component-size` | Componentes o hooks que superan el límite de líneas configurado |
+| `domain-purity` | Dominio que usa `fetch`, `localStorage`, `window` o JSX, o tipos declarados en una capa exterior |
+| `react-hooks` | Hooks en condiciones, bucles o después de un `return`; efectos sin dependencias que cambian el estado |
+| `bug-risk` | Promesas que nadie maneja, `forEach(async …)`, `key` ausente o por índice, `{lista.length && …}`, estado mutado, `if (a = b)` |
+| `security` | HTML sin sanear, `eval`, tokens en `localStorage`, secretos en variables públicas, `postMessage(…, '*')`, tokens con `Math.random()` |
+| `clean-code` | Funciones y archivos largos, complejidad cognitiva, anidamiento, demasiados parámetros, `any`, `@ts-ignore`, funciones copiadas |
+
+Las reglas se adaptan a la plataforma del `package.json` más cercano: una web no recibe consejos de React Native y, en un monorepo, cada app recibe las suyas. Se analizan TypeScript y JavaScript (`.js`, `.jsx`, `.mjs`, `.cjs`); los archivos `.vue`, `.svelte` y `.astro` se avisan como no analizados en vez de omitirse en silencio.
 
 Cada regla acepta `error`, `warning` u `off`; las excepciones locales usan comentarios `autopsia-ignore`.
 
-El escáner sigue imports, re-exports, `require()` e `import()` dinámico, resuelve aliases de `tsconfig` y sufijos de plataforma de React Native (`.ios`, `.android`, `.native`, `.web`), y registra las líneas de origen. Autopsia verifica dependencias según tu configuración; no certifica la calidad completa de la arquitectura. Los imports exclusivamente de tipos se excluyen de las reglas. Las llamadas globales a `fetch()` no se detectan. Los archivos ignorados quedan fuera de la cobertura.
+El escáner sigue imports, re-exports, `require()` e `import()` dinámico, resuelve aliases de `tsconfig` y sufijos de plataforma de React Native (`.ios`, `.android`, `.native`, `.web`), y registra las líneas de origen. Los imports exclusivamente de tipos se excluyen de las reglas de dependencias, salvo en `domain-purity`. Los archivos ignorados quedan fuera de la cobertura.
+
+**Alcance:** Autopsia es análisis estático. Encuentra patrones de bugs conocidos y violaciones de arquitectura; no demuestra que una app no tenga bugs.
+
+## Verifica el proyecto completo
+
+```bash
+npx autopsia-rn verify . --lang es
+```
+
+`verify` suma al scan los tipos, el lint y los tests de tu propio proyecto y termina con un solo veredicto: **verificado** (exit 0), o **incompleto** y **no verificado** (exit 1). La evidencia que falta nunca cuenta como aprobada: un proyecto sin tests queda incompleto. Ejecuta tus scripts, pero omite los que reescriben archivos (`--fix`, `--write`) o no terminan (`--watch`). Ninguna herramienta puede garantizar cero bugs; probar tus flujos reales sigue siendo tarea tuya.
 
 ## Idiomas y compatibilidad
 
@@ -122,7 +139,7 @@ MIT © Salvador Castillo.
 
 ## Diagnosticar antes de aceptar deuda
 
-`doctor` explica preparación y cobertura: archivos sin capa, coincidencias ambiguas, imports internos sin resolver y problemas al cargar `tsconfig` o sus `extends`. No modifica el proyecto ni comprueba las cuatro reglas: para eso ejecuta `scan`. Guarda todas las incidencias con `doctor . --output doctor.json`; la consola muestra hasta diez.
+`doctor` explica preparación y cobertura: archivos sin capa, coincidencias ambiguas, imports internos sin resolver y problemas al cargar `tsconfig` o sus `extends`. No modifica el proyecto ni comprueba las reglas: para eso ejecuta `scan`. Guarda todas las incidencias con `doctor . --output doctor.json`; la consola muestra hasta diez.
 
 El preset `react-native` es optativo. Propone `application`, composición (`src/app`, `src/di`, `App.tsx`) y subcarpetas inequívocas de `shared`. No asigna una capa comodín a carpetas ambiguas. Revisa las direcciones permitidas y completa pendientes con ayuda de `doctor`. `--dry-run` nunca escribe, incluso con `--force`.
 

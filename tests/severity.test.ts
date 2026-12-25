@@ -14,6 +14,8 @@ const QUALITY_RULES: string[] = [
   'memory-leak',
   'render-bottleneck',
   'runtime-safety',
+  'bug-risk',
+  'clean-code',
 ];
 
 describe('severidad configurable por regla', () => {
@@ -23,7 +25,7 @@ describe('severidad configurable por regla', () => {
     return { ...baseConfig, rules };
   }
 
-  it('sin sección rules la arquitectura es error y la calidad de React Native solo avisa', () => {
+  it('sin sección rules la arquitectura es error y la calidad solo avisa', () => {
     const violations = runRules(graph, baseConfig);
     expect(violations).toHaveLength(5);
     expect(violations.every((v) => v.severity === 'error')).toBe(true);
@@ -96,6 +98,11 @@ describe('autopsia init genera la sección rules', () => {
       'memory-leak': 'warning',
       'render-bottleneck': 'warning',
       'runtime-safety': 'warning',
+      'domain-purity': 'error',
+      'react-hooks': 'error',
+      'bug-risk': 'warning',
+      security: 'error',
+      'clean-code': 'warning',
     });
   });
 

@@ -1,17 +1,31 @@
 import { JsxElement, JsxOpeningElement, JsxSelfClosingElement, Node, SourceFile, SyntaxKind } from 'ts-morph';
-import { CodeFact, QualityLimits } from './types';
+import { QualityLimits } from './types';
+import { Fact, isGuardedByCatch, JSX_KINDS, mayContainJsx, shorten } from './checks/ast';
+import { bugRiskFacts } from './checks/bug-risk';
+import { cleanCodeFacts } from './checks/clean-code';
+import { isFixedList } from './checks/fixed-list';
+import { reactHookFacts } from './checks/react-hooks';
+import { runtimeGlobalFacts } from './checks/runtime-globals';
+import { securityFacts } from './checks/security';
+import { stuckLoadingFacts } from './checks/stuck-loading';
+import { RuntimeContext } from './platform';
 
-export const DEFAULT_LIMITS: Required<QualityLimits> = { componentLines: 250, hookLines: 150 };
+/**
+ * Límites por defecto. La complejidad usa el umbral de SonarSource (15). El de
+ * función es algo más laxo que las 50 líneas de ESLint, para señalar solo los
+ * casos claros, y no cuenta líneas vacías ni comentarios.
+ */
+export const DEFAULT_LIMITS: Required<QualityLimits> = {
+  componentLines: 250, hookLines: 150, functionLines: 60, fileLines: 500,
+  cognitiveComplexity: 15, nestingDepth: 4, parameters: 4,
+};
 
 const SCROLL_TAGS = new Set(['ScrollView', 'Animated.ScrollView']);
 const LIST_TAGS = new Set(['FlatList', 'SectionList', 'FlashList', 'Animated.FlatList']);
-const JSX_KINDS = [SyntaxKind.JsxElement, SyntaxKind.JsxSelfClosingElement, SyntaxKind.JsxFragment];
 
-type Fact = Omit<CodeFact, 'suppressedRules'>;
 type Opening = JsxOpeningElement | JsxSelfClosingElement;
 
 const tagOf = (el: Opening) => el.getTagNameNode().getText();
-const shorten = (text: string) => (text.length > 40 ? `${text.slice(0, 37)}…` : text);
 
 /** Elemento JSX más cercano que sea un contenedor de scroll o de lista. */
 function closestScroller(node: Node): JsxElement | undefined {
@@ -21,44 +35,6 @@ function closestScroller(node: Node): JsxElement | undefined {
       if (SCROLL_TAGS.has(tag) || LIST_TAGS.has(tag)) return current;
     }
   }
-  return undefined;
-}
-
-const CONSTANT_NAME = /^[A-Z][A-Z0-9_]+$/;
-
-/**
- * ¿La lista es fija? Un arreglo literal o una constante en MAYÚSCULAS, siguiendo
- * hasta 3 saltos de definición: variable → propiedad devuelta por un hook → …
- */
-function isFixedList(expr: Node, depth = 0): boolean {
-  let node = expr;
-  while (Node.isAsExpression(node) || Node.isSatisfiesExpression(node) || Node.isParenthesizedExpression(node) || Node.isNonNullExpression(node)) {
-    node = node.getExpression();
-  }
-  if (Node.isArrayLiteralExpression(node)) return true;
-  const nameNode = Node.isIdentifier(node) ? node : Node.isPropertyAccessExpression(node) ? node.getNameNode() : undefined;
-  if (!nameNode) return false;
-  if (CONSTANT_NAME.test(nameNode.getText())) return true;
-  if (depth >= 3) return false;
-  let definitions: Node[] = [];
-  try { definitions = nameNode.getDefinitionNodes(); } catch { return false; }
-  return definitions.some((def) => {
-    const value = Node.isBindingElement(def) ? destructuredValue(def)
-      : Node.isVariableDeclaration(def) || Node.isPropertyAssignment(def) ? def.getInitializer()
-      : Node.isShorthandPropertyAssignment(def) ? def.getNameNode() : undefined;
-    return !!value && value !== nameNode && isFixedList(value, depth + 1);
-  });
-}
-
-/** `const { tabs } = useScreen()`: la propiedad `tabs` del valor que devuelve el hook. */
-function destructuredValue(binding: import('ts-morph').BindingElement): Node | undefined {
-  const declaration = binding.getParent().getParent();
-  if (!Node.isVariableDeclaration(declaration)) return undefined;
-  const source = declaration.getInitializer();
-  const name = binding.getPropertyNameNode()?.getText() ?? binding.getName();
-  const property = source?.getType().getProperty(name)?.getValueDeclaration();
-  if (Node.isPropertyAssignment(property)) return property.getInitializer();
-  if (Node.isShorthandPropertyAssignment(property)) return property.getNameNode();
   return undefined;
 }
 
@@ -125,7 +101,7 @@ function listProps(sf: SourceFile): Fact[] {
 /** Componentes (Mayúscula y JSX) y hooks (useX) que superan el límite de líneas. */
 function largeFunctions(sf: SourceFile, limits: Required<QualityLimits>): Fact[] {
   const facts: Fact[] = [];
-  const isTsx = sf.getFilePath().endsWith('.tsx');
+  const isTsx = mayContainJsx(sf);
   const check = (name: string, fn: Node, statement: Node) => {
     const lines = fn.getEndLineNumber() - fn.getStartLineNumber() + 1;
     const isHook = /^use[A-Z0-9]/.test(name);
@@ -190,7 +166,7 @@ function directFetchCalls(sf: SourceFile): Fact[] {
 function memoryLeaks(sf: SourceFile): Fact[] {
   const facts: Fact[] = [];
   const filePath = sf.getFilePath().replace(/\\/g, '/');
-  const isUiOrHookFile = filePath.endsWith('.tsx') || /\/use[A-Z]\w*\.(ts|tsx)$/.test(filePath);
+  const isUiOrHookFile = /\.(tsx|jsx)$/.test(filePath) || /\/use[A-Z]\w*\.(ts|tsx|js|jsx)$/.test(filePath);
   const fullText = sf.getFullText();
   const hasClearInterval = /\bclearInterval\b/.test(fullText);
   const hasClearTimeout = /\bclearTimeout\b/.test(fullText);
@@ -274,7 +250,7 @@ function memoryLeaks(sf: SourceFile): Fact[] {
 function renderBottlenecks(sf: SourceFile): Fact[] {
   const facts: Fact[] = [];
   const filePath = sf.getFilePath().replace(/\\/g, '/');
-  const isTsx = filePath.endsWith('.tsx');
+  const isTsx = mayContainJsx(sf);
   const hasIntervalInFile = /\bsetInterval\s*\(/.test(sf.getFullText());
   const isLoggerOrSetup = /(^|\/)(setup|jest|scripts?|mocks?|__mocks__|.*logger)\.(ts|tsx|js|jsx)$/i.test(filePath);
 
@@ -301,7 +277,7 @@ function renderBottlenecks(sf: SourceFile): Fact[] {
     }
 
     // Pantallas o modales con >= 2 campos de texto sin KeyboardAvoidingView / KeyboardAware*
-    if (/(Screen|Modal)\.tsx$/i.test(filePath)) {
+    if (/(Screen|Modal)\.(tsx|jsx?)$/i.test(filePath)) {
       const inputElements = openings.filter((el) =>
         /^(TextInput|InputUI|FormInput|CustomInput|PasswordInput|AuthInput)$/.test(tagOf(el))
       );
@@ -404,6 +380,22 @@ function isLocalFreshArray(node: Node): boolean {
 }
 
 /**
+ * Formatos de credenciales reconocibles. Los prefijos se arman por partes para
+ * que los escáneres de secretos no marquen este mismo archivo.
+ */
+const SECRET_FORMATS = [
+  `${['AI', 'za', 'Sy'].join('')}[A-Za-z0-9_-]{30,}`,
+  `${['sk', 'live'].join('_')}_[A-Za-z0-9]{20,}`,
+  `${['rk', 'live'].join('_')}_[A-Za-z0-9]{20,}`,
+  'eyJ[A-Za-z0-9_-]{20,}\\.[A-Za-z0-9_-]{20,}\\.[A-Za-z0-9_-]{20,}',
+  `${['AK', 'IA'].join('')}[A-Z0-9]{16}`,
+  `${['gh', '[pousr]'].join('')}_[A-Za-z0-9]{36,}`,
+  `${['sk', '(ant|proj)'].join('-')}-[A-Za-z0-9_-]{20,}`,
+  `${['xox', '[baprs]'].join('')}-[A-Za-z0-9-]{10,}`,
+];
+const HARDCODED_SECRET = new RegExp(`^(${SECRET_FORMATS.join('|')})$|^-----BEGIN [A-Z ]*PRIVATE KEY-----`);
+
+/**
  * Seguridad en tiempo de ejecución, prevención de crashes y 0-bugs:
  * 1. useEffect(async () => ...)
  * 2. JSON.parse() sin try/catch
@@ -433,8 +425,9 @@ function runtimeSafety(sf: SourceFile): Fact[] {
 
     // 2. JSON.parse sin try/catch
     if (exprText === 'JSON.parse') {
-      const inTry = call.getFirstAncestorByKind(SyntaxKind.TryStatement);
-      if (!inTry) {
+      // JSON.parse(JSON.stringify(x)) clona un valor propio: no hay texto externo que pueda venir corrupto.
+      const isClone = /^JSON\.stringify\(/.test(call.getArguments()[0]?.getText() ?? '');
+      if (!isClone && !isGuardedByCatch(call)) {
         facts.push({
           kind: 'unsafe-json-parse',
           line: call.getStartLineNumber(),
@@ -491,33 +484,8 @@ function runtimeSafety(sf: SourceFile): Fact[] {
     }
   }
 
-  // 4. Estados de carga colgados (setLoading(true) seguido de await sin setLoading(false) en catch/finally)
-  const LOADING_SETTER = /^set[A-Z]\w*(Loading|Submitting|Fetching|Processing|Refreshing)$/;
-  for (const tryStmt of sf.getDescendantsOfKind(SyntaxKind.TryStatement)) {
-    const tryBlock = tryStmt.getTryBlock();
-    const awaits = tryBlock.getDescendantsOfKind(SyntaxKind.AwaitExpression);
-    if (awaits.length === 0) continue;
-    const lastAwaitPos = awaits[awaits.length - 1].getEnd();
-
-    for (const call of tryBlock.getDescendantsOfKind(SyntaxKind.CallExpression)) {
-      const setterName = call.getExpression().getText();
-      if (!LOADING_SETTER.test(setterName)) continue;
-      if (call.getArguments()[0]?.getText() !== 'true') continue;
-      // Debe haber al menos un await después de activar el loading dentro del try
-      if (call.getStart() >= lastAwaitPos) continue;
-
-      const resetPattern = new RegExp(`\\b${setterName}\\s*\\(\\s*false\\s*\\)`);
-      const finallyText = tryStmt.getFinallyBlock()?.getText() ?? '';
-      const catchText = tryStmt.getCatchClause()?.getBlock().getText() ?? '';
-      if (!resetPattern.test(finallyText) && !resetPattern.test(catchText)) {
-        facts.push({
-          kind: 'stuck-loading',
-          line: call.getStartLineNumber(),
-          params: { p0: setterName },
-        });
-      }
-    }
-  }
+  // 4. Estados de carga colgados
+  facts.push(...stuckLoadingFacts(sf));
 
   // 7. URLs http:// sin SSL (bloqueadas por iOS ATS / Android 9+) y llaves/secretos en duro
   const stringNodes = [
@@ -527,7 +495,7 @@ function runtimeSafety(sf: SourceFile): Fact[] {
   for (const strNode of stringNodes) {
     const val = strNode.getLiteralValue();
     if (
-      /^http:\/\/(?!localhost|127\.0\.0\.1|10\.0\.2\.2|192\.168\.|0\.0\.0\.0|schemas\.|www\.w3\.org)/i.test(
+      /^http:\/\/(?!localhost|127\.0\.0\.1|10\.0\.2\.2|192\.168\.|0\.0\.0\.0|schemas\.|www\.w3\.org)[\w[]/i.test(
         val
       )
     ) {
@@ -537,9 +505,7 @@ function runtimeSafety(sf: SourceFile): Fact[] {
         params: { p0: shorten(val) },
       });
     } else if (
-      new RegExp(
-        `^(${['AI', 'za', 'Sy'].join('')}[A-Za-z0-9_-]{30,}|${['sk', 'live'].join('_')}_[A-Za-z0-9]{20,}|${['rk', 'live'].join('_')}_[A-Za-z0-9]{20,}|eyJ[A-Za-z0-9_-]{20,}\\.[A-Za-z0-9_-]{20,}\\.[A-Za-z0-9_-]{20,})$`
-      ).test(val)
+      HARDCODED_SECRET.test(val)
     ) {
       facts.push({
         kind: 'hardcoded-secret',
@@ -566,7 +532,7 @@ function runtimeSafety(sf: SourceFile): Fact[] {
           ret.getFirstAncestor((a) => Node.isFunctionLikeDeclaration(a)) === arg0
       );
     const effectText = body.getText();
-    if (hasCleanupReturn || /AbortController|abort\(|cancelled|canceled|isMounted|mounted|active/i.test(effectText)) {
+    if (hasCleanupReturn || /AbortController|\.abort\(|cancell?ed|mounted|\b(active|isActive|ignore|stale|didCancel)\b/i.test(effectText)) {
       continue;
     }
 
@@ -600,9 +566,31 @@ function runtimeSafety(sf: SourceFile): Fact[] {
   return facts;
 }
 
-export function collectCodeFacts(sf: SourceFile, limits: QualityLimits = {}): Fact[] {
+/** Comprobaciones que no tienen sentido fuera del móvil o de un navegador. */
+const NATIVE_ONLY = new Set<Fact['kind']>(['missing-keyboard-avoiding']);
+const NOT_IN_NODE = new Set<Fact['kind']>(['missing-keyboard-avoiding', 'console-in-prod', 'cleartext-http']);
+/** Mismo problema, distinta explicación: en web no hay bridge ni App Transport Security. */
+const WEB_VARIANT: Partial<Record<Fact['kind'], Fact['kind']>> = {
+  'console-in-prod': 'console-in-web',
+  'cleartext-http': 'cleartext-http-web',
+};
+
+function adaptToPlatform(facts: Fact[], platform: RuntimeContext['platform']): Fact[] {
+  if (platform === 'node') return facts.filter((fact) => !NOT_IN_NODE.has(fact.kind));
+  if (platform !== 'web') return facts;
+  return facts
+    .filter((fact) => !NATIVE_ONLY.has(fact.kind))
+    .map((fact) => ({ ...fact, kind: WEB_VARIANT[fact.kind] ?? fact.kind }));
+}
+
+export interface FactContext extends RuntimeContext {
+  /** El archivo pertenece a la capa de dominio: además se buscan globales del entorno. */
+  domain?: boolean;
+}
+
+export function collectCodeFacts(sf: SourceFile, limits: QualityLimits = {}, context: FactContext = { react: true }): Fact[] {
   const resolved = { ...DEFAULT_LIMITS, ...limits };
-  return [
+  const facts = [
     ...scrollViewMaps(sf),
     ...listProps(sf),
     ...largeFunctions(sf, resolved),
@@ -610,5 +598,11 @@ export function collectCodeFacts(sf: SourceFile, limits: QualityLimits = {}): Fa
     ...memoryLeaks(sf),
     ...renderBottlenecks(sf),
     ...runtimeSafety(sf),
-  ].sort((a, b) => a.line - b.line);
+    ...cleanCodeFacts(sf, resolved),
+    ...bugRiskFacts(sf, context.react),
+    ...(context.react ? reactHookFacts(sf) : []),
+    ...securityFacts(sf),
+    ...runtimeGlobalFacts(sf, context.domain === true),
+  ];
+  return adaptToPlatform(facts, context.platform).sort((a, b) => a.line - b.line);
 }

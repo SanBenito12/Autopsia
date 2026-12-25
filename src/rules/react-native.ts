@@ -2,7 +2,7 @@ import { format, MessageKey } from '../i18n';
 import { CodeFactKind, FileNode, Violation } from '../types';
 
 /**
- * Reglas de calidad de React Native. No miran imports sino patrones del AST
+ * Reglas de calidad, bugs y seguridad. No miran imports sino patrones del AST
  * que el escáner deja en FileNode.codeFacts.
  */
 const MESSAGES: Partial<Record<CodeFactKind, { rule: string; message: MessageKey; detail: MessageKey }>> = {
@@ -29,6 +29,32 @@ const MESSAGES: Partial<Record<CodeFactKind, { rule: string; message: MessageKey
   'hardcoded-secret': { rule: 'runtime-safety', message: 'rule.hardcodedSecret', detail: 'rule.hardcodedSecretHint' },
   'async-effect-race': { rule: 'runtime-safety', message: 'rule.asyncEffectRace', detail: 'rule.asyncEffectRaceHint' },
   'missing-keyboard-avoiding': { rule: 'render-bottleneck', message: 'rule.missingKeyboardAvoiding', detail: 'rule.missingKeyboardAvoidingHint' },
+  'console-in-web': { rule: 'render-bottleneck', message: 'rule.consoleInWeb', detail: 'rule.consoleInWebHint' },
+  'cleartext-http-web': { rule: 'runtime-safety', message: 'rule.cleartextHttpWeb', detail: 'rule.cleartextHttpWebHint' },
+  'function-size': { rule: 'clean-code', message: 'rule.functionSize', detail: 'rule.functionSizeHint' },
+  'file-size': { rule: 'clean-code', message: 'rule.fileSize', detail: 'rule.fileSizeHint' },
+  'cognitive-complexity': { rule: 'clean-code', message: 'rule.complexity', detail: 'rule.complexityHint' },
+  'deep-nesting': { rule: 'clean-code', message: 'rule.deepNesting', detail: 'rule.deepNestingHint' },
+  'too-many-params': { rule: 'clean-code', message: 'rule.tooManyParams', detail: 'rule.tooManyParamsHint' },
+  'explicit-any': { rule: 'clean-code', message: 'rule.explicitAny', detail: 'rule.explicitAnyHint' },
+  'ts-suppression': { rule: 'clean-code', message: 'rule.tsSuppression', detail: 'rule.tsSuppressionHint' },
+  'duplicate-function': { rule: 'clean-code', message: 'rule.duplicateFunction', detail: 'rule.duplicateFunctionHint' },
+  'conditional-hook': { rule: 'react-hooks', message: 'rule.conditionalHook', detail: 'rule.conditionalHookHint' },
+  'endless-effect': { rule: 'react-hooks', message: 'rule.endlessEffect', detail: 'rule.endlessEffectHint' },
+  'missing-key': { rule: 'bug-risk', message: 'rule.missingKey', detail: 'rule.missingKeyHint' },
+  'index-key': { rule: 'bug-risk', message: 'rule.indexKey', detail: 'rule.indexKeyHint' },
+  'leaked-render': { rule: 'bug-risk', message: 'rule.leakedRender', detail: 'rule.leakedRenderHint' },
+  'floating-promise': { rule: 'bug-risk', message: 'rule.floatingPromise', detail: 'rule.floatingPromiseHint' },
+  'async-iterator': { rule: 'bug-risk', message: 'rule.asyncIterator', detail: 'rule.asyncIteratorHint' },
+  'async-promise-executor': { rule: 'bug-risk', message: 'rule.asyncExecutor', detail: 'rule.asyncExecutorHint' },
+  'mutated-state': { rule: 'bug-risk', message: 'rule.mutatedState', detail: 'rule.mutatedStateHint' },
+  'assignment-condition': { rule: 'bug-risk', message: 'rule.assignmentCondition', detail: 'rule.assignmentConditionHint' },
+  'unsafe-html': { rule: 'security', message: 'rule.unsafeHtml', detail: 'rule.unsafeHtmlHint' },
+  'dynamic-code': { rule: 'security', message: 'rule.dynamicCode', detail: 'rule.dynamicCodeHint' },
+  'web-token-storage': { rule: 'security', message: 'rule.webTokenStorage', detail: 'rule.webTokenStorageHint' },
+  'public-secret-env': { rule: 'security', message: 'rule.publicSecretEnv', detail: 'rule.publicSecretEnvHint' },
+  'open-post-message': { rule: 'security', message: 'rule.openPostMessage', detail: 'rule.openPostMessageHint' },
+  'weak-random': { rule: 'security', message: 'rule.weakRandom', detail: 'rule.weakRandomHint' },
 };
 
 export function checkCodeFacts(nodes: FileNode[], rule: string): Violation[] {

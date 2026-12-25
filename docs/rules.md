@@ -4,7 +4,7 @@
 
 English · [Español](rules.es.md)
 
-Autopsia checks four dependency rules. Configure each as `error`, `warning` or `off`. Type-only imports are excluded from dependency rules; this is a tool boundary, not a claim that types cannot create design coupling. Re-exports form graph edges and are checked too.
+Autopsia checks architecture, bug, security and clean-code rules. Configure each as `error`, `warning` or `off`. Type-only imports are excluded from dependency rules, except in [`domain-purity`](#domain-purity), because types also create design coupling. Re-exports form graph edges and are checked too.
 
 ## dependency-direction
 
@@ -32,7 +32,7 @@ import { logger } from '../../infrastructure/logger';
 
 ## direct-data-access
 
-Detects imports of `dataAccessModules` in layers listed in `noDirectDataAccessIn`.
+Detects imports of `dataAccessModules`, and direct use of `fetch`, `XMLHttpRequest`, `WebSocket`, `localStorage`, `sessionStorage` or `indexedDB`, in layers listed in `noDirectDataAccessIn`.
 
 ```ts
 // Bad in presentation: this import is the evidence
@@ -46,7 +46,7 @@ export class EventRepository {
 }
 ```
 
-A repository provides one place for retries, response mapping and networking changes. This rule checks imports, not every data-access expression: global `fetch()` calls and unconfigured modules are not detected.
+A repository provides one place for retries, response mapping and networking changes. Modules missing from `dataAccessModules` are not detected.
 
 An internal diagnostic screen can document an intentional exception:
 
@@ -129,6 +129,96 @@ Optional `allowedCrossImports` restricts which features can depend on each other
   }
 }
 ```
+
+## domain-purity
+
+Default: `error`. Applies to layers named `domain`, `core`, `entities`, `model` or `business`. The Dependency Rule says inner code must not know anything about the outside, including its data formats. This rule covers what imports alone do not show:
+
+- runtime globals such as `fetch`, `localStorage`, `window` or `document`, and JSX;
+- type-only imports from a layer outside `allowedDependencies`.
+
+```ts
+// Bad: src/domain/usecases/getUser.ts
+import type { UserRow } from '../../data/schema';
+export const getUser = (id: string): Promise<UserRow> => fetch(`/users/${id}`).then((r) => r.json());
+
+// Better: the domain declares the contract and an outer layer implements it
+export interface User { id: string; name: string }
+export interface UserRepository { byId(id: string): Promise<User> }
+export const getUser = (id: string, users: UserRepository) => users.byId(id);
+```
+
+## react-hooks
+
+Default: `error`. React identifies hooks by call order, so these patterns break the app:
+
+- a hook inside a condition, loop or callback, or after an early `return`;
+- `useEffect` without a dependency array that sets state, which renders forever.
+
+```tsx
+// Bad
+if (!user) return null;
+const [open, setOpen] = useState(false);
+
+// Better: hooks first
+const [open, setOpen] = useState(false);
+if (!user) return null;
+```
+
+It does not check that a dependency array is complete. Keep `eslint-plugin-react-hooks` for that.
+
+## bug-risk
+
+Default: `warning`. Code that compiles and usually fails at runtime:
+
+| Pattern | What happens |
+|---|---|
+| Promise without `await`, `.catch()` or `void` | The failure is never noticed |
+| `list.forEach(async …)`, also `filter`, `some`, `every`, `find` and `sort` | Nothing waits for the promises; in `filter` they are always truthy |
+| `new Promise(async …)` | Errors are lost and the promise never settles |
+| JSX in `.map()` without `key`, or `key={index}` on a changing list | Rows exchange their state |
+| `{items.length && <List />}` | Renders `0`; in React Native, outside `<Text>`, it crashes |
+| `items.push(x); setItems(items)` | React does not see the change |
+| `if (status = 'ok')` | Assigns instead of comparing |
+
+Floating promises are only reported for functions the analysis can follow. For full coverage, enable `@typescript-eslint/no-floating-promises`.
+
+## security
+
+Default: `error`.
+
+| Pattern | Safer option |
+|---|---|
+| `dangerouslySetInnerHTML`, `innerHTML`, `insertAdjacentHTML` or `document.write` with unsanitized values | Plain text, or DOMPurify |
+| `eval`, `new Function`, `setTimeout('code')` | A function or an operations map |
+| Tokens or passwords in `localStorage` / `sessionStorage` | An `HttpOnly`, `Secure`, `SameSite` cookie |
+| Secrets in public variables (`VITE_`, `NEXT_PUBLIC_`, `EXPO_PUBLIC_`…) | Read them only on the server |
+| `postMessage(data, '*')` | The exact target origin |
+| Tokens, passwords or session values built with `Math.random()` | `crypto.randomUUID()` |
+
+This is a pattern check, not a security audit: it does not follow data across files or inspect dependencies.
+
+## clean-code
+
+Default: `warning`. The limits are configurable in [`limits`](configuration.md#platform-and-limits).
+
+| Check | Default limit |
+|---|---|
+| Code lines per function that is not a component or hook | 60 |
+| Code lines per file | 500 |
+| Cognitive complexity per function | 15 |
+| Nested blocks | 4 |
+| Parameters | 4 |
+| Explicit `any`, `@ts-ignore`, `@ts-nocheck` | not allowed |
+| Exact copies of a function | not allowed |
+
+Blank lines and comments do not count. Cognitive complexity measures how hard the control flow is to follow: nesting weighs more than a flat sequence of conditions. Prefer early returns and named functions over raising the limit. Naming and design quality still need human review.
+
+<a id="memory-leak"></a><a id="render-bottleneck"></a><a id="runtime-safety"></a><a id="scrollview-map"></a><a id="flatlist-performance"></a><a id="component-size"></a>
+
+## React Native and quality rules
+
+`memory-leak`, `render-bottleneck`, `runtime-safety`, `scrollview-map`, `flatlist-performance` and `component-size` default to `warning`. The [README](../README.md#what-it-checks) lists what each one detects. Checks specific to React Native do not run on web packages.
 
 ## Ignore comments
 

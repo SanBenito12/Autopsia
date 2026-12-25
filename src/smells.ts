@@ -1,3 +1,5 @@
+import { roleOf } from './layer-role';
+import { inventorySources } from './source-files';
 import { format, MessageKey, MessageParams } from './i18n';
 import { ruleLevel, ALL_RULES } from './rules/run';
 import { AnalysisIssue, AutopsiaConfig, FileNode } from './types';
@@ -6,16 +8,7 @@ import { AnalysisIssue, AutopsiaConfig, FileNode } from './types';
  * Configuraciones que no son inválidas pero pueden dar un resultado limpio
  * aunque la arquitectura no lo esté. No bloquean el análisis: avisan.
  */
-type Role = 'presentation' | 'domain' | 'data' | 'composition';
-
-const ROLES: [Role, RegExp][] = [
-  ['presentation', /^(presentation|ui|screens?|views?|components)$/i],
-  ['domain', /^(domain|core|entities|model|business)$/i],
-  ['data', /^(data|infrastructure|infra|api|services|repositories|network|persistence)$/i],
-  ['composition', /^(composition|app|di|main|bootstrap|root)$/i],
-];
-const roleOf = (name: string): Role | undefined => ROLES.find(([, re]) => re.test(name))?.[0];
-const ARCHITECTURE_RULES = ['dependency-direction', 'direct-data-access', 'forbidden-external', 'circular-deps'];
+const ARCHITECTURE_RULES = ['dependency-direction', 'direct-data-access', 'forbidden-external', 'circular-deps', 'domain-purity'];
 const CATCH_ALL = /^(\*|src\/?\*?|\.\/?\*?|src\/\*\*?)$/;
 /** Por debajo de esta fracción de archivos, la capa de dominio se considera vacía de lógica. */
 const THIN_DOMAIN_SHARE = 0.05;
@@ -66,6 +59,19 @@ export function detectConfigSmells(graph: FileNode[], config: AutopsiaConfig): A
     if (!ARCHITECTURE_RULES.includes(rule)) continue;
     const level = ruleLevel(config, rule);
     if (level !== 'error') issues.push(smell(level === 'off' ? 'smell.ruleOff' : 'smell.ruleWarning', { p0: rule }));
+  }
+  return issues;
+}
+
+/** Archivos del proyecto que el análisis no cubre: sin este aviso, un resultado limpio engañaría. */
+export function detectSourceGaps(root: string, config: AutopsiaConfig): AnalysisIssue[] {
+  const { skippedJavascript, unsupported } = inventorySources(root, config);
+  const issues: AnalysisIssue[] = [];
+  if (skippedJavascript.length > 0) {
+    issues.push(smell('smell.skippedJs', { p0: skippedJavascript.length, p1: skippedJavascript.slice(0, 3).join(', ') }));
+  }
+  if (unsupported.length > 0) {
+    issues.push(smell('smell.unsupportedFiles', { p0: unsupported.length, p1: unsupported.slice(0, 3).join(', ') }));
   }
   return issues;
 }

@@ -8,12 +8,13 @@ import { ScanResult } from './types';
 import { printBaselineSaved, saveBaseline } from './baseline';
 import { printReport, writeJson, printGitHubAnnotations, writeGitHubSummary } from './reporter';
 import { openInBrowser, writeHtml } from './viewer';
-import { runInit } from './init';
+import { INIT_PRESETS, runInit } from './init';
 import { compareReports, loadReport, printComparison } from './compare';
 import { diagnose, printDoctor } from './doctor';
 import { scanProject } from './scan';
 import { setupCi } from './setup-ci';
 import { startWatcher } from './watcher';
+import { printVerify, verifyProject } from './verify';
 
 // Resolve presentation before building help. Commander remains responsible for parsing.
 const languageArgs = process.argv.slice(2);
@@ -66,9 +67,37 @@ export interface ScanOptions {
   baseline: boolean;
   watch?: boolean;
   format?: string;
+  maxWarnings?: string;
+}
+
+const FORMATS = ['cli', 'github', 'json'];
+
+/** Mensaje de error si las opciones de scan no son válidas. */
+function invalidScanOption(opts: ScanOptions): string | undefined {
+  if (opts.format !== undefined && !FORMATS.includes(opts.format)) return t('cli.invalidFormat');
+  if (opts.maxWarnings !== undefined && !/^\d+$/.test(opts.maxWarnings)) return t('cli.invalidMaxWarnings');
+  return undefined;
+}
+
+function writeStdout(text: string): void {
+  const buffer = Buffer.from(text);
+  for (let offset = 0; offset < buffer.length;) {
+    try {
+      offset += fs.writeSync(process.stdout.fd, buffer, offset);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EAGAIN') throw error;
+    }
+  }
 }
 
 export function executeScan(scanPath: string, opts: ScanOptions): { exitCode: number; result?: ScanResult } {
+  const invalidOption = invalidScanOption(opts);
+  if (invalidOption) {
+    console.error(chalk.red(invalidOption));
+    return { exitCode: 2 };
+  }
+  // Con --format json, stdout lleva solo el reporte para poder encadenarlo.
+  const isJson = opts.format === 'json';
   let previous: ScanResult | undefined;
   if (opts.compare) {
     try {
@@ -83,7 +112,7 @@ export function executeScan(scanPath: string, opts: ScanOptions): { exitCode: nu
     config: opts.config,
     tsconfig: opts.tsconfig,
     baseline: opts.baseline,
-    onScanStart: (root) => console.log(chalk.gray(t('cli.scanning', { p0: root }))),
+    onScanStart: isJson ? undefined : (root) => console.log(chalk.gray(t('cli.scanning', { p0: root }))),
   });
 
   if (!outcome.ok) {
@@ -106,25 +135,30 @@ export function executeScan(scanPath: string, opts: ScanOptions): { exitCode: nu
   const { result, config, allViolations } = outcome;
   const { root, violations, analysis } = result;
 
-  if (opts.format !== 'github') {
+  if (opts.format !== 'github' && !isJson) {
     printReport(result);
   }
   if (previous) {
     result.comparison = compareReports(previous, result);
-    printComparison(result.comparison);
+    if (!isJson) printComparison(result.comparison);
   }
 
   // Integración nativa con GitHub Actions y PRs
-  if (opts.format === 'github' || (process.env.GITHUB_ACTIONS === 'true' && opts.ci)) {
+  if (opts.format === 'github' || (process.env.GITHUB_ACTIONS === 'true' && opts.ci && !isJson)) {
     printGitHubAnnotations(violations);
     writeGitHubSummary(result);
   }
 
   if (opts.updateBaseline) {
-    printBaselineSaved(saveBaseline(root, allViolations), allViolations.length);
+    const file = saveBaseline(root, allViolations);
+    if (!isJson) printBaselineSaved(file, allViolations.length);
   }
 
-  if (opts.output) writeJson(result, opts.output);
+  if (isJson) {
+    if (opts.output) fs.writeFileSync(opts.output, JSON.stringify(result, null, 2), 'utf-8');
+    // writeSync: process.exit no espera a que stdout termine de vaciarse en un pipe.
+    writeStdout(JSON.stringify(result, null, 2) + '\n');
+  } else if (opts.output) writeJson(result, opts.output);
 
   // --html sin valor (o --open solo) usa el nombre por defecto
   const htmlPath =
@@ -132,14 +166,20 @@ export function executeScan(scanPath: string, opts: ScanOptions): { exitCode: nu
   if (htmlPath) {
     writeHtml(result, htmlPath);
     if (opts.open) openInBrowser(htmlPath);
-  } else if (!opts.watch) {
+  } else if (!opts.watch && !isJson) {
     console.log(chalk.gray(t('cli.graphHint', {})));
     console.log('');
   }
 
+  const warnings = violations.filter((v) => v.severity === 'warning').length;
+  const hasTooManyWarnings = opts.maxWarnings !== undefined && warnings > Number(opts.maxWarnings);
+  if (opts.ci && hasTooManyWarnings) {
+    console.error(chalk.red(t('cli.tooManyWarnings', { p0: warnings, p1: opts.maxWarnings! })));
+  }
+
   const shouldFail =
     opts.ci &&
-    (violations.some((v) => v.severity === 'error') || (config.strict === true && analysis?.complete !== true));
+    (hasTooManyWarnings || violations.some((v) => v.severity === 'error') || (config.strict === true && analysis?.complete !== true));
 
   return { exitCode: shouldFail ? 1 : 0, result };
 }
@@ -154,6 +194,7 @@ program
   .option('--html [file]', t("cli.html", {}))
   .option('--open', t("cli.open", {}))
   .option('--ci', t("cli.ci", {}))
+  .option('--max-warnings <n>', t('cli.maxWarnings'))
   .option('--compare <file>', t("cli.compare", {}))
   .option('--update-baseline', t("cli.baseline", {}))
   .option('--no-baseline', t("cli.noBaseline", {}))
@@ -246,10 +287,33 @@ program
       console.error(chalk.red(t("cli.missingPath", {p0: root})));
       process.exit(2);
     }
-    if (opts.preset !== undefined && !['react-native', 'expo'].includes(opts.preset)) {
+    const preset = INIT_PRESETS.find((name) => name === opts.preset);
+    if (opts.preset !== undefined && !preset) {
       console.error(t('init.invalidPreset')); process.exit(2);
     }
-    process.exit(runInit(root, opts.force ?? false, { preset: opts.preset as any, dryRun: opts.dryRun }));
+    process.exit(runInit(root, opts.force ?? false, { preset, dryRun: opts.dryRun }));
+  });
+
+program
+  .command('verify')
+  .description(t('cli.verify'))
+  .argument('[path]', t('cli.path'), '.')
+  .option('-c, --config <file>', t('cli.config'), 'autopsia.config.json')
+  .option('--tsconfig <file>', t('cli.tsconfig'))
+  .option('-o, --output <file>', t('cli.output'))
+  .option('--timeout <seconds>', t('cli.verifyTimeout'), '600')
+  .action(async (verifyPath: string, opts: { config: string; tsconfig?: string; output?: string; timeout: string }) => {
+    const root = path.resolve(verifyPath);
+    const timeoutSeconds = Number(opts.timeout);
+    if (!fs.existsSync(root) || !Number.isInteger(timeoutSeconds) || timeoutSeconds <= 0) {
+      console.error(chalk.red(fs.existsSync(root) ? t('cli.invalidTimeout') : t('cli.missingPath', { p0: root })));
+      process.exit(2);
+    }
+    console.log(chalk.gray(t('verify.running', { p0: root })));
+    const report = await verifyProject(root, { config: opts.config, tsconfig: opts.tsconfig, timeoutSeconds });
+    printVerify(report);
+    if (opts.output) fs.writeFileSync(opts.output, JSON.stringify(report, null, 2) + '\n');
+    process.exit(report.verdict === 'passed' ? 0 : 1);
   });
 
 program.command('doctor')
@@ -270,9 +334,7 @@ if (!['en', 'es'].includes(requestedLanguage)) {
   program.outputHelp();
   process.exit(2);
 }
-try {
-  program.parse();
-} catch (error) {
+function reportFailure(error: unknown): never {
   if (error instanceof CommanderError) {
     if (error.exitCode === 0) process.exit(0);
     console.error(t('cli.parseError'));
@@ -282,3 +344,5 @@ try {
   console.error(t('cli.failed', { p0: error instanceof Error ? error.message : String(error) }));
   process.exit(2);
 }
+
+program.parseAsync().catch(reportFailure);

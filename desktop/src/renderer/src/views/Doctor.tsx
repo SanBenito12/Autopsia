@@ -20,6 +20,7 @@ const REMEDIATION_LABELS: Record<RemediationStepId, { title: Key; desc: Key; cat
   architecture: { title: 'remediationStepArchitecture', desc: 'remediationStepArchitectureDesc', category: 'arch' },
   'render-bottleneck': { title: 'remediationStepRenderBottleneck', desc: 'remediationStepRenderBottleneckDesc', category: 'perf' },
   'ui-lists-size': { title: 'remediationStepUiListsSize', desc: 'remediationStepUiListsSizeDesc', category: 'ui' },
+  'clean-code': { title: 'remediationStepCleanCode', desc: 'remediationStepCleanCodeDesc', category: 'ui' },
 };
 
 export function Doctor({

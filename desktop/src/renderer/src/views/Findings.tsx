@@ -14,6 +14,7 @@ const ARCH_RULES = new Set([
   'forbidden-external',
   'circular-deps',
   'feature-boundaries',
+  'domain-purity',
 ]);
 const PERF_RULES = new Set([
   'memory-leak',
@@ -21,7 +22,7 @@ const PERF_RULES = new Set([
   'scrollview-map',
   'flatlist-performance',
 ]);
-const SAFETY_RULES = new Set(['runtime-safety']);
+const SAFETY_RULES = new Set(['runtime-safety', 'react-hooks', 'bug-risk', 'security']);
 const UI_RULES = new Set([
   'scrollview-map',
   'flatlist-performance',
@@ -29,6 +30,10 @@ const UI_RULES = new Set([
   'memory-leak',
   'render-bottleneck',
   'runtime-safety',
+  'react-hooks',
+  'bug-risk',
+  'security',
+  'clean-code',
 ]);
 interface Item { v: Violation; tolerated: boolean; key: string }
 

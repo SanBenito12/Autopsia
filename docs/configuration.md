@@ -52,11 +52,32 @@ With strict mode disabled, coverage issues are reported but do not independently
 
 ## Data modules, ignores and severity
 
-`dataAccessModules` lists external packages considered data/network access. `noDirectDataAccessIn` lists layers where importing those packages is forbidden. Add the clients your project actually uses. Global `fetch()` is not a module import and is not detected.
+`dataAccessModules` lists external packages considered data/network access. `noDirectDataAccessIn` lists layers where importing those packages, or using globals such as `fetch` and `localStorage`, is forbidden. Add the clients your project actually uses.
 
 `ignore` adds paths to exclusions. Built-in exclusions include `node_modules`, `dist`, `build`, `.git`, `coverage`, `__tests__`, `__mocks__`, and colocated `*.test.*` / `*.spec.*` files. Excluded files are outside the coverage denominator.
 
-Each rule accepts `error` (fails CI for new violations), `warning` (reported without failing), or `off` (not evaluated). Omitted rule levels default to `error`. Configuration lists must contain non-empty strings; `strict` must be boolean and `rules` an object.
+Each rule accepts `error` (fails CI for new violations), `warning` (reported without failing), or `off` (not evaluated). When omitted, `dependency-direction`, `direct-data-access`, `forbidden-external`, `circular-deps`, `feature-boundaries`, `domain-purity`, `react-hooks` and `security` default to `error`; the others default to `warning`. Configuration lists must contain non-empty strings; `strict` must be boolean and `rules` an object.
+
+## Platform and limits
+
+Both are optional. These are the default limits:
+
+```json
+"platform": "web",
+"limits": {
+  "componentLines": 250,
+  "hookLines": 150,
+  "functionLines": 60,
+  "fileLines": 500,
+  "cognitiveComplexity": 15,
+  "nestingDepth": 4,
+  "parameters": 4
+}
+```
+
+`platform` accepts `react-native`, `web` or `node`. When omitted, each file uses the closest `package.json`, so set it only when detection is wrong. Unknown limits and values that are not positive integers are rejected.
+
+In a TypeScript project, JavaScript files are analyzed only when they belong to a layer; the rest are reported without reducing coverage. In a project without TypeScript, all JavaScript counts. Tool configuration such as `eslint.config.js` and generated folders such as `.next` are skipped.
 
 ## Baseline and comparisons
 
@@ -74,6 +95,8 @@ Each rule accepts `error` (fails CI for new violations), `warning` (reported wit
 | `--html [file]` | Generate offline HTML; defaults to `autopsia-report.html`. |
 | `--open` | Open HTML in the browser; implies `--html`. |
 | `--ci` | Fail on new errors or incomplete strict analysis. |
+| `--max-warnings <n>` | With `--ci`, also fail when new warnings exceed `n`. |
+| `--format cli\|github\|json` | Output format. `json` prints only the report to stdout. |
 | `--update-baseline` | Record current debt. |
 | `--no-baseline` | Ignore saved baseline. |
 | `--compare <file>` | Compare against a previous JSON report. |
@@ -83,7 +106,22 @@ Each rule accepts `error` (fails CI for new violations), `warning` (reported wit
 
 ## Reviewable preset and exact paths
 
-`init --preset react-native --dry-run` previews the proposal without writing; omit `--dry-run` to create it. Without `--preset`, previous detection remains available. Neither mode overwrites without `--force`.
+`init --preset react-native --dry-run` previews the proposal without writing; omit `--dry-run` to create it. The presets are `react-native`, `expo` and `web`. Without `--preset`, `init` uses `web` when the project's `package.json` is a web one, and the previous detection otherwise. No mode overwrites without `--force`.
+
+The `web` preset recognizes `src/`, a Next project without `src/`, and Remix's `app/`. If a `domain` layer exists it keeps the layers below. Otherwise it proposes one layer per usual folder:
+
+| Layer | allowedDependencies |
+|---|---|
+| pages | features, components, hooks, application, services, domain, shared |
+| features | components, hooks, application, services, domain, shared |
+| components | hooks, domain, shared |
+| hooks | application, services, domain, shared |
+| application | domain |
+| services | domain, shared |
+| domain, shared | [] |
+| composition (`app`, `routes`, `App.tsx`, `main.tsx`, `*.config.ts`…) | All other detected layers |
+
+The `react-native` preset, and `web` when there is a `domain` layer, use these directions:
 
 | Layer | allowedDependencies |
 |---|---|
@@ -101,6 +139,16 @@ Only present target layers are included. The preset adds `src/application`, `src
 ```
 
 `files` is optional: exact paths relative to the root, case-sensitive and using `/`. Absolute paths, wildcards, empty segments, `.` and `..` are rejected. A layer needs at least one entry in `patterns` or `files`; both can be combined. `files: ["App.tsx"]` does not match `src/App.tsx`. Patterns retain their previous semantics. Matches across different layers remain ambiguous, whether exact or pattern-based.
+
+## verify
+
+```bash
+npx autopsia-rn verify . --output verify.json
+```
+
+Runs the scan plus the project's own type check, lint and tests, in parallel. Accepts `-c/--config`, `--tsconfig`, `-o/--output`, `--timeout <seconds>` per check (600 by default) and `--lang`. `0`: every check passed; `1`: a check failed or evidence is missing; `2`: invalid arguments.
+
+It executes scripts from `package.json`, so only run it on projects you trust. Scripts with `--fix`, `--write` or `--watch` are never run.
 
 ## doctor
 

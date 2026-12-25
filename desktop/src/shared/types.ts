@@ -30,7 +30,7 @@ export type {
   Violation,
 };
 export type Lang = 'es' | 'en';
-export type InitPreset = 'auto' | 'react-native' | 'expo';
+export type InitPreset = 'auto' | 'react-native' | 'expo' | 'web';
 
 export type ProjectStatus = 'clean' | 'issues' | 'no-config' | 'error' | 'unknown';
 

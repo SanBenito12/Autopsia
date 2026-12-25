@@ -5,12 +5,14 @@ import { checkForbiddenExternal } from './forbidden-external';
 import { checkCircularDeps } from './circular-deps';
 import { checkFeatureBoundaries } from './feature-boundaries';
 import { checkCodeFacts } from './react-native';
+import { checkDomainPurity } from './domain-purity';
 
 /**
  * Ejecuta las reglas respetando la sección "rules" del config:
  *   "rules": { "dependency-direction": "error" | "warning" | "off" }
  * Default: "error" para las reglas de arquitectura y "warning" para las de
- * calidad de React Native. "warning" se reporta pero no falla --ci; "off" ni
+ * calidad. react-hooks y security son errores: sus patrones rompen la app o la
+ * exponen. "warning" se reporta pero no falla --ci; "off" ni
  * siquiera corre la regla.
  */
 
@@ -26,6 +28,11 @@ export const ALL_RULES = [
   'memory-leak',
   'render-bottleneck',
   'runtime-safety',
+  'domain-purity',
+  'react-hooks',
+  'bug-risk',
+  'security',
+  'clean-code',
 ] as const;
 
 export type RuleName = (typeof ALL_RULES)[number];
@@ -38,6 +45,8 @@ const DEFAULT_LEVELS: Partial<Record<RuleName, RuleLevel>> = {
   'memory-leak': 'warning',
   'render-bottleneck': 'warning',
   'runtime-safety': 'warning',
+  'bug-risk': 'warning',
+  'clean-code': 'warning',
 };
 
 export const defaultLevel = (rule: RuleName): RuleLevel => DEFAULT_LEVELS[rule] ?? 'error';
@@ -59,6 +68,11 @@ export function runRules(graph: FileNode[], config: AutopsiaConfig): Violation[]
     'memory-leak': () => checkCodeFacts(graph, 'memory-leak'),
     'render-bottleneck': () => checkCodeFacts(graph, 'render-bottleneck'),
     'runtime-safety': () => checkCodeFacts(graph, 'runtime-safety'),
+    'domain-purity': () => checkDomainPurity(graph, config),
+    'react-hooks': () => checkCodeFacts(graph, 'react-hooks'),
+    'bug-risk': () => checkCodeFacts(graph, 'bug-risk'),
+    security: () => checkCodeFacts(graph, 'security'),
+    'clean-code': () => checkCodeFacts(graph, 'clean-code'),
   };
 
   const violations: Violation[] = [];

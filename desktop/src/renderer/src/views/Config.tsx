@@ -49,7 +49,7 @@ function InitPanel({ t, root, overwrite, onCreated, toast }: { t: T; root: strin
   const [preview, setPreview] = useState<InitPreview | null>(null);
   const [busy, setBusy] = useState(false);
   const [suggestion, setSuggestion] = useState<{ preset: InitPreset; percent: number } | null>(null);
-  const labels: Record<InitPreset, string> = { auto: t('presetAuto'), 'react-native': t('presetRN'), expo: t('presetExpo') };
+  const labels: Record<InitPreset, string> = { auto: t('presetAuto'), 'react-native': t('presetRN'), expo: t('presetExpo'), web: t('presetWeb') };
 
   const load = useCallback(async () => {
     setPreview(null);
@@ -62,7 +62,7 @@ function InitPanel({ t, root, overwrite, onCreated, toast }: { t: T; root: strin
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const results = await Promise.all((['auto', 'react-native', 'expo'] as InitPreset[]).map(async (p) => {
+      const results = await Promise.all((['auto', 'react-native', 'expo', 'web'] as InitPreset[]).map(async (p) => {
         const res = await api.initPreview(root, p);
         return res.ok && !res.value.example ? { preset: p, percent: res.value.coverage.percent } : null;
       }));
@@ -88,7 +88,7 @@ function InitPanel({ t, root, overwrite, onCreated, toast }: { t: T; root: strin
     <div className="section">
       <h3>{t('preset')}</h3>
       <div className="seg" role="group" style={{ margin: '6px 0 4px' }}>
-        {([['auto', t('presetAuto')], ['react-native', t('presetRN')], ['expo', t('presetExpo')]] as [InitPreset, string][]).map(([id, label]) => (
+        {([['auto', t('presetAuto')], ['react-native', t('presetRN')], ['expo', t('presetExpo')], ['web', t('presetWeb')]] as [InitPreset, string][]).map(([id, label]) => (
           <button key={id} aria-pressed={preset === id} onClick={() => setPreset(id)}>{label}</button>
         ))}
       </div>

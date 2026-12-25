@@ -8,7 +8,7 @@ Todo vive en `autopsia.config.json`, en la raíz de tu proyecto. `npx autopsia-r
 
 Desde v0.4, `init` detecta tanto capas directamente bajo `src/` como bajo `src/features/<feature>/`. Genera patrones para las carpetas encontradas; vuelve a revisar el config al añadir nuevas funcionalidades. No infiere restricciones entre features ni configuraciones de monorepos. Con cobertura menor al 80%, muestra hasta cinco archivos sin capa para ayudarte a ajustar los patrones.
 
-`strict: true` exige un scan no vacío y rechaza dependencias calculadas (`import(variable)`, `require(variable)`) que no pueden resolverse estáticamente. Los templates sin interpolación sí se analizan. Un proyecto sin archivos `.ts`/`.tsx` muestra cobertura 0% y análisis incompleto. Las listas del config deben contener strings no vacíos; `strict` debe ser booleano y `rules` un objeto.
+`strict: true` exige un scan no vacío y rechaza dependencias calculadas (`import(variable)`, `require(variable)`) que no pueden resolverse estáticamente. Los templates sin interpolación sí se analizan. Un proyecto sin archivos TypeScript ni JavaScript muestra cobertura 0% y análisis incompleto. Las listas del config deben contener strings no vacíos; `strict` debe ser booleano y `rules` un objeto.
 
 Un config completo de referencia:
 
@@ -112,7 +112,7 @@ Los paquetes npm que Autopsia considera "acceso directo a datos/red" para la reg
 
 ## `noDirectDataAccessIn`
 
-En qué capas esos módulos son violación. Típicamente `["presentation"]`; agrega `"domain"` si no usas `forbiddenExternal` para eso.
+En qué capas son violación esos módulos y los globales como `fetch` o `localStorage`. Típicamente `["presentation"]`; agrega `"domain"` si no usas `forbiddenExternal` para eso.
 
 ## `ignore`
 
@@ -124,15 +124,36 @@ Carpetas a excluir del análisis (además de las que se ignoran siempre: `node_m
 
 ## `rules`
 
-Severidad por regla — la sección es opcional y su default es todo `"error"`:
+Severidad por regla. La sección es opcional. Por defecto son `"error"` `dependency-direction`, `direct-data-access`, `forbidden-external`, `circular-deps`, `feature-boundaries`, `domain-purity`, `react-hooks` y `security`; las demás son `"warning"`:
 
 | Nivel | Efecto |
 |---|---|
-| `"error"` | Se reporta en rojo y falla `scan --ci` (default) |
+| `"error"` | Se reporta en rojo y falla `scan --ci` |
 | `"warning"` | Se reporta en amarillo; `--ci` no falla |
 | `"off"` | La regla no corre |
 
 `"warning"` es el punto medio ideal al adoptar una regla nueva: la ves en cada scan sin romper el build de nadie.
+
+## Plataforma y límites
+
+Ambos son opcionales. Estos son los límites por defecto:
+
+```json
+"platform": "web",
+"limits": {
+  "componentLines": 250,
+  "hookLines": 150,
+  "functionLines": 60,
+  "fileLines": 500,
+  "cognitiveComplexity": 15,
+  "nestingDepth": 4,
+  "parameters": 4
+}
+```
+
+`platform` acepta `react-native`, `web` o `node`. Si se omite, cada archivo usa el `package.json` más cercano, así que solo hace falta cuando la detección se equivoca. Los límites desconocidos o que no sean enteros positivos se rechazan.
+
+En un proyecto con TypeScript, los archivos JavaScript solo se analizan si pertenecen a una capa; los demás se avisan sin bajar la cobertura. En un proyecto sin TypeScript cuenta todo el JavaScript. Se omiten la configuración de herramientas, como `eslint.config.js`, y las carpetas generadas, como `.next`.
 
 ## Baseline (`autopsia-baseline.json`)
 
@@ -155,6 +176,8 @@ npx autopsia-rn@0.6.0 --lang es scan . --tsconfig ./tsconfig.app.json
 | `--html [file]` | Genera el visor interactivo (default: `autopsia-report.html`) |
 | `--open` | Abre el visor al terminar (implica `--html`) |
 | `--ci` | Exit code 1 si hay violaciones nuevas de severidad `error` |
+| `--max-warnings <n>` | Con `--ci`, falla también si los avisos nuevos superan `n` |
+| `--format cli\|github\|json` | Formato de salida. `json` escribe solo el reporte en stdout |
 | `--update-baseline` | Registra las violaciones actuales como toleradas |
 | `--no-baseline` | Ignora el baseline en este scan |
 | `--tsconfig <file>` | tsconfig a usar para resolver path aliases |
@@ -163,11 +186,26 @@ npx autopsia-rn@0.6.0 --lang es scan . --tsconfig ./tsconfig.app.json
 
 La salida predeterminada está en inglés. Usa `--lang es` antes o después de `scan` o `init` para mostrar español, incluido el HTML. El JSON y baseline v1 mantienen sus mensajes canónicos en español para conservar compatibilidad; los metadatos `diagnostic` son opcionales. Los reportes antiguos sin ellos muestran su texto original.
 
-Autopsia comprueba dependencias contra reglas configuradas. No certifica toda la arquitectura ni detecta llamadas globales a `fetch()`. Los imports exclusivamente de tipos se excluyen de las reglas.
+Autopsia comprueba dependencias y patrones de código contra reglas configuradas. Es análisis estático: no certifica toda la arquitectura ni demuestra que no haya bugs. Los imports exclusivamente de tipos se excluyen de las reglas de dependencias, salvo en [`domain-purity`](rules.es.md#domain-purity).
 
 ## Preset revisable y rutas exactas
 
-`init --preset react-native --dry-run` previsualiza la propuesta sin escribir; omite `--dry-run` para crear el archivo. Sin `--preset`, se conserva la detección anterior. Ninguna modalidad sobrescribe sin `--force`.
+`init --preset react-native --dry-run` previsualiza la propuesta sin escribir; omite `--dry-run` para crear el archivo. Los presets son `react-native`, `expo` y `web`. Sin `--preset`, `init` usa `web` cuando el `package.json` es de un proyecto web y la detección anterior en los demás. Ninguna modalidad sobrescribe sin `--force`.
+
+El preset `web` reconoce `src/`, un proyecto Next sin `src/` y la carpeta `app/` de Remix. Si existe una capa `domain`, conserva las capas de más abajo. Si no, propone una capa por cada carpeta habitual:
+
+| Capa | allowedDependencies |
+|---|---|
+| pages | features, components, hooks, application, services, domain, shared |
+| features | components, hooks, application, services, domain, shared |
+| components | hooks, domain, shared |
+| hooks | application, services, domain, shared |
+| application | domain |
+| services | domain, shared |
+| domain, shared | [] |
+| composition (`app`, `routes`, `App.tsx`, `main.tsx`, `*.config.ts`…) | Todas las demás capas detectadas |
+
+El preset `react-native`, y `web` cuando hay una capa `domain`, usan estas direcciones:
 
 | Capa | allowedDependencies |
 |---|---|
@@ -185,6 +223,16 @@ Solo se incluyen destinos presentes. El preset añade `src/application`, `src/fe
 ```
 
 `files` es opcional: rutas exactas relativas a la raíz, sensibles a mayúsculas y con `/`. No admite rutas absolutas, comodines, segmentos vacíos, `.` ni `..`. Una capa necesita al menos una entrada en `patterns` o `files`; ambos pueden combinarse. `files: ["App.tsx"]` no coincide con `src/App.tsx`. Los patrones conservan su semántica anterior. Coincidencias entre distintas capas, sean exactas o por patrón, siguen siendo ambiguas.
+
+## verify
+
+```bash
+npx autopsia-rn verify . --lang es --output verify.json
+```
+
+Ejecuta el scan y, en paralelo, los tipos, el lint y los tests del propio proyecto. Acepta `-c/--config`, `--tsconfig`, `-o/--output`, `--timeout <segundos>` por comprobación (600 por defecto) y `--lang`. `0`: todo pasó; `1`: algo falló o falta evidencia; `2`: argumentos inválidos.
+
+Ejecuta scripts de `package.json`, así que úsalo solo en proyectos de confianza. Nunca ejecuta scripts con `--fix`, `--write` o `--watch`.
 
 ## doctor
 

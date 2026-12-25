@@ -170,6 +170,69 @@ try {
   setIsQrLoading(false);
 }`,
     },
+    'domain-purity': {
+      why: 'El dominio son las reglas del negocio: si usa fetch, localStorage, window o tipos de la capa de datos, no puede probarse ni reutilizarse sin ese entorno, y un cambio de API lo obliga a cambiar.',
+      fixes: [
+        'Define en domain una interfaz con lo que necesitas y los tipos propios del negocio.',
+        'Implementa esa interfaz en data o infrastructure y traduce ahí los formatos externos.',
+      ],
+      ignoreReason: 'migración en curso, ticket',
+      badCode: `// domain/getUser.ts
+const user = await fetch('/api/user');`,
+      goodCode: `// domain/UserRepository.ts
+export interface UserRepository { get(): Promise<User>; }`,
+    },
+    'react-hooks': {
+      why: 'React identifica cada hook por el orden en que se llama. Si un render se salta alguno, mezcla los estados o lanza un error y la pantalla se cae.',
+      fixes: [
+        'Mueve todos los hooks al inicio del componente, antes de cualquier return.',
+        'Pon la condición dentro del hook, no alrededor.',
+        'Añade siempre el arreglo de dependencias a los efectos que cambian estado.',
+      ],
+      ignoreReason: 'la condición es constante durante toda la vida del componente',
+      badCode: `if (!open) return null;
+const [name, setName] = useState('');`,
+      goodCode: `const [name, setName] = useState('');
+if (!open) return null;`,
+    },
+    'bug-risk': {
+      why: 'Este código compila, pero falla con datos reales: errores que nadie ve, filas con el estado cambiado o un 0 suelto en pantalla.',
+      fixes: [
+        'Maneja el error de cada promesa con try/catch o .catch(); usa void solo si ignorarlo es intencional.',
+        'Usa el id del dato como key, nunca la posición si la lista cambia.',
+        'Crea copias del estado en vez de modificarlo.',
+      ],
+      ignoreReason: 'comprobado: el caso no puede ocurrir',
+      badCode: `{items.length && <List />}
+saveUser(user);`,
+      goodCode: `{items.length > 0 && <List />}
+try { await saveUser(user); } catch (e) { showError(e); }`,
+    },
+    'security': {
+      why: 'Un atacante puede aprovechar este patrón para ejecutar scripts en la sesión de tus usuarios o para obtener credenciales.',
+      fixes: [
+        'Muestra texto normal o sanea el HTML con DOMPurify.',
+        'Guarda la sesión en una cookie HttpOnly puesta por el servidor.',
+        'Mantén los secretos en el servidor, sin prefijos públicos.',
+      ],
+      ignoreReason: 'contenido propio, sin datos del usuario',
+      badCode: `<div dangerouslySetInnerHTML={{ __html: comment }} />`,
+      goodCode: `<div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(comment) }} />`,
+    },
+    'clean-code': {
+      why: 'El código difícil de leer es donde se esconden los bugs: cuantas más ramas, parámetros y copias hay, más fácil es romper algo sin notarlo.',
+      fixes: [
+        'Extrae cada paso a una función con nombre propio.',
+        'Usa returns tempranos en vez de anidar.',
+        'Agrupa los parámetros en un objeto y sustituye any por el tipo real.',
+      ],
+      ignoreReason: 'pendiente de dividir, ticket',
+      badCode: `function price(a: any, b, c, d, e) { if (a) { if (b) { /* … */ } } }`,
+      goodCode: `function price({ item, discount }: PriceInput): number {
+  if (!item) return 0;
+  return applyDiscount(item.cost, discount);
+}`,
+    },
   },
   en: {
     'dependency-direction': {
@@ -319,6 +382,69 @@ try {
   setError(err);
 } finally {
   setIsQrLoading(false);
+}`,
+    },
+    'domain-purity': {
+      why: 'The domain holds the business rules: if it uses fetch, localStorage, window or data-layer types, it cannot be tested or reused without that runtime, and an API change forces it to change.',
+      fixes: [
+        'Define an interface in domain for what you need, plus the types the business owns.',
+        'Implement that interface in data or infrastructure and translate external formats there.',
+      ],
+      ignoreReason: 'migration in progress, ticket',
+      badCode: `// domain/getUser.ts
+const user = await fetch('/api/user');`,
+      goodCode: `// domain/UserRepository.ts
+export interface UserRepository { get(): Promise<User>; }`,
+    },
+    'react-hooks': {
+      why: 'React identifies each hook by call order. If a render skips one, it mixes up state or throws and the screen goes down.',
+      fixes: [
+        'Move every hook to the top of the component, before any return.',
+        'Put the condition inside the hook, not around it.',
+        'Always pass a dependency array to effects that change state.',
+      ],
+      ignoreReason: 'the condition is constant for the whole component lifetime',
+      badCode: `if (!open) return null;
+const [name, setName] = useState('');`,
+      goodCode: `const [name, setName] = useState('');
+if (!open) return null;`,
+    },
+    'bug-risk': {
+      why: 'This code compiles but fails with real data: errors nobody sees, rows with swapped state or a stray 0 on screen.',
+      fixes: [
+        'Handle every promise error with try/catch or .catch(); use void only when ignoring it is intentional.',
+        'Use the item id as key, never the position when the list changes.',
+        'Create copies of state instead of modifying it.',
+      ],
+      ignoreReason: 'verified: this case cannot happen',
+      badCode: `{items.length && <List />}
+saveUser(user);`,
+      goodCode: `{items.length > 0 && <List />}
+try { await saveUser(user); } catch (e) { showError(e); }`,
+    },
+    'security': {
+      why: 'An attacker can use this pattern to run scripts in your users’ session or to obtain credentials.',
+      fixes: [
+        'Render plain text or sanitize the HTML with DOMPurify.',
+        'Keep the session in an HttpOnly cookie set by the server.',
+        'Keep secrets on the server, without public prefixes.',
+      ],
+      ignoreReason: 'own content, no user data',
+      badCode: `<div dangerouslySetInnerHTML={{ __html: comment }} />`,
+      goodCode: `<div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(comment) }} />`,
+    },
+    'clean-code': {
+      why: 'Hard-to-read code is where bugs hide: the more branches, parameters and copies there are, the easier it is to break something unnoticed.',
+      fixes: [
+        'Extract each step into its own named function.',
+        'Use early returns instead of nesting.',
+        'Group parameters in an object and replace any with the real type.',
+      ],
+      ignoreReason: 'to be split, ticket',
+      badCode: `function price(a: any, b, c, d, e) { if (a) { if (b) { /* … */ } } }`,
+      goodCode: `function price({ item, discount }: PriceInput): number {
+  if (!item) return 0;
+  return applyDiscount(item.cost, discount);
 }`,
     },
   },

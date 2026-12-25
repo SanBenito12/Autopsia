@@ -74,7 +74,7 @@ Usa `--no-baseline` para inspeccionar toda la deuda. Los baselines siguen en ver
 
 Inglés es el idioma por defecto; `--lang en|es` funciona antes o después del subcomando y cambia consola y HTML. El JSON mantiene texto canónico español y metadatos opcionales de diagnóstico. Los reportes antiguos sin metadatos conservan su texto original.
 
-Autopsia analiza reglas de dependencias configuradas para archivos TS/TSX incluidos. Excluye imports explícitos de tipos y símbolos resueltos exclusivamente como tipos; conserva imports mixtos y casos inciertos. No reproduce todas las transformaciones de Metro. El acceso a datos se detecta mediante imports de módulos configurados, no mediante llamadas globales a `fetch()`. ESLint y TypeScript siguen siendo útiles junto a Autopsia.
+Autopsia analiza reglas de arquitectura y de código en los archivos TypeScript y JavaScript incluidos. Excluye imports explícitos de tipos y símbolos resueltos exclusivamente como tipos; conserva imports mixtos y casos inciertos. No reproduce todas las transformaciones de Metro. El acceso a datos se detecta por los módulos configurados y por globales como `fetch()` o `localStorage`. ESLint y TypeScript siguen siendo útiles junto a Autopsia.
 
 - [Reglas y correcciones](rules.es.md)
 - [Configuración y opciones](configuration.es.md)

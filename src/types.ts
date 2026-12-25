@@ -30,6 +30,8 @@ export interface FeatureRuleConfig {
   allowedCrossImports?: Record<string, string[]>;
 }
 
+export type Platform = 'react-native' | 'web' | 'node';
+
 export interface AutopsiaConfig {
   layers: LayerConfig[];
   /** Módulos externos que se consideran "acceso directo a datos/red" */
@@ -42,7 +44,9 @@ export interface AutopsiaConfig {
   ignore?: string[];
   /** Severidad por regla. Si se omite, todas corren como "error". */
   rules?: Record<string, RuleLevel>;
-  /** Límites de tamaño para la regla component-size (en líneas). */
+  /** Fuerza la plataforma. Si se omite, se deduce del package.json más cercano a cada archivo. */
+  platform?: Platform;
+  /** Límites de component-size y clean-code. */
   limits?: QualityLimits;
   /**
    * Exige cobertura arquitectónica completa: todos los archivos deben pertenecer
@@ -56,6 +60,16 @@ export interface QualityLimits {
   componentLines?: number;
   /** Default 150 */
   hookLines?: number;
+  /** Líneas de código por función que no es componente ni hook. Default 60 */
+  functionLines?: number;
+  /** Líneas de código por archivo. Default 500 */
+  fileLines?: number;
+  /** Complejidad cognitiva máxima por función. Default 15 */
+  cognitiveComplexity?: number;
+  /** Bloques anidados permitidos. Default 4 */
+  nestingDepth?: number;
+  /** Parámetros permitidos por función. Default 4 */
+  parameters?: number;
 }
 
 export type DependencyKind = 'import' | 'dynamic-import' | 'require' | 're-export';
@@ -129,9 +143,39 @@ export type CodeFactKind =
   | 'cleartext-http'
   | 'hardcoded-secret'
   | 'async-effect-race'
-  | 'missing-keyboard-avoiding';
+  | 'missing-keyboard-avoiding'
+  | 'console-in-web'
+  | 'cleartext-http-web'
+  | 'data-global'
+  | 'host-global'
+  | 'function-size'
+  | 'file-size'
+  | 'cognitive-complexity'
+  | 'deep-nesting'
+  | 'too-many-params'
+  | 'explicit-any'
+  | 'ts-suppression'
+  | 'duplicate-function'
+  | 'conditional-hook'
+  | 'endless-effect'
+  | 'missing-key'
+  | 'index-key'
+  | 'leaked-render'
+  | 'floating-promise'
+  | 'async-iterator'
+  | 'async-promise-executor'
+  | 'mutated-state'
+  | 'assignment-condition'
+  | 'unsafe-html'
+  | 'dynamic-code'
+  | 'web-token-storage'
+  | 'public-secret-env'
+  | 'open-post-message'
+  | 'weak-random';
 
 export type CleanArchVerdict = 'verified' | 'partial' | 'unverified' | 'failing';
+
+export type CleanCodeVerdict = 'clean' | 'improvable' | 'failing';
 
 export type PhaseStatus = 'pass' | 'warn' | 'fail';
 
@@ -167,7 +211,8 @@ export type RemediationStepId =
   | 'memory-leak'
   | 'architecture'
   | 'render-bottleneck'
-  | 'ui-lists-size';
+  | 'ui-lists-size'
+  | 'clean-code';
 
 export interface RemediationStep {
   id: RemediationStepId;
@@ -184,6 +229,8 @@ export interface RemediationStep {
 
 export interface ProjectReadiness {
   cleanArchVerdict: CleanArchVerdict;
+  /** Opcional: los reportes anteriores a clean-code no lo incluyen. */
+  cleanCodeVerdict?: CleanCodeVerdict;
   phases: ReadinessPhase[];
   features: FeatureHealth[];
   /** Mapa ruta de archivo -> nombre del flujo/feature al que pertenece */

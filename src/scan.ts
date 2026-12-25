@@ -9,7 +9,7 @@ import { computeHealth } from './reporter';
 import { computeAnalysisCoverage, validateConfig } from './analysis';
 import { loadTsconfig } from './tsconfig';
 import { resolveConfigPath } from './doctor';
-import { detectConfigSmells } from './smells';
+import { detectConfigSmells, detectSourceGaps } from './smells';
 import { computeReadiness } from './readiness';
 
 /**
@@ -112,7 +112,7 @@ export function scanProject(scanPath: string, opts: ScanProjectOptions = {}): Sc
     suppressedCount: suppressedCount > 0 ? suppressedCount : undefined,
     graph,
     analysis,
-    configWarnings: detectConfigSmells(graph, config),
+    configWarnings: [...detectConfigSmells(graph, config), ...detectSourceGaps(root, config)],
   };
 
   // La salud refleja TODAS las violaciones (también las toleradas)

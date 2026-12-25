@@ -160,6 +160,50 @@ describe('initProject', () => {
   });
 });
 
+describe('proyectos web', () => {
+  const write = (file: string, text = 'export {};\n') => {
+    fs.mkdirSync(path.dirname(path.join(tmpRoot, file)), { recursive: true });
+    fs.writeFileSync(path.join(tmpRoot, file), text);
+  };
+  const manifest = (dependencies: Record<string, string>) => write('package.json', JSON.stringify({ dependencies }));
+  const layerNames = () => readConfig().layers.map((layer) => layer.name);
+
+  it('una app de Vite por carpetas queda cubierta sin configurar nada', () => {
+    manifest({ react: '19', 'react-dom': '19' });
+    for (const file of ['pages/Home.tsx', 'components/Card.tsx', 'hooks/useUser.ts', 'services/api.ts', 'App.tsx', 'main.tsx']) write(`src/${file}`);
+    write('vite.config.ts');
+    write('src/assets/logo.svg', '<svg/>');
+    initProject(tmpRoot);
+    const config = readConfig();
+    expect(layerNames()).toEqual(['pages', 'components', 'hooks', 'services', 'composition']);
+    expect(config.noDirectDataAccessIn).toEqual(['pages', 'components']);
+    expect(config.layers.find((l) => l.name === 'components')?.allowedDependencies).toEqual(['hooks']);
+    expect(measureConfigCoverage(tmpRoot, config).percent).toBe(100);
+  });
+
+  it('respeta las capas reales y añade pages y las entradas', () => {
+    manifest({ react: '19', 'react-dom': '19' });
+    for (const file of ['domain/user.ts', 'data/repo.ts', 'pages/Home.tsx', 'components/Card.tsx', 'main.tsx']) write(`src/${file}`);
+    initProject(tmpRoot);
+    const config = readConfig();
+    expect(config.layers.find((l) => l.name === 'presentation')?.allowedDependencies).toEqual(['domain']);
+    expect(config.layers.find((l) => l.name === 'domain')?.forbiddenExternal).toContain('react');
+    expect(measureConfigCoverage(tmpRoot, config).percent).toBe(100);
+  });
+
+  it('reconoce Next sin src/ y no toca los proyectos React Native', () => {
+    manifest({ next: '16', react: '19', 'react-dom': '19' });
+    for (const file of ['app/page.tsx', 'components/Card.tsx', 'lib/format.ts', 'middleware.ts', 'next.config.ts']) write(file);
+    initProject(tmpRoot);
+    expect(layerNames()).toEqual(['components', 'shared', 'composition']);
+    expect(measureConfigCoverage(tmpRoot, readConfig()).percent).toBe(100);
+
+    manifest({ 'react-native': '0.80', 'react-dom': '19' });
+    initProject(tmpRoot, true);
+    expect(layerNames()).toContain('routes');
+  });
+});
+
 describe('reviewable React Native proposal', () => {
   it('previews composition, application and recognized shared layers without writing', async () => {
     const { buildReactNativeConfig } = await import('../src/init');

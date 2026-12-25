@@ -1,5 +1,26 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+- **Clean code rule (`clean-code`)**: cognitive complexity, function and file size, nesting, parameter count, explicit `any`, TypeScript suppressions and copied functions, with configurable `limits` and a Clean Code verdict in the report.
+- **Bug, hook and security rules (`bug-risk`, `react-hooks`, `security`)**: unhandled promises, async iterators, missing keys, mutated state, conditional hooks, endless effects, unsanitized HTML, browser-stored tokens, public secrets and more.
+- **Domain purity rule (`domain-purity`)**: runtime globals, JSX and outer-layer types inside the domain.
+- **Web and JavaScript support**: `.js`, `.jsx`, `.mjs`, `.cjs`, `.mts` and `.cts` files, platform detected from the closest `package.json` (or set with `platform`), and `init --preset web`, used automatically for web projects. `.vue`, `.svelte` and `.astro` files are reported as not analyzed.
+- **`autopsia verify`**: one verdict from the scan plus the project's own type check, lint and tests. Missing evidence is reported as incomplete.
+- `scan --max-warnings <n>` and a working `scan --format json`.
+
+### Fixed
+- JavaScript projects were reported as clean without being analyzed.
+- `runtime-safety` missed loading states named `setLoading`, and treated `JSON.parse` inside a `catch` as protected.
+- React Native advice was reported in web projects.
+- `@/` imports without `paths` in `tsconfig.json` were treated as npm packages.
+- GitHub annotations did not escape special characters.
+- Changing the line count of an oversized component no longer invalidates its baseline entry.
+
+### Upgrade notes
+- `domain-purity`, `react-hooks` and `security` default to `error`, `direct-data-access` now includes browser storage, and JavaScript files count. A CI that passed may fail. Review the findings, then use `scan --update-baseline` for existing debt or set the level in `rules`.
+
 ## [0.6.0] - 2026-10-16
 
 ### Added

@@ -77,7 +77,7 @@ English is the default. `--lang en|es` selects terminal and HTML presentation. J
 
 ## Limits and next steps
 
-Autopsia checks configured dependency rules for included TypeScript files. Type-only imports are excluded from dependency rules. Direct data access means importing configured modules; global `fetch()` calls are not detected. ESLint and TypeScript remain useful alongside it.
+Autopsia checks architecture and code rules for included TypeScript and JavaScript files. Type-only imports are excluded from dependency rules, except in `domain-purity`. Direct data access means importing configured modules or using globals such as `fetch()` and `localStorage`. ESLint and TypeScript remain useful alongside it.
 
 - [Rules and fixes](rules.md)
 - [Configuration and CLI flags](configuration.md)

@@ -2,6 +2,7 @@ import { getFeatureInfo } from './rules/feature-boundaries';
 import {
   AutopsiaConfig,
   CleanArchVerdict,
+  CleanCodeVerdict,
   FeatureHealth,
   FileNode,
   PhaseStatus,
@@ -20,6 +21,7 @@ export const ARCH_RULES = new Set([
   'forbidden-external',
   'circular-deps',
   'feature-boundaries',
+  'domain-purity',
 ]);
 
 export const UI_QUALITY_RULES = new Set([
@@ -29,7 +31,13 @@ export const UI_QUALITY_RULES = new Set([
   'memory-leak',
   'render-bottleneck',
   'runtime-safety',
+  'react-hooks',
+  'bug-risk',
+  'security',
+  'clean-code',
 ]);
+
+export const CLEAN_CODE_RULES = new Set(['clean-code', 'component-size']);
 
 const DEFAULT_FEATURE_PATTERNS = [
   'src/features/*',
@@ -359,6 +367,12 @@ export function computeReadiness(
     cleanArchVerdict = 'verified';
   }
 
+  // Clean Code: legibilidad y tamaño, separado de la arquitectura
+  const cleanCode = allViolations.filter((v) => CLEAN_CODE_RULES.has(v.rule));
+  const cleanCodeVerdict: CleanCodeVerdict = cleanCode.length === 0
+    ? 'clean'
+    : cleanCode.some((v) => v.severity === 'error') ? 'failing' : 'improvable';
+
   // 2. Semáforo de 4 Fases
   const foundationIssues = (analysis?.issues.length ?? 0) + (hasRealArchitectureLayers ? 0 : 1);
   const foundationStatus: PhaseStatus =
@@ -409,7 +423,7 @@ export function computeReadiness(
 
   // 4. Plan de Acción Priorizado cuando hay hallazgos pendientes
   const stepSpecs: { id: RemediationStepId; priority: RemediationPriority; rules: string[] }[] = [
-    { id: 'runtime-safety', priority: 'critical', rules: ['runtime-safety'] },
+    { id: 'runtime-safety', priority: 'critical', rules: ['runtime-safety', 'react-hooks', 'bug-risk', 'security'] },
     { id: 'memory-leak', priority: 'critical', rules: ['memory-leak'] },
     {
       id: 'architecture',
@@ -420,6 +434,7 @@ export function computeReadiness(
         'forbidden-external',
         'circular-deps',
         'feature-boundaries',
+        'domain-purity',
       ],
     },
     { id: 'render-bottleneck', priority: 'high', rules: ['render-bottleneck'] },
@@ -428,6 +443,7 @@ export function computeReadiness(
       priority: 'medium',
       rules: ['scrollview-map', 'flatlist-performance', 'component-size'],
     },
+    { id: 'clean-code', priority: 'medium', rules: ['clean-code'] },
   ];
 
   const remediationPlan: RemediationStep[] = [];
@@ -459,6 +475,7 @@ export function computeReadiness(
 
   return {
     cleanArchVerdict,
+    cleanCodeVerdict,
     phases,
     features,
     flowByFile,

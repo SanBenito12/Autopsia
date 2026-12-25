@@ -6,6 +6,7 @@ import { AutopsiaConfig, LayerConfig, RuleLevel } from './types';
 import { ALL_RULES, defaultLevel } from './rules/run';
 import { buildGraph } from './scanner';
 import { loadTsconfig } from './tsconfig';
+import { addWebFolders, detectWebLayers, isWebProject } from './web-layers';
 
 /**
  * `autopsia init` — genera un autopsia.config.json detectando la estructura
@@ -218,7 +219,24 @@ export function exampleConfig(root?: string): AutopsiaConfig {
   );
 }
 
-export interface InitOptions { preset?: 'react-native' | 'expo'; dryRun?: boolean }
+export type InitPreset = 'react-native' | 'expo' | 'web';
+export const INIT_PRESETS: readonly InitPreset[] = ['react-native', 'expo', 'web'];
+export interface InitOptions { preset?: InitPreset; dryRun?: boolean }
+
+/** Web por capas reales si hay domain; si no, por las carpetas habituales. */
+export function buildWebConfig(root: string): AutopsiaConfig {
+  if (detectLayers(root).some((layer) => layer.name === 'domain')) return addWebFolders(root, buildReactNativeConfig(root));
+  const layers = detectWebLayers(root);
+  if (layers.length === 0) return exampleConfig(root);
+  const { domainForbidden } = detectPackageJsonDataAccess(root);
+  for (const layer of layers) if (layer.name === 'domain') layer.forbiddenExternal = [...domainForbidden];
+  const base = buildConfig([], root);
+  return {
+    ...base,
+    layers,
+    noDirectDataAccessIn: layers.map((layer) => layer.name).filter((name) => name === 'pages' || name === 'components'),
+  };
+}
 
 /** Genera configuración adaptada a Expo Router y estructuras por carpetas. */
 export function buildExpoConfig(root: string): AutopsiaConfig {
@@ -413,6 +431,7 @@ export function initProject(root: string, force = false, options: InitOptions = 
     return { status: 'exists', configPath, detected };
   }
 
+  const isWeb = options.preset === 'web' || (options.preset === undefined && isWebProject(root));
   const isExpo =
     options.preset === 'expo' ||
     (options.preset === undefined &&
@@ -422,6 +441,8 @@ export function initProject(root: string, force = false, options: InitOptions = 
   const config =
     options.preset === 'react-native'
       ? buildReactNativeConfig(root)
+      : isWeb
+      ? buildWebConfig(root)
       : isExpo
       ? buildExpoConfig(root)
       : detected.length > 0

@@ -45,7 +45,7 @@ export function checkDirectDataAccess(
     }
 
     for (const fact of node.codeFacts ?? []) {
-      if (fact.kind !== 'direct-fetch') continue;
+      if (fact.kind !== 'direct-fetch' && fact.kind !== 'data-global') continue;
       const spec = String(fact.params.p0 ?? 'fetch()');
       const violation: Violation = {
         diagnostic: {

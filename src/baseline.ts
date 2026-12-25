@@ -47,9 +47,13 @@ export function toEntry(v: Violation): BaselineEntry {
   return entry;
 }
 
-/** Identidad estable de una violación (sin severidad ni línea). */
+/** Reglas cuyo mensaje incluye una medida: 262 y 263 líneas son la misma deuda. */
+const MEASURED_RULES = new Set(['component-size', 'clean-code']);
+
+/** Identidad estable de una violación (sin severidad, línea ni medidas). */
 export function keyOf(v: BaselineEntry): string {
-  return JSON.stringify([v.rule, v.file, v.message, v.detail ?? '']);
+  const message = MEASURED_RULES.has(v.rule) ? v.message.replace(/(?<![\p{L}\d_$])\d+/gu, '#') : v.message;
+  return JSON.stringify([v.rule, v.file, message, v.detail ?? '']);
 }
 
 export function baselinePath(root: string): string {

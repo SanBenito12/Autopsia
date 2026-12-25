@@ -7,8 +7,9 @@ import { dependencySuppressed, isSuppressed } from '../ignores';
  * DFS con detección de back-edges. Reporta cada ciclo una sola vez.
  */
 export function checkCircularDeps(nodes: FileNode[]): Violation[] {
+  const paths = new Set(nodes.map((n) => n.path));
   const graph = new Map<string, string[]>(
-    nodes.map((n) => [n.path, n.internalImports.filter((i) => graphHas(nodes, i))])
+    nodes.map((n) => [n.path, n.internalImports.filter((i) => paths.has(i))])
   );
 
   const WHITE = 0, GRAY = 1, BLACK = 2;
@@ -16,10 +17,6 @@ export function checkCircularDeps(nodes: FileNode[]): Violation[] {
   const stack: string[] = [];
   const cycles: string[][] = [];
   const seenCycles = new Set<string>();
-
-  function graphHas(all: FileNode[], p: string): boolean {
-    return all.some((n) => n.path === p);
-  }
 
   function dfs(node: string): void {
     color.set(node, GRAY);

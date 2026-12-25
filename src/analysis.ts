@@ -1,6 +1,7 @@
 import { format } from "./i18n";
 import { matchingLayers } from './classifier';
 import { ALL_RULES } from './rules/run';
+import { DEFAULT_LIMITS } from './quality';
 import { AnalysisCoverage, AnalysisIssue, AutopsiaConfig, FileNode } from './types';
 
 /** Valida errores de configuración que volverían ambiguo o incompleto el scan. */
@@ -66,10 +67,13 @@ export function validateConfig(config: AutopsiaConfig): AnalysisIssue[] {
       });
     }
   }
+  if (config.platform !== undefined && !['react-native', 'web', 'node'].includes(config.platform)) {
+    issues.push({ diagnostic: { message: { code: 'config.platform', params: {} } }, kind: 'invalid-config', message: format('config.platform', {}, 'es') });
+  }
   if (config.limits !== undefined) {
     const limits = config.limits as Record<string, unknown> | null;
-    const positive = (value: unknown) => value === undefined || (Number.isInteger(value) && (value as number) > 0);
-    if (!limits || typeof limits !== 'object' || Array.isArray(limits) || !positive(limits.componentLines) || !positive(limits.hookLines)) {
+    const isValid = ([name, value]: [string, unknown]) => name in DEFAULT_LIMITS && (value === undefined || (Number.isInteger(value) && (value as number) > 0));
+    if (!limits || typeof limits !== 'object' || Array.isArray(limits) || !Object.entries(limits).every(isValid)) {
       issues.push({ diagnostic: { message: { code: "config.limits", params: {} } }, kind: 'invalid-config', message: format("config.limits", {}, "es") });
     }
   }

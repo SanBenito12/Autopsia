@@ -102,12 +102,27 @@ See new, resolved and persistent violations, including tolerated debt. Compariso
 | `scrollview-map` | `<ScrollView>` rendering dynamic `.map()` lists instead of `FlatList` |
 | `flatlist-performance` | `<FlatList>` missing `keyExtractor` or passing inline `renderItem` |
 | `component-size` | React components or custom hooks exceeding configured line limits |
+| `domain-purity` | Domain code using `fetch`, `localStorage`, `window` or JSX, or types declared in an outer layer |
+| `react-hooks` | Hooks called conditionally, in loops or after a `return`; effects without dependencies that set state |
+| `bug-risk` | Promises nobody handles, `forEach(async …)`, missing or index `key`, `{list.length && …}`, mutated state, `if (a = b)` |
+| `security` | Unsanitized HTML, `eval`, tokens in `localStorage`, secrets in public env variables, `postMessage(…, '*')`, `Math.random()` tokens |
+| `clean-code` | Long functions and files, cognitive complexity, deep nesting, too many parameters, `any`, `@ts-ignore`, copied functions |
+
+Rules adapt to the platform of the closest `package.json`: a web package does not receive React Native advice, and a monorepo gets the right set for each app. TypeScript and JavaScript (`.js`, `.jsx`, `.mjs`, `.cjs`) are analyzed; `.vue`, `.svelte` and `.astro` files are reported as not analyzed instead of being silently skipped.
 
 Configure `error`, `warning` or `off` per rule. Document local exceptions with `// autopsia-ignore-next-line <rule> -- reason`. [Examples and fixes](https://github.com/SanBenito12/Autopsia/blob/main/docs/rules.md).
 
 The scanner follows imports, re-exports, `require()` and dynamic `import()`, resolves tsconfig aliases and React Native platform suffixes (`.ios`, `.android`, `.native`, `.web`), and records source lines. Strict coverage distinguishes unclassified files, ambiguous layers and unresolved dependencies. Empty layers show `N/A`.
 
-**Scope:** Autopsia verifies configured dependency rules, not overall architectural quality. Type-only imports are excluded from dependency rules. Direct data access checks configured module imports; it does not detect global `fetch()` calls. Excluded files and disabled rules are outside the checks.
+**Scope:** Autopsia is static analysis. It finds known bug patterns and architecture violations; it does not prove that an app has no bugs. Type-only imports are excluded from dependency rules, except in `domain-purity`. Excluded files and disabled rules are outside the checks.
+
+## Verify the whole project
+
+```bash
+npx autopsia-rn verify .
+```
+
+`verify` combines the scan with your project's own type check, lint and tests. It ends with one verdict: **verified** (exit 0), or **incomplete** and **not verified** (exit 1). Missing evidence never counts as a pass: a project without tests is incomplete. It runs your scripts, but skips the ones that rewrite files (`--fix`, `--write`) or never end (`--watch`). No tool can guarantee zero bugs; tests of your real flows are still yours to write.
 
 ## English and Spanish
 
@@ -156,7 +171,7 @@ MIT © Salvador Castillo. Built with TypeScript, ts-morph, commander and D3.
 
 ## Diagnose before accepting debt
 
-`doctor` explains readiness and coverage: unclassified files, ambiguous matches, unresolved internal imports and failures loading `tsconfig` or its `extends` chain. It does not modify the project or evaluate the four dependency rules: use `scan` for those. Save all issues with `doctor . --output doctor.json`; the terminal shows up to ten.
+`doctor` explains readiness and coverage: unclassified files, ambiguous matches, unresolved internal imports and failures loading `tsconfig` or its `extends` chain. It does not modify the project or evaluate the rules: use `scan` for those. Save all issues with `doctor . --output doctor.json`; the terminal shows up to ten.
 
 The `react-native` preset is opt-in. It proposes `application`, composition (`src/app`, `src/di`, `App.tsx`) and unambiguous layer subfolders of `shared`. It never assigns a catch-all layer to ambiguous folders. Review allowed directions and resolve remaining gaps with `doctor`. `--dry-run` never writes, even with `--force`.
 

@@ -1,6 +1,7 @@
 import { t, present, type MessageKey } from "./i18n";
 import chalk from 'chalk';
 import * as fs from 'fs';
+import { CLEAN_CODE_RULES } from './readiness';
 import { AnalysisIssue, AnalysisIssueKind, ScanResult, Violation } from './types';
 
 const issueLabels = (): Record<AnalysisIssueKind, string> => ({
@@ -123,7 +124,7 @@ export function printReport(result: ScanResult): void {
   }
 
   if (result.readiness) {
-    const { cleanArchVerdict, phases, features } = result.readiness;
+    const { cleanArchVerdict, cleanCodeVerdict, phases, features } = result.readiness;
     console.log(chalk.bold(t("report.readinessTitle", {})));
     const verdictColor =
       cleanArchVerdict === 'verified'
@@ -132,12 +133,18 @@ export function printReport(result: ScanResult): void {
           ? chalk.red.bold
           : chalk.yellow.bold;
     console.log(`  ${verdictColor(t(`report.verdict.${cleanArchVerdict}` as const, {}))}`);
+    if (cleanCodeVerdict) {
+      const findings = [...result.violations, ...(result.tolerated ?? [])].filter((v) => CLEAN_CODE_RULES.has(v.rule)).length;
+      const color = cleanCodeVerdict === 'clean' ? chalk.green.bold : cleanCodeVerdict === 'failing' ? chalk.red.bold : chalk.yellow.bold;
+      console.log(`  ${color(t(`report.cleanCode.${cleanCodeVerdict}` as const, { p0: findings }))}`);
+    }
     for (const phase of phases) {
       const icon = phase.status === 'pass' ? chalk.green('✔') : phase.status === 'warn' ? chalk.yellow('⚠') : chalk.red('✖');
       const label = t(`report.phase.${phase.id}` as const, {}).padEnd(30);
       const count = phase.issuesCount > 0 ? chalk.gray(`(${phase.issuesCount})`) : '';
       console.log(`    ${icon} ${label} ${count}`);
     }
+    console.log(chalk.gray(t('report.staticScope')));
     console.log('');
 
     if (features.length > 0) {
@@ -251,12 +258,17 @@ export function writeJson(result: ScanResult, outPath: string): void {
   console.log('');
 }
 
+/** GitHub corta el comando en saltos de línea e interpreta % , y : en las propiedades. */
+const escapeData = (text: string) => text.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+const escapeProperty = (text: string) => escapeData(text).replace(/:/g, '%3A').replace(/,/g, '%2C');
+const escapeCell = (text: string) => text.replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
+
 export function printGitHubAnnotations(violations: Violation[]): void {
   for (const v of violations) {
     const level = v.severity === 'warning' ? 'warning' : 'error';
     const line = v.line ?? 1;
     const msg = present(v).message + (v.detail ? ` — ${present(v).detail}` : '');
-    console.log(`::${level} file=${v.file},line=${line},title=Autopsia: ${v.rule}::${msg}`);
+    console.log(`::${level} file=${escapeProperty(v.file)},line=${line},title=Autopsia: ${v.rule}::${escapeData(msg)}`);
   }
 }
 
@@ -309,7 +321,7 @@ export function writeGitHubSummary(result: ScanResult): void {
     if (result.violations.length > 0) {
       md += `### Violations Found\n| Rule | File | Message |\n| :--- | :--- | :--- |\n`;
       for (const v of result.violations.slice(0, 20)) {
-        md += `| \`${v.rule}\` | \`${v.file}${v.line ? `:${v.line}` : ''}\` | ${present(v).message} |\n`;
+        md += `| \`${v.rule}\` | \`${v.file}${v.line ? `:${v.line}` : ''}\` | ${escapeCell(present(v).message)} |\n`;
       }
       if (result.violations.length > 20) {
         md += `\n*... and ${result.violations.length - 20} more violations.*\n`;

@@ -1,34 +1,23 @@
 import { CallExpression, ImportDeclaration, Node, Project, SourceFile, SyntaxKind, ts } from 'ts-morph';
 import * as path from 'path';
-import { AutopsiaConfig, Dependency, DependencyKind, FileNode, FileSuppressions } from './types';
+import { AutopsiaConfig, CodeFact, Dependency, DependencyKind, FileNode, FileSuppressions } from './types';
 import { classifyFile } from './classifier';
 import { parseIgnoreDirectives } from './ignores';
 import { loadTsconfig } from './tsconfig';
 import { collectCodeFacts } from './quality';
+import { duplicateFunctionFacts } from './checks/duplicates';
+import { Fact } from './checks/ast';
+import { createPlatformResolver } from './platform';
+import { roleOf } from './layer-role';
+import { DEFAULT_IGNORE, inventorySources, isIgnored } from './source-files';
 
-const DEFAULT_IGNORE = [
-  'node_modules', 'dist', 'build', '.git', 'coverage', '__tests__', '__mocks__',
-  '*.test.ts', '*.test.tsx', '*.spec.ts', '*.spec.tsx',
-];
 const ASSET_EXTENSIONS = new Set([
   '.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg', '.avif',
   '.ttf', '.otf', '.mp3', '.wav', '.mp4', '.mov', '.json', '.css', '.scss',
+  '.less', '.sass', '.styl', '.ico', '.woff', '.woff2', '.webm', '.pdf', '.lottie', '.glb', '.wasm', '.md', '.graphql',
 ]);
-
-function isIgnored(relPath: string, ignore: string[]): boolean {
-  const normalized = relPath.replace(/\\/g, '/');
-  const parts = normalized.split('/');
-  return ignore.some((rawPattern) => {
-    const pattern = rawPattern.replace(/\\/g, '/').replace(/^\.\//, '').replace(/\/$/, '');
-    if (!pattern.includes('/') && !pattern.includes('*')) return parts.includes(pattern);
-    const escaped = pattern.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*');
-    if (!pattern.includes('/')) {
-      const segmentRegex = new RegExp(`^${escaped}$`);
-      return parts.some((part) => segmentRegex.test(part));
-    }
-    return new RegExp(`^${escaped}(?:/|$)`).test(normalized);
-  });
-}
+/** Prefijos que nunca son un paquete npm: un alias sin resolver no debe pasar por externo. */
+const ALIAS_PREFIX = /^(@\/|~\/|#)/;
 
 /** Only erase edges when TypeScript proves every binding has no value. */
 function symbolIsTypeOnly(node: Node): boolean {
@@ -144,7 +133,7 @@ function resolveDependencies(sourceFile: SourceFile, root: string): {
 
     // Imports relativos/absolutos y aliases del tsconfig son internos aunque
     // estén rotos. Antes se omitían y podían esconder una violación.
-    if (ASSET_EXTENSIONS.has(path.extname(spec).toLowerCase())) {
+    if (ASSET_EXTENSIONS.has(path.extname(spec.replace(/\?.*$/, '')).toLowerCase())) {
       dependencies.push({
         specifier: spec,
         kind,
@@ -156,7 +145,7 @@ function resolveDependencies(sourceFile: SourceFile, root: string): {
       });
       return;
     }
-    const internalLooking = spec.startsWith('.') || spec.startsWith('/') || pathAliasMatches(spec, project);
+    const internalLooking = spec.startsWith('.') || spec.startsWith('/') || ALIAS_PREFIX.test(spec) || pathAliasMatches(spec, project);
     if (internalLooking) {
       dependencies.push({
         specifier: spec,
@@ -235,6 +224,14 @@ function resolveDependencies(sourceFile: SourceFile, root: string): {
     : { internal, external, dependencies };
 }
 
+function withSuppressions(facts: Fact[], sf: SourceFile): CodeFact[] {
+  const ignores = parseIgnoreDirectives(sf.getFullText());
+  return facts.map((fact) => {
+    const suppressedRules = [...ignores.fileRules, ...(ignores.lineRules.get(fact.line) ?? [])];
+    return suppressedRules.length ? { ...fact, suppressedRules } : fact;
+  });
+}
+
 export function buildGraph(root: string, config: AutopsiaConfig, tsconfigPath?: string): FileNode[] {
   const ignore = [...DEFAULT_IGNORE, ...(config.ignore ?? [])];
 
@@ -249,32 +246,34 @@ export function buildGraph(root: string, config: AutopsiaConfig, tsconfigPath?: 
     `!${path.join(root, '**/node_modules/**')}`,
     `!${path.join(root, '**/*.d.ts')}`,
   ]);
+  const javascript = new Set(inventorySources(root, config).javascript);
+  for (const file of javascript) project.addSourceFileAtPathIfExists(path.join(root, file));
 
+  const sources = project.getSourceFiles()
+    .map((source) => ({ source, path: path.relative(root, source.getFilePath()) }))
+    // Un import puede arrastrar JavaScript que el inventario dejó fuera.
+    .filter(({ path: rel }) => !isIgnored(rel, ignore) && (/\.tsx?$/i.test(rel) || javascript.has(rel.replace(/\\/g, '/'))));
+  const duplicates = duplicateFunctionFacts(sources);
+  const runtimeOf = createPlatformResolver(root, config);
   const nodes: FileNode[] = [];
 
-  for (const sf of project.getSourceFiles()) {
-    const rel = path.relative(root, sf.getFilePath());
-    if (isIgnored(rel, ignore)) continue;
+  for (const { source: sf, path: rel } of sources) {
 
     const { internal, external, dependencies, suppressions } = resolveDependencies(sf, root);
 
+    const layer = classifyFile(rel, config);
     const node: FileNode = {
       path: rel,
-      layer: classifyFile(rel, config),
+      layer,
       internalImports: internal.filter((i) => !i.typeOnly).map((i) => i.resolved),
       typeOnlyImports: internal.filter((i) => i.typeOnly).map((i) => i.resolved),
       externalImports: external,
       dependencies,
     };
     if (suppressions) node.suppressions = suppressions;
-    const facts = collectCodeFacts(sf, config.limits);
-    if (facts.length > 0) {
-      const ignores = parseIgnoreDirectives(sf.getFullText());
-      node.codeFacts = facts.map((fact) => {
-        const suppressedRules = [...ignores.fileRules, ...(ignores.lineRules.get(fact.line) ?? [])];
-        return suppressedRules.length ? { ...fact, suppressedRules } : fact;
-      });
-    }
+    const isDomain = layer !== null && roleOf(layer) === 'domain';
+    const facts = [...collectCodeFacts(sf, config.limits, { ...runtimeOf(rel), domain: isDomain }), ...(duplicates.get(rel) ?? [])];
+    if (facts.length > 0) node.codeFacts = withSuppressions(facts, sf);
     nodes.push(node);
   }
 

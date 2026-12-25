@@ -7,7 +7,7 @@ import { buildGraph } from './scanner';
 import { detectLayers } from './init';
 import { matchingEvidence } from './classifier';
 import { loadTsconfig } from './tsconfig';
-import { detectConfigSmells } from './smells';
+import { detectConfigSmells, detectSourceGaps } from './smells';
 import { format, MessageKey, present, t } from './i18n';
 
 export interface DoctorIssue extends Omit<AnalysisIssue, 'kind'> {
@@ -84,7 +84,7 @@ export function diagnose(root: string, configFile?: string, tsconfigFile?: strin
   report.totalFiles = graph.length;
   report.coverage = computeAnalysisCoverage(graph, config, loaded.issues);
   report.coverage.issues.forEach(i => add(i, config));
-  for (const smell of detectConfigSmells(graph, config)) {
+  for (const smell of [...detectConfigSmells(graph, config), ...detectSourceGaps(root, config)]) {
     report.warnings.push({ ...smell, code: smell.kind, recommendationCode: 'doctor.smellFix',
       recommendation: format('doctor.smellFix', {}, 'es') });
   }

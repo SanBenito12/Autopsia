@@ -391,7 +391,7 @@ export function SafeLoginScreen({ items, bus }: { items: string[]; bus: { subscr
     expect(safeViolations).toEqual([]);
 
     const planIds = outcome.result.readiness?.remediationPlan?.map((s) => s.id) ?? [];
-    expect(planIds).toEqual(['runtime-safety', 'memory-leak', 'render-bottleneck']);
+    expect(planIds).toEqual(['runtime-safety', 'memory-leak', 'render-bottleneck', 'clean-code']);
   });
 
   it('detects cleartext-http, hardcoded-secret, async-effect-race and missing-keyboard-avoiding without false positives', () => {
@@ -449,7 +449,7 @@ export const MAPS_KEY = '${dummySecret}';
       `import React, { useEffect, useState } from 'react';
 import { TextInput } from 'react-native';
 
-const KeyboardAwareScreen = ({ children }: any) => children;
+const KeyboardAwareScreen = ({ children }: { children: React.ReactNode }) => children;
 const DEV_URL = 'http://localhost:3000/health';
 
 export function SafeRegisterScreen({ fetchProfile }: { fetchProfile: () => Promise<string> }) {
@@ -459,8 +459,12 @@ export function SafeRegisterScreen({ fetchProfile }: { fetchProfile: () => Promi
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
-      const res = await fetchProfile();
-      if (!cancelled) setName(res);
+      try {
+        const res = await fetchProfile();
+        if (!cancelled) setName(res);
+      } catch {
+        if (!cancelled) setName('');
+      }
     };
     load();
     return () => {

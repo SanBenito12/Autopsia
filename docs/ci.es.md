@@ -103,7 +103,7 @@ Con Node 22/24: `npm ci`, `npm run build`, `npm test` y `npm run test:package`. 
 
 La salida predeterminada está en inglés. Usa `--lang es` antes o después de `scan` o `init` para mostrar español, incluido el HTML. El JSON y baseline v1 mantienen sus mensajes canónicos en español para conservar compatibilidad; los metadatos `diagnostic` son opcionales. Los reportes antiguos sin ellos muestran su texto original.
 
-Autopsia comprueba dependencias contra reglas configuradas. No certifica toda la arquitectura ni detecta llamadas globales a `fetch()`. Los imports exclusivamente de tipos se excluyen de las reglas.
+Autopsia comprueba dependencias y patrones de código contra reglas configuradas. Es análisis estático: no certifica toda la arquitectura ni demuestra que no haya bugs. Los imports exclusivamente de tipos se excluyen de las reglas de dependencias, salvo en [`domain-purity`](rules.es.md#domain-purity).
 
 ## Preparación y migración a 0.6
 
