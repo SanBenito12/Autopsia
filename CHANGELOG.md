@@ -14,6 +14,8 @@
 ### Changed
 - The engine is split into domain, application, infrastructure and presentation layers connected in `src/api.ts`. Rules, messages, report formats and baselines are unchanged.
 - Scans of large projects are faster: each file's syntax tree is walked once and shared by all checks.
+- The engine uses ts-morph 29 with TypeScript 6.0 (previously 5.5), which scans large projects about 40% faster and understands newer `tsconfig.json` options. Findings are unchanged.
+- Autopsia itself is type-checked and compiled with TypeScript 7.
 
 ### Fixed
 - JavaScript projects were reported as clean without being analyzed.
@@ -24,6 +26,7 @@
 - Changing the line count of an oversized component no longer invalidates its baseline entry.
 - Long reports were cut off when the output was piped and the command exited with an error code.
 - A missing path in `doctor`, and invalid JSON in a report, baseline or `package.json`, now say which file is wrong.
+- In projects without `tsconfig.json`, unhandled promises from Node and other ambient types were only found when Autopsia ran from the project folder.
 - A truncated HTML report shows the error instead of a blank page.
 - Desktop: a failed scan no longer leaves the window loading forever, failed actions show an error, and code previews can no longer read sibling folders of the project.
 

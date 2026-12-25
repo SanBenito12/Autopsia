@@ -53,13 +53,13 @@
   "dependencies": {
     "chalk": "^4.1.2",
     "commander": "^12.1.0",
-    "ts-morph": "^23.0.0"
+    "ts-morph": "^29.1.0"
   },
   "devDependencies": {
-    "d3": "^7.9.0",
     "@types/node": "^26.1.1",
+    "d3": "^7.9.0",
     "tsx": "^4.19.0",
-    "typescript": "^5.5.0",
+    "typescript": "^7.1.2",
     "vitest": "^4.1.10"
   }
 }

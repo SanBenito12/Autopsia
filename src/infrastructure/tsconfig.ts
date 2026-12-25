@@ -29,7 +29,11 @@ function withConventionalAliases(options: ts.CompilerOptions, root: string): ts.
   return { ...options, paths: { '@/*': targets, '~/*': targets } };
 }
 
+/** Desde TypeScript 6 hay que pedir los @types: sin ellos no se sabe qué devuelve, por ejemplo, fs.promises. */
+const ALL_TYPES = ['*'];
+
 const FALLBACK_OPTIONS: ts.CompilerOptions = {
+  types: ALL_TYPES,
   allowJs: true,
   jsx: ts.JsxEmit.ReactJSX,
   esModuleInterop: true,
@@ -63,15 +67,22 @@ function toIssue({ code, messageText, file, start }: ts.Diagnostic, filename: st
 /** Resolve configuration through TypeScript, without typechecking application code. */
 export function loadTsconfig(root: string, explicit?: string): LoadedTsconfig {
   const filename = (explicit ? path.resolve(explicit) : defaultConfigPath(root)).replace(/\\/g, '/');
+  // Con configFilePath, los @types se buscan junto al proyecto y no en la carpeta desde la que se ejecuta Autopsia.
+  const fallback = { ...FALLBACK_OPTIONS, configFilePath: filename };
   if (!fs.existsSync(filename) && !explicit) {
-    return { path: filename, options: withConventionalAliases(FALLBACK_OPTIONS, root), issues: [], malformed: false };
+    return { path: filename, options: withConventionalAliases(fallback, root), issues: [], malformed: false };
   }
   const { config, error } = ts.readConfigFile(filename, ts.sys.readFile);
   const parsed = error ? undefined : ts.parseJsonConfigFileContent(config, ts.sys, path.dirname(filename), undefined, filename);
   const diagnostics = error ? [error] : (parsed?.errors ?? []).filter(isRelevant);
   const options = parsed
-    ? { ...parsed.options, allowJs: true, moduleSuffixes: parsed.options.moduleSuffixes ?? RN_MODULE_SUFFIXES }
-    : FALLBACK_OPTIONS;
+    ? {
+      ...parsed.options,
+      allowJs: true,
+      types: parsed.options.types ?? ALL_TYPES,
+      moduleSuffixes: parsed.options.moduleSuffixes ?? RN_MODULE_SUFFIXES,
+    }
+    : fallback;
   return {
     path: filename,
     options: withConventionalAliases(options, root),
