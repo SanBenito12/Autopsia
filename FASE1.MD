@@ -2,13 +2,13 @@
 
 **Detecta lo que está matando tu código.**
 
-Estado inicial · Plan pendiente de ejecución. Las casillas se marcan al adjuntar evidencia en la revisión correspondiente.
+Primera entrega preparada en local · [Capturas, contrato, pruebas y mediciones](docs/fase1/README.md).
 
 ## Punto de partida
 
 El objetivo es que una persona pueda abrir su proyecto, localizar una infracción, entender su causa y confirmar la corrección sin perder el contexto. La app de escritorio y el informe HTML deben dar el mismo diagnóstico que la CLI.
 
-- **Base técnica de referencia** — `origin/claude/exciting-ritchie-f4y41p`, commit `c6ed76e`. Las rutas de este plan corresponden a esa revisión. El checkout local de redacción está en `main` y tiene cambios web pendientes. Preservarlos antes de cambiar de rama. Confirmar la base de integración y adaptar las rutas si ya se fusionó.
+- **Base técnica de referencia** — `origin/claude/exciting-ritchie-f4y41p`, commit `c6ed76e`. Las rutas de este plan corresponden a esa revisión. La rama `codex/fase1-base` conserva el trabajo web en `6b354a2`.
 - **Referencia visual** — [Portada](docs/index.es.html), [estilos](docs/autopsia.css), [radiografía](docs/xray.js) y [laboratorio](docs/clinic.js). La web usa ejemplos y simulaciones. En escritorio, los datos deben proceder del proyecto abierto.
 - **Límite** — Conservar comandos, formato de configuración, informes JSON, archivos de referencia existentes y códigos de salida de CI. Mantener español e inglés y funcionamiento local. Dejar para otra fase el editor de código completo, las correcciones automáticas, la extensión de VS Code y la distribución en nuevas plataformas.
 
@@ -16,7 +16,7 @@ El objetivo es que una persona pueda abrir su proyecto, localizar una infracció
 
 ### 1.1 Sistema visual y navegación
 
-- [ ] Inventariar los estados actuales de bienvenida, análisis, proyecto, configuración, diagnóstico y grafo. Guardar capturas antes de tocar estilos.
+- [x] Inventariar los estados actuales de bienvenida, análisis, proyecto, configuración, diagnóstico y grafo. Guardar capturas antes de tocar estilos.
 - [ ] Definir variables semánticas de superficie, texto, foco, selección, error, aviso y éxito en `desktop/src/renderer/src/styles.css`. Tomar como referencia el fondo carbón `#0c0b0c`, el texto marfil `#e6e1de` y el rojo `#ff3152`. Mantener tema claro con colores adaptados. Diferenciar los estados mediante icono y texto además del color.
 - [ ] Usar Anton para marca y títulos breves, Space Mono para rutas, comandos y cifras, e Inter Tight para lectura extensa. Empaquetar fuentes y licencias localmente. Reservar el corazón, el pulso y el lema para la bienvenida. Evitar texturas detrás del código.
 - [ ] Aplicar primero a `views/Welcome.tsx`, `components/Sidebar.tsx` y `components/CaseHeader.tsx` dentro de `desktop/src/renderer/src/`. Mantener visible la acción «Abrir proyecto» y conservar la apertura por arrastre.
@@ -49,14 +49,14 @@ El objetivo es que una persona pueda abrir su proyecto, localizar una infracció
 
 ### 2.1 Medir antes de optimizar
 
-- [ ] Usar `src/application/scan.ts` como punto común de CLI y escritorio. Añadir medición optativa de inventario, carga de TypeScript, resolución de imports, extracción de hechos, reglas y generación del informe. Mantener la telemetría local y fuera de la salida JSON normal.
-- [ ] Medir duración total, memoria máxima del proceso, archivos incluidos y excluidos, dependencias resueltas y pendientes, cobertura y hallazgos. Separar arranque en frío y reanálisis en modo observación.
-- [ ] Tomar [benchmark.cjs](docs/benchmark.cjs) como punto de partida. Adaptarlo para aceptar la CLI compilada localmente, además de la versión publicada que instala actualmente. Comparar base y candidata sobre las mismas revisiones de Autopsia y Zustand, misma configuración, Node y equipo. Ejecutar en serie, con una pasada de calentamiento y diez mediciones por variante. Guardar resultados crudos, mediana y máximo.
-- [ ] Añadir un escenario con reglas de varias capas y otro con ediciones repetidas. El benchmark de una sola capa de la web sirve para medir carga y resolución, pero no cubre el coste de todas las reglas.
+- [x] Usar `src/application/scan.ts` como punto común de CLI y escritorio. Añadir medición optativa de inventario, carga de TypeScript, resolución de imports, extracción de hechos, reglas y generación del informe. Mantener la telemetría local y fuera de la salida JSON normal.
+- [x] Medir duración total, memoria máxima del proceso, archivos incluidos y excluidos, dependencias resueltas y pendientes, cobertura y hallazgos. Separar arranque en frío y reanálisis en modo observación.
+- [x] Tomar [benchmark.cjs](docs/benchmark.cjs) como punto de partida. Usar la [adaptación independiente](scripts/fase1/measure.cjs) para aceptar la CLI compilada localmente, además de la versión publicada que instala actualmente. Comparar base y candidata sobre las mismas revisiones de Autopsia y Zustand, misma configuración, Node y equipo. Ejecutar en serie, con una pasada de calentamiento y diez mediciones por variante. Guardar resultados crudos, mediana y máximo.
+- [x] Añadir un escenario con reglas de varias capas y otro con ediciones repetidas. El benchmark de una sola capa de la web sirve para medir carga y resolución, pero no cubre el coste de todas las reglas.
 
 ### 2.2 Corregir diagnósticos antes de acelerar el escaneo
 
-- [ ] Crear una matriz de casos válidos, inválidos y ambiguos para React Native, Expo, React web y proyectos mixtos JS/TS. Por cada falso positivo corregido, añadir un caso que siga detectando el problema real.
+- [x] Crear una matriz de casos válidos, inválidos y ambiguos para React Native, Expo, React web y proyectos mixtos JS/TS. Por cada falso positivo corregido, añadir un caso que siga detectando el problema real.
 - [ ] En `src/infrastructure/imports/` y `tsconfig.ts`, comprobar alias, reexportaciones, imports solo de tipos, rutas en Windows y configuraciones heredadas. Un alias interno sin resolver debe quedar pendiente. Verificar que un import solo de tipos no cree un ciclo de ejecución.
 - [ ] Revisar `src/infrastructure/checks/memory-leaks.ts`, `lists.ts`, `render-cost.ts` y `react-hooks.ts`. Probar intervalos con limpieza correcta, identificador equivocado, efectos anidados y patrones exclusivos de móvil dentro de monorepos. Distinguir riesgo estático de consumo medido.
 - [ ] Centralizar la evidencia de cada hallazgo en el dominio y las traducciones en `src/shared/i18n/`. Conservar identificadores estables entre idiomas. Evitar que la interfaz recalcule severidades o porcentajes.
@@ -95,8 +95,8 @@ npm --prefix desktop run typecheck
 npm --prefix desktop run build
 ```
 
-- [ ] En una copia temporal de `fixtures/sample-app`, contrastar la salida inicial con [el recorrido documentado](docs/before-after.md). La referencia de la web tiene 8 archivos y 5 hallazgos. Tras romper el ciclo quedan 4, con 1 resuelto y 0 nuevos. Si la revisión objetivo difiere, identificar la regla responsable antes de fijar las expectativas.
-- [ ] Guardar un baseline en la copia, introducir una infracción nueva y verificar que CI falle. Corregirla y confirmar que CI pase sin regenerar la referencia.
+- [x] En una copia temporal de `fixtures/sample-app`, contrastar la salida inicial con [el recorrido documentado](docs/before-after.md). La referencia de la web tiene 8 archivos y 5 hallazgos. Tras romper el ciclo quedan 4, con 1 resuelto y 0 nuevos. Si la revisión objetivo difiere, identificar la regla responsable antes de fijar las expectativas.
+- [x] Guardar un baseline en la copia, introducir una infracción nueva y verificar que CI falle. Corregirla y confirmar que CI pase sin regenerar la referencia.
 - [ ] Ejecutar el flujo manual de escritorio y del informe HTML con el mismo proyecto. Adjuntar las mediciones y registrar cualquier diferencia aceptada, su motivo y la prueba que la protege.
 
-**Primer paso de la próxima sesión.** Confirmar la rama de integración, preservar el trabajo web local y preparar la PR 1. No mezclar cambios de reglas con cambios visuales en la misma revisión.
+**Siguiente entrega · PR 2.** Usar las capturas de referencia para trabajar identidad, navegación, estados y traducciones. Mantener los cambios de reglas en una revisión aparte.

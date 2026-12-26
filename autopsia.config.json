@@ -1,6 +1,6 @@
 {
   "strict": true,
-  "ignore": ["fixtures", "tests", "demo", "desktop/release"],
+  "ignore": ["fixtures", "tests", "demo", "desktop/release", "docs/assets", "docs/autopsia.js", "docs/clinic.js", "docs/monitor.js", "docs/xray.js"],
   "layers": [
     {
       "name": "desktop-shared",
@@ -70,7 +70,7 @@
     {
       "name": "tooling",
       "patterns": ["scripts/*"],
-      "files": ["desktop/electron.vite.config.ts"],
+      "files": ["desktop/electron.vite.config.ts", "docs/benchmark.cjs"],
       "allowedDependencies": ["composition"]
     }
   ],
