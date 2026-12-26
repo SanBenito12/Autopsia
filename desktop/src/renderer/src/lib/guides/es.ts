@@ -41,7 +41,7 @@ const session = await loginUseCase.execute(email, password);`,
     why: 'Los ciclos provocan módulos que a veces llegan como undefined según el orden de carga, sobre todo con Metro, y hacen imposible probar o mover un archivo sin arrastrar al otro.',
     fixes: [
       'Extrae lo que ambos comparten a un tercer módulo del que dependan los dos.',
-      'Si uno solo necesita tipos, usa import type: no cuenta como dependencia.',
+      'Si uno solo necesita tipos, usa import type. La relación sigue en el grafo de tipos y deja de formar parte del ciclo de ejecución.',
       'Si el ciclo es heredado y aún no puedes romperlo, marca una sola de sus aristas con una excepción.',
     ],
     ignoreReason: 'ciclo heredado, ticket',

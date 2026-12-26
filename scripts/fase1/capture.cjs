@@ -10,7 +10,7 @@ const { execFileSync } = require('node:child_process');
 const base = path.resolve(__dirname, '../..');
 const fixture = path.join(base, 'fixtures/sample-app');
 const renderer = path.join(base, 'desktop/out/renderer');
-const output = path.resolve(process.argv[2] || 'docs/fase1/capturas');
+const output = path.resolve(process.argv[2] || 'docs/fase1/pr2');
 const app = 'http://desktop.test/';
 const virtualRoot = '/proyectos/sample-app';
 
@@ -89,9 +89,29 @@ async function installBridge(page, html, payload) {
         rememberStatus: async () => [recent],
         scan: () =>
           new Promise((resolve) => {
-            window.finishScan = () => resolve(scan);
+            window.finishScan = (state) => {
+              delete window.finishScan;
+              if (state === 'error') return resolve({ ok: false, message: 'Test failure' });
+              if (state === 'missing')
+                return resolve({ ok: true, value: { ok: false, error: { code: 'missing-config' } } });
+              const response = structuredClone(scan);
+              if (state) {
+                const { result } = response.value;
+                result.violations = [];
+                result.analysis.complete = state !== 'incomplete';
+                delete result.readiness;
+              }
+              resolve(response);
+            };
           }),
         doctor: async () => doctor,
+        initPreview: async () => {
+          if (!window.previewFailed) {
+            window.previewFailed = true;
+            return { ok: false, message: 'Preview failed' };
+          }
+          return { ok: true, value: { json: '{}', coverage: { totalFiles: 8, classifiedFiles: 8, percent: 100 } } };
+        },
         readSnippet: async (_, file, line) => ({
           lines: snippets[file].map((l) => ({ ...l, active: l.num === line })),
         }),
@@ -100,6 +120,70 @@ async function installBridge(page, html, payload) {
     { root: virtualRoot, ...payload },
   );
 }
+async function checkNavigation(page, shot) {
+  const tab = page.locator('[data-tour=tab-findings]');
+  const search = page.locator('.toolbar input');
+  await tab.press('Enter');
+  await page.locator('.layer-bars button').filter({ hasText: 'presentation' }).press('Enter');
+  await search.fill('circular-deps');
+  await page.locator('.finding').first().waitFor();
+  assert.equal(await page.locator('.finding').count(), 1);
+  await tab.press('ArrowRight');
+  await page.locator('.graph-controls input').fill('helperA');
+  await page.locator('.graph-controls input').press('Enter');
+  await page.locator('.node-card').waitFor();
+  await page.locator('[data-tour=tab-graph]').press('ArrowLeft');
+  assert.equal(await search.inputValue(), 'circular-deps');
+  await page.locator('.case-actions .primary').press('Enter');
+  await page.waitForFunction(() => !!window.finishScan);
+  await page.evaluate(() => window.finishScan());
+  await page.locator('.case-actions .primary:enabled').waitFor();
+  assert.equal(await search.inputValue(), 'circular-deps');
+  await page.locator('.detail .live-snippet').waitFor();
+  await tab.press('ArrowRight');
+  await page.locator('.node-card').waitFor();
+  await page.locator('[data-tour=tab-graph]').press('ArrowLeft');
+  await search.fill('no-such-file');
+  await page.locator('.filter-empty button').press('Enter');
+  await page.locator('.finding').nth(4).waitFor();
+  await page.setViewportSize({ width: 960, height: 620 });
+  await shot('08-compact', '.finding');
+  await page.locator('.lang button').last().press('Enter');
+  await page.waitForFunction(() => !!window.finishScan);
+  await page.evaluate(() => window.finishScan());
+  await page.getByRole('tab', { name: /Diagnosis/ }).waitFor();
+  await page.locator('.case-actions .primary:enabled').waitFor();
+  assert.equal(await page.locator('.main').evaluate((el) => el.scrollWidth > el.clientWidth), false);
+}
+
+// Exercise failure and recovery without writing a config or modifying the fixture.
+async function checkStates(page) {
+  const rescan = async (state) => {
+    await page.locator('.case-actions .primary').press('Enter');
+    await page.waitForFunction(() => !!window.finishScan);
+    await page.evaluate((s) => window.finishScan(s), state);
+    await page.locator('.case-actions .primary:enabled').waitFor();
+  };
+  await rescan('incomplete');
+  await page.locator('.clean-state h2.warn').waitFor();
+  assert.equal(await page.locator('.detail .live-snippet').count(), 0);
+  await page.locator('.clean-state [role=status]').waitFor();
+  await rescan('clean');
+  await page.getByRole('heading', { name: /No findings/ }).waitFor();
+  await rescan('error');
+  await page.getByRole('button', { name: 'Try again' }).press('Enter');
+  await page.waitForFunction(() => !!window.finishScan);
+  await page.evaluate(() => window.finishScan('missing'));
+  await page.getByRole('heading', { name: /no configuration/ }).waitFor();
+  await page.getByRole('button', { name: 'Try again' }).press('Enter');
+  await page.locator('.json').waitFor();
+  await page.locator('.wordmark').press('Enter');
+  await page.locator('.welcome').waitFor();
+  assert.equal(await page.locator('.recent').count(), 1);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  assert.equal(await page.locator('.ecg').evaluate(el => getComputedStyle(el).animationName), 'none');
+}
+
 async function capture() {
   const { html, payload } = engineData();
   fs.mkdirSync(output, { recursive: true });
@@ -107,7 +191,7 @@ async function capture() {
   try {
     const page = await browser.newPage({
       locale: 'es-MX',
-      colorScheme: 'dark',
+      colorScheme: process.env.THEME || 'dark',
       viewport: { width: 1280, height: 800 },
     });
     const errors = [];
@@ -122,19 +206,22 @@ async function capture() {
     }
     await page.goto(app + 'index.html');
     await shot('01-bienvenida', '.welcome');
-    await page.click('.dropzone button');
+    await page.locator('.dropzone button').press('Enter');
     await shot('02-analisis', '.loading');
     await page.evaluate(() => window.finishScan());
-    await page.locator('.finding').filter({ hasText: 'helperA.ts' }).first().click();
+    await page.locator('.finding').filter({ hasText: 'helperA.ts' }).first().press('Enter');
     await shot('03-hallazgos', '.detail .live-snippet');
     for (const [tab, name, selector] of [
       ['graph', '04-grafo', '.graph-view svg circle'],
       ['doctor', '05-doctor', '.status-line'],
       ['config', '06-config', '.page-inner h3'],
     ]) {
-      await page.click('[data-tour=tab-' + tab + ']');
+      await page.locator('[data-tour=tab-' + tab + ']').press('Enter');
       await shot(name, selector);
     }
+    await checkNavigation(page, shot);
+    await checkStates(page);
+    await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(app + 'report.html');
     await shot('07-informe', 'svg circle');
     assert.deepEqual(errors, []);

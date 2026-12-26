@@ -40,43 +40,44 @@ const UI_RULES = new Set([
 ]);
 interface Item { v: Violation; tolerated: boolean; key: string }
 
-export function Findings({
-  t,
-  lang,
-  data,
-  root,
-  toast,
-  onDoctor,
-  flowFilter,
-  onFlowFilter,
-  categoryFilter,
-  onCategoryFilter,
-}: {
+export interface Filters {
+  flow: string | null;
+  category: Category;
+  layer: string | null;
+}
+
+const categories = {
+  all: 'categoryAll', arch: 'categoryArch', perf: 'categoryPerf', safety: 'categorySafety', ui: 'categoryUi',
+} as const;
+
+interface Props {
   t: T;
   lang: Lang;
   data: ScanOk;
   root: string;
   toast: PushToast;
   onDoctor: () => void;
-  flowFilter?: string | null;
-  onFlowFilter?: (flow: string | null) => void;
-  categoryFilter?: Category;
-  onCategoryFilter?: (cat: Category) => void;
-}) {
+  filters: Filters;
+  update: (next: Filters) => void;
+}
+
+export function Findings({ t, lang, data, root, toast, onDoctor, filters, update }: Props) {
+  const { flow: flowFilter, layer, category } = filters;
   const { result } = data;
+  const files = useMemo(() => new Map(result.graph.map(n => [n.path, n.layer])), [result]);
+  const [lost, setLost] = useState(false);
   const [filter, setFilter] = useState<Filter>('all');
-  const [localCategory, setLocalCategory] = useState<Category>('all');
-  const category = categoryFilter ?? localCategory;
-  const setCategory = onCategoryFilter ?? setLocalCategory;
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<string | null>(null);
-  const [comparison, setComparison] = useState<ReportComparison | null>(null);
+  const [compared, setCompared] = useState<{ result: ScanOk['result']; value: ReportComparison } | null>(null);
+  const comparison = compared?.result === result ? compared.value : null;
   const flowByFile = result.readiness?.flowByFile ?? {};
   const flows = result.readiness?.features ?? [];
 
   const items = useMemo<Item[]>(() => {
     const make = (list: Violation[] | undefined, tolerated: boolean) =>
-      (list ?? []).map((v, i) => ({ v, tolerated, key: `${tolerated ? 't' : 'n'}:${v.rule}:${v.file}:${v.line ?? ''}:${i}` }));
+      keyed(list ?? [], v => JSON.stringify([tolerated, v.rule, v.file, v.line, v.diagnostic]))
+        .map(({ item: v, key }) => ({ v, tolerated, key }));
     return [...make(result.violations, false), ...make(result.tolerated, true)];
   }, [result]);
 
@@ -91,13 +92,13 @@ export function Findings({
         (category === 'ui' && UI_RULES.has(v.rule));
       const flowOk = !flowFilter || flowByFile[v.file] === flowFilter;
       return (
-        catOk &&
+        (!layer || files.get(v.file) === layer) && catOk &&
         flowOk &&
         (filter === 'all' || (filter === 'new') !== tolerated) &&
-        (!q || v.file.toLowerCase().includes(q) || v.message.toLowerCase().includes(q) || (v.detail ?? '').toLowerCase().includes(q))
+        (!q || v.rule.includes(q) || v.file.toLowerCase().includes(q) || v.message.toLowerCase().includes(q) || (v.detail ?? '').toLowerCase().includes(q))
       );
     });
-  }, [items, filter, category, flowFilter, flowByFile, query]);
+  }, [items, filter, category, flowFilter, flowByFile, query, layer, files]);
 
   const groups = useMemo(() => {
     const map = new Map<string, Item[]>();
@@ -106,18 +107,29 @@ export function Findings({
   }, [visible]);
 
   useEffect(() => {
-    if (!visible.some((i) => i.key === selected)) setSelected(visible[0]?.key ?? null);
-  }, [visible, selected]);
+    if (selected && !items.some(i => i.key === selected)) {
+      setLost(true);
+      setSelected(null);
+    } else if (!lost && !visible.some(i => i.key === selected)) setSelected(visible[0]?.key ?? null);
+  }, [visible, selected, items, lost]);
+
+  const reset = () => {
+    setFilter('all');
+    setQuery('');
+    setLost(false);
+    update({ flow: null, layer: null, category: 'all' });
+  };
 
   // Navegación con flechas por la lista
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement).tagName === 'INPUT' || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return;
+      if ((e.target as HTMLElement).closest('input,select,textarea,[role=tablist]') || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return;
       e.preventDefault();
       const ordered = groups.flatMap(([, list]) => list);
       const index = ordered.findIndex((i) => i.key === selected);
       const next = ordered[Math.min(ordered.length - 1, Math.max(0, index + (e.key === 'ArrowDown' ? 1 : -1)))];
       if (next) {
+        setLost(false);
         setSelected(next.key);
         document.getElementById(`f-${next.key}`)?.scrollIntoView({ block: 'nearest' });
       }
@@ -129,17 +141,22 @@ export function Findings({
   const compare = async () => {
     const res = await api.compare(root, lang);
     if (!res.ok) toast(t('engineError', res.message), 'err');
-    else if (res.value) setComparison(res.value);
+    else if (res.value) setCompared({ result, value: res.value });
   };
 
   const issues = [...(result.analysis?.issues ?? []), ...(result.configWarnings ?? [])];
-  const current = items.find((i) => i.key === selected);
+  const incomplete = result.analysis?.complete === false;
+  const current = visible.find((i) => i.key === selected);
 
   if (items.length === 0) {
     return (
       <div className="clean-state"><div>
-        <h2>{t('cleanTitle')}</h2>
-        <p>{t('cleanBody')}</p>
+        <h2 className={incomplete ? 'warn' : ''}>{incomplete ? '⚠ ' + t('incomplete') : '✓ ' + t('cleanTitle')}</h2>
+        <p>{incomplete ? t('checkCoverage') : t('cleanBody')}</p>
+        {lost && <p role="status">{t('lostFile')}</p>}
+        <button className="btn" onClick={onDoctor}>{t('tabDoctor')}</button>
+        <button className="btn" onClick={compare}>{t('compare')}</button>
+        {comparison && <p>{t('added', comparison.added.length)} · {t('resolved', comparison.resolved.length)} · {t('persistent', comparison.persistent.length)}</p>}
         {issues.length > 0 && <AnalysisNotes t={t} root={root} issues={issues} onDoctor={onDoctor} />}
       </div></div>
     );
@@ -149,6 +166,7 @@ export function Findings({
     <div className="findings">
       <div className="list-pane">
         <div className="toolbar">
+          {layer && <button className="btn on" onClick={() => update({ ...filters, layer: null })}>{layer} ×</button>}
           <div className="seg" role="group">
             {(['all', 'new', 'tolerated'] as Filter[]).map((f) => (
               <button key={f} aria-pressed={filter === f} onClick={() => setFilter(f)}>
@@ -156,26 +174,15 @@ export function Findings({
               </button>
             ))}
           </div>
-          <div className="seg" role="group">
-            {(['all', 'arch', 'perf', 'safety', 'ui'] as Category[]).map((c) => (
-              <button key={c} aria-pressed={category === c} onClick={() => setCategory(c)}>
-                {c === 'all'
-                  ? t('categoryAll')
-                  : c === 'arch'
-                    ? t('categoryArch')
-                    : c === 'perf'
-                      ? t('categoryPerf')
-                      : c === 'safety'
-                        ? t('categorySafety')
-                        : t('categoryUi')}
-              </button>
-            ))}
-          </div>
+          <select className="flow-select" aria-label={t('categoryAll')} value={category}
+            onChange={e => update({ ...filters, category: e.target.value as Category })}>
+            {Object.entries(categories).map(([id, label]) => <option key={id} value={id}>{t(label)}</option>)}
+          </select>
           {flows.length > 0 && (
             <select
-              className="flow-select"
+              className="flow-select" aria-label={t('allFlows')}
               value={flowFilter ?? ''}
-              onChange={(e) => onFlowFilter?.(e.target.value || null)}
+              onChange={(e) => update({ ...filters, flow: e.target.value || null })}
             >
               <option value="">{t('allFlows')}</option>
               {flows.map((f) => (
@@ -185,7 +192,7 @@ export function Findings({
               ))}
             </select>
           )}
-          <input className="search" placeholder={t('search')} value={query} onChange={(e) => setQuery(e.target.value)} />
+          <input className="search" aria-label={t('search')} placeholder={t('search')} value={query} onChange={(e) => setQuery(e.target.value)} />
           <button className="btn quiet" onClick={compare}>{t('compare')}</button>
         </div>
         {comparison && (
@@ -194,19 +201,21 @@ export function Findings({
             <span className="add">{t('added', comparison.added.length)}</span>
             <span className="res">{t('resolved', comparison.resolved.length)}</span>
             <span>{t('persistent', comparison.persistent.length)}</span>
-            <button className="btn quiet x" onClick={() => setComparison(null)}>{t('dismiss')}</button>
+            <button className="btn quiet x" onClick={() => setCompared(null)}>{t('dismiss')}</button>
           </div>
         )}
         {issues.length > 0 && <AnalysisNotes t={t} root={root} issues={issues} onDoctor={onDoctor} />}
         <div className="list" role="listbox">
-          {groups.length === 0 && <p className="placeholder" style={{ color: 'var(--muted)', padding: 16 }}>{t('noFindings')}</p>}
+          {groups.length === 0 && <div className="filter-empty">{t('noFindings')} <button className="btn" onClick={reset}>{t('clearFilters')}</button></div>}
           {groups.map(([rule, list]) => (
             <div className="group" key={rule}>
               <h3><span>{ruleName(lang, rule)}</span><span>{list.length}</span></h3>
               {list.map((item) => (
                 <button key={item.key} id={`f-${item.key}`} role="option" className="finding"
-                  aria-selected={item.key === selected} onClick={() => setSelected(item.key)}>
-                  <span className={`bar ${item.tolerated ? 'tolerated' : item.v.severity}`} />
+                  aria-selected={item.key === selected} onClick={() => { setLost(false); setSelected(item.key); }}>
+                  <span className={`bar ${item.tolerated ? 'tolerated' : item.v.severity}`} aria-hidden="true">
+                    {item.tolerated ? '–' : item.v.severity === 'error' ? '×' : '!'}
+                  </span>
                   <span style={{ minWidth: 0 }}>
                     <span className="file">{basename(item.v.file)}{item.v.line ? `:${item.v.line}` : ''} <span>{dirname(item.v.file)}</span></span>
                     <span className="msg">{item.v.message}</span>
@@ -218,7 +227,7 @@ export function Findings({
         </div>
       </div>
       <div className="detail">
-        {current ? <Detail t={t} lang={lang} item={current} root={root} toast={toast} /> : <p className="placeholder">{t('selectFinding')}</p>}
+        {current ? <Detail t={t} lang={lang} item={current} root={root} toast={toast} /> : <p className="placeholder" role="status">{lost ? t('lostFile') : t('selectFinding')}</p>}
       </div>
     </div>
   );
@@ -252,7 +261,7 @@ function Detail({ t, lang, item, root, toast }: { t: T; lang: Lang; item: Item; 
   return (
     <div className="selectable">
       <div className="tags">
-        <span className="tag">{ruleName(lang, v.rule)}</span>
+        <span className="tag">{ruleName(lang, v.rule)}</span><code>{v.rule}</code>
         <span className={`tag ${v.severity}`}>{v.severity === 'error' ? t('error') : t('warning')}</span>
         <span className={`tag ${tolerated ? '' : 'new'}`}>{tolerated ? t('isTolerated') : t('isNew')}</span>
       </div>

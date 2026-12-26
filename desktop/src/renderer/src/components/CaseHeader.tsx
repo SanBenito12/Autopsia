@@ -17,10 +17,12 @@ interface Props {
   onToggleWatch: () => void;
   onExport: (kind: 'html' | 'json') => void;
   onRename: (name: string) => void;
+  layer: string | null;
+  onLayer: (layer: string) => void;
   onSelectTab?: (tab: 'findings' | 'doctor') => void;
 }
 
-export function CaseHeader({ t, lang, root, name, data, loading, noConfig, watching, onRescan, onToggleWatch, onExport, onRename, onSelectTab }: Props) {
+export function CaseHeader({ t, lang, root, name, data, loading, noConfig, watching, onRescan, onToggleWatch, onExport, onRename, onSelectTab, layer, onLayer }: Props) {
   const [menu, setMenu] = useState(false);
   const [editing, setEditing] = useState(false);
   const home = root.replace(/^\/Users\/[^/]+/, '~');
@@ -29,6 +31,7 @@ export function CaseHeader({ t, lang, root, name, data, loading, noConfig, watch
     <header className="case">
       <div className="case-top">
         <div className="case-title" data-tour="title">
+          <div className="eyebrow">{t('record')}</div>
           <h1 className="no-drag" title={t('renameHint')} onDoubleClick={() => setEditing(true)}>
             <EditableName value={name} label={t('rename')} editing={editing} onSave={onRename} onDone={() => setEditing(false)} />
             {!editing && (
@@ -44,11 +47,13 @@ export function CaseHeader({ t, lang, root, name, data, loading, noConfig, watch
             {watching && <span className="pulse" />}
             {watching ? t('watching') : t('watch')}
           </button>
-          <button className="btn" onClick={onRescan} disabled={loading}>{t('rescan')}</button>
-          <div className="menu-wrap" data-tour="export">
+          <button className="btn primary" onClick={onRescan} disabled={loading}>{loading ? t('scanning') : t('rescan')}</button>
+          <div className="menu-wrap" data-tour="export" onBlur={e => {
+              if (!e.currentTarget.contains(e.relatedTarget)) setMenu(false);
+            }}>
             <button className="btn" onClick={() => setMenu((m) => !m)} disabled={!data} aria-expanded={menu}>{t('export')}</button>
             {menu && (
-              <div className="menu" onMouseLeave={() => setMenu(false)}>
+              <div className="menu" onKeyDown={e => { if (e.key === 'Escape') setMenu(false); }}>
                 <button onClick={() => { setMenu(false); onExport('html'); }}>{t('exportHtml')}</button>
                 <button onClick={() => { setMenu(false); onExport('json'); }}>{t('exportJson')}</button>
               </div>
@@ -59,7 +64,7 @@ export function CaseHeader({ t, lang, root, name, data, loading, noConfig, watch
       {data && (
         <div className="summary">
           <Verdict t={t} lang={lang} data={data} onSelectTab={onSelectTab} />
-          {data.result.totalFiles > 0 && <LayerBars t={t} data={data} />}
+          {data.result.totalFiles > 0 && <LayerBars t={t} data={data} active={layer} onLayer={onLayer} />}
         </div>
       )}
     </header>
@@ -95,8 +100,9 @@ function Verdict({ t, lang, data, onSelectTab }: { t: T; lang: Lang; data: ScanO
   }
   return (
     <div className="verdict" data-tour="verdict">
+      <div className="eyebrow">{t('vitals')}</div>
       <div className="stat-main">
-        <span className={`stat-num ${fresh ? 'issues' : 'clean'}`}>{fresh}</span>
+        <span className={`stat-num ${fresh ? 'issues' : incomplete ? 'warn' : 'clean'}`}>{fresh}</span>
         <span className="stat-label">{fresh === 1 ? t('statNewOne') : t('statNew')}</span>
       </div>
       {readiness && (
@@ -114,9 +120,10 @@ function Verdict({ t, lang, data, onSelectTab }: { t: T; lang: Lang; data: ScanO
                 key={p.id}
                 className={`phase-pill ${p.status}`}
                 title={t(PHASE_KEYS[p.id].desc)}
+                aria-label={t(PHASE_KEYS[p.id].short) + ' · ' + t(p.status === 'pass' ? 'phaseStatusPass' : p.status === 'warn' ? 'phaseStatusWarn' : 'phaseStatusFail', p.issuesCount)}
                 onClick={() => onSelectTab?.(p.id === 'architecture' || p.id === 'flows' ? 'findings' : 'doctor')}
               >
-                <span className="dot-ind" />
+                <span className="phase-icon" aria-hidden="true">{p.status === 'pass' ? '✓' : p.status === 'warn' ? '!' : '×'}</span>
                 <span>{t(PHASE_KEYS[p.id].short)}</span>
                 {p.issuesCount > 0 && <span className="p-count">{p.issuesCount}</span>}
               </button>
@@ -131,7 +138,7 @@ function Verdict({ t, lang, data, onSelectTab }: { t: T; lang: Lang; data: ScanO
         <div><dt>{t('statFiles')}</dt><dd>{result.totalFiles}</dd></div>
       </dl>
       <p className="facts">
-        {incomplete && <span className="warn">{t('incomplete')}</span>}
+        {incomplete && <span className="warn">⚠ {t('incomplete')}</span>}
         {tolerated > 0 && <span>{t('tolerated', tolerated)}</span>}
         {result.suppressedCount ? <span>{t('suppressed', result.suppressedCount)}</span> : null}
         <span title={t('duration', data.durationMs)}>{t('scannedAt', relativeTime(result.scannedAt, lang))}</span>
@@ -149,8 +156,8 @@ function lesionsByLayer(data: ScanOk): Record<string, number> {
   return counts;
 }
 
-/** Una barra por capa: violeta lo sano, rosa la fracción real de archivos con violaciones. */
-function LayerBars({ t, data }: { t: T; data: ScanOk }) {
+/** Una barra por capa: verde el resto, rojo la fracción real de archivos con violaciones. */
+function LayerBars({ t, data, active, onLayer }: { t: T; data: ScanOk; active: string | null; onLayer: Props['onLayer'] }) {
   const { filesByLayer, scannedAt } = data.result;
   const layers = Object.entries(filesByLayer);
   const lesions = lesionsByLayer(data);
@@ -167,22 +174,27 @@ function LayerBars({ t, data }: { t: T; data: ScanOk }) {
 
   if (layers.length === 0) return null;
   return (
-    <ul data-tour="tissue" className={`layer-bars ${reveal ? 'reveal' : ''}`} aria-label={t('layerHealth')}>
-      {layers.map(([layer, files], i) => {
-        const hurt = lesions[layer] ?? 0;
-        return (
-          <li key={layer} style={{ ['--i' as string]: i }}>
-            <span className="ln">{layer}</span>
-            <span className={`bar-track ${files === 0 ? 'empty' : ''}`}>
-              {files > 0 && <span className="bar-ok" />}
-              {hurt > 0 && <span className="bar-bad" style={{ width: `${(hurt / files) * 100}%` }} />}
-            </span>
-            <span className={`lv ${hurt > 0 ? 'bad' : ''}`}>
-              {files === 0 ? t('layerEmpty') : hurt > 0 ? t('layerHurt', hurt, files) : t('files', files)}
-            </span>
-          </li>
-        );
-      })}
-    </ul>
+    <div className="tissue">
+      <div className="eyebrow">{t('layerHealth')}</div>
+      <ul data-tour="tissue" className={`layer-bars ${reveal ? 'reveal' : ''}`} aria-label={t('layerHealth')}>
+        {layers.map(([layer, files], i) => {
+          const hurt = lesions[layer] ?? 0;
+          return (
+            <li key={layer} style={{ ['--i' as string]: i }}>
+              <button aria-pressed={active === layer} title={t('layerFilter') + ' · ' + layer} onClick={() => onLayer(layer)}>
+                <span className="ln">{layer}</span>
+                <span className={`bar-track ${files === 0 ? 'empty' : ''}`}>
+                  {files > 0 && <span className="bar-ok" />}
+                  {hurt > 0 && <span className="bar-bad" style={{ width: `${(hurt / files) * 100}%` }} />}
+                </span>
+                <span className={`lv ${hurt > 0 ? 'bad' : ''}`}>
+                  {files === 0 ? t('layerEmpty') : hurt > 0 ? t('layerHurt', hurt, files) : files === 1 ? t('oneFile') : t('files', files)}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }

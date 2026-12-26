@@ -2,7 +2,7 @@
 
 **Detecta lo que está matando tu código.**
 
-Primera entrega preparada en local · [Capturas, contrato, pruebas y mediciones](docs/fase1/README.md).
+Entregas locales · [PR 1 · Referencia del motor](docs/fase1/README.md) y [PR 2 · Identidad y navegación de escritorio](docs/fase1/pr2/README.md).
 
 ## Punto de partida
 
@@ -17,10 +17,10 @@ El objetivo es que una persona pueda abrir su proyecto, localizar una infracció
 ### 1.1 Sistema visual y navegación
 
 - [x] Inventariar los estados actuales de bienvenida, análisis, proyecto, configuración, diagnóstico y grafo. Guardar capturas antes de tocar estilos.
-- [ ] Definir variables semánticas de superficie, texto, foco, selección, error, aviso y éxito en `desktop/src/renderer/src/styles.css`. Tomar como referencia el fondo carbón `#0c0b0c`, el texto marfil `#e6e1de` y el rojo `#ff3152`. Mantener tema claro con colores adaptados. Diferenciar los estados mediante icono y texto además del color.
-- [ ] Usar Anton para marca y títulos breves, Space Mono para rutas, comandos y cifras, e Inter Tight para lectura extensa. Empaquetar fuentes y licencias localmente. Reservar el corazón, el pulso y el lema para la bienvenida. Evitar texturas detrás del código.
-- [ ] Aplicar primero a `views/Welcome.tsx`, `components/Sidebar.tsx` y `components/CaseHeader.tsx` dentro de `desktop/src/renderer/src/`. Mantener visible la acción «Abrir proyecto» y conservar la apertura por arrastre.
-- [ ] Actualizar `lib/i18n.ts`, guías y recorrido inicial. Conservar nombres técnicos, reglas y comandos para que los resultados sean fáciles de buscar.
+- [x] Definir variables semánticas de superficie, texto, foco, selección, error, aviso y éxito en `desktop/src/renderer/src/styles.css`. Tomar como referencia el fondo carbón `#0c0b0c`, el texto marfil `#e6e1de` y el rojo `#ff3152`. Mantener tema claro con colores adaptados. Diferenciar los estados mediante icono y texto además del color.
+- [x] Usar Anton para marca y títulos breves, Space Mono para rutas, comandos y cifras, e Inter Tight para lectura extensa. Empaquetar fuentes y licencias localmente. Reservar el corazón, el pulso y el lema para la bienvenida. Evitar texturas detrás del código.
+- [x] Aplicar primero a `views/Welcome.tsx`, `components/Sidebar.tsx` y `components/CaseHeader.tsx` dentro de `desktop/src/renderer/src/`. Mantener visible la acción «Abrir proyecto» y conservar la apertura por arrastre.
+- [x] Actualizar `lib/i18n.ts`, guías y recorrido inicial. Conservar nombres técnicos, reglas y comandos para que los resultados sean fáciles de buscar.
 
 ### 1.2 Recorrido del diagnóstico
 
@@ -32,8 +32,8 @@ El objetivo es que una persona pueda abrir su proyecto, localizar una infracció
 | Tratamiento · Recomendación | ¿Cómo lo corrijo? | Proponer un cambio concreto, permitir copiar el contexto y volver a analizar. Nunca modificar código sin una acción explícita. |
 | Evolución · Comparación | ¿Qué cambió? | Comparar dos análisis y separar resueltos, persistentes y nuevos. Mantener la comparación independiente del baseline de CI. |
 
-- [ ] En `views/ProjectView.tsx`, `ScanStatus.tsx`, `Doctor.tsx`, `Findings.tsx` y `Config.tsx`, cubrir carga, proyecto sin configuración, error recuperable, análisis incompleto, cero hallazgos y resultados filtrados. Ofrecer una acción útil en cada estado.
-- [ ] Conservar selección y filtros al cambiar de vista o repetir el análisis. Si desaparece el archivo seleccionado, indicarlo y limpiar el detalle anterior.
+- [x] En `views/ProjectView.tsx`, `ScanStatus.tsx`, `Doctor.tsx`, `Findings.tsx` y `Config.tsx`, cubrir carga, proyecto sin configuración, error recuperable, análisis incompleto, cero hallazgos y resultados filtrados. Ofrecer una acción útil en cada estado.
+- [x] Conservar selección y filtros al cambiar de vista o repetir el análisis. Si desaparece el archivo seleccionado, indicarlo y limpiar el detalle anterior.
 - [ ] Adaptar `src/presentation/viewer/styles.ts` y `src/presentation/viewer/client/` al mismo lenguaje visual. El informe exportado debe abrir sin servidor, red ni fuentes remotas.
 
 ### 1.3 Radiografía 3D y accesibilidad
@@ -99,4 +99,4 @@ npm --prefix desktop run build
 - [x] Guardar un baseline en la copia, introducir una infracción nueva y verificar que CI falle. Corregirla y confirmar que CI pase sin regenerar la referencia.
 - [ ] Ejecutar el flujo manual de escritorio y del informe HTML con el mismo proyecto. Adjuntar las mediciones y registrar cualquier diferencia aceptada, su motivo y la prueba que la protege.
 
-**Siguiente entrega · PR 2.** Usar las capturas de referencia para trabajar identidad, navegación, estados y traducciones. Mantener los cambios de reglas en una revisión aparte.
+**Siguiente entrega · PR 3.** Comprobar la precisión de reglas, la cobertura y la compatibilidad con los casos de regresión de la PR 1.

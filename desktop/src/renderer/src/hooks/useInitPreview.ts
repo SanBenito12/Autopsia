@@ -20,19 +20,26 @@ async function findBetterPreset(root: string): Promise<Suggestion | null> {
 
 /** Vista previa de la configuración que se crearía, y si conviene otro punto de partida. */
 export function useInitPreview(root: string, preset: InitPreset, onError: (error: unknown) => void) {
+  const [failed, setFailed] = useState(false);
+  const [attempt, retry] = useState(0);
   const [preview, setPreview] = useState<InitPreview | null>(null);
   const [suggestion, setSuggestion] = useState<Suggestion | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     setPreview(null);
+    setFailed(false);
     api.initPreview(root, preset).then((res) => {
       if (cancelled) return;
       if (res.ok) setPreview(res.value);
-      else onError(new Error(res.message));
-    }).catch(onError);
+      else throw new Error(res.message);
+    }).catch(error => {
+      if (cancelled) return;
+      setFailed(true);
+      onError(error);
+    });
     return () => { cancelled = true; };
-  }, [root, preset, onError]);
+  }, [root, preset, onError, attempt]);
 
   useEffect(() => {
     let cancelled = false;
@@ -40,5 +47,5 @@ export function useInitPreview(root: string, preset: InitPreset, onError: (error
     return () => { cancelled = true; };
   }, [root, onError]);
 
-  return { preview, suggestion };
+  return { preview, suggestion, failed, retry: () => retry(n => n + 1) };
 }

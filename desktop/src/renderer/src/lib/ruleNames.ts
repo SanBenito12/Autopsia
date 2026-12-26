@@ -1,0 +1,41 @@
+import type { Lang } from '@shared/types';
+
+const ruleNames: Record<Lang, Record<string, string>> = {
+  es: {
+    'dependency-direction': 'Dirección de dependencias',
+    'direct-data-access': 'Acceso directo a datos',
+    'forbidden-external': 'Paquete prohibido',
+    'circular-deps': 'Dependencia circular',
+    'feature-boundaries': 'Límites entre features',
+    'scrollview-map': 'Lista en ScrollView (usar FlatList)',
+    'flatlist-performance': 'Rendimiento de FlatList',
+    'component-size': 'Tamaño de componente o hook',
+    'memory-leak': 'Fuga de RAM o recursos (timers/listeners)',
+    'render-bottleneck': 'Cuello de botella de render (60fps)',
+    'runtime-safety': 'Prevención de bugs, crashes y seguridad',
+    'domain-purity': 'Pureza del dominio',
+    'react-hooks': 'Reglas de los hooks de React',
+    'bug-risk': 'Riesgo de bug',
+    security: 'Seguridad',
+    'clean-code': 'Clean Code',
+  },
+  en: {
+    'dependency-direction': 'Dependency direction',
+    'direct-data-access': 'Direct data access',
+    'forbidden-external': 'Forbidden package',
+    'circular-deps': 'Circular dependency',
+    'feature-boundaries': 'Feature boundaries',
+    'scrollview-map': 'List in ScrollView (use FlatList)',
+    'flatlist-performance': 'FlatList performance',
+    'component-size': 'Component or hook size',
+    'memory-leak': 'RAM or resource leak (timers/listeners)',
+    'render-bottleneck': 'Render bottleneck (60fps)',
+    'runtime-safety': '0-Bugs, crash prevention & safety',
+    'domain-purity': 'Domain purity',
+    'react-hooks': 'Rules of React hooks',
+    'bug-risk': 'Bug risk',
+    security: 'Security',
+    'clean-code': 'Clean Code',
+  },
+};
+export const ruleName = (lang: Lang, rule: string) => ruleNames[lang][rule] ?? rule;

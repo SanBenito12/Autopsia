@@ -23,7 +23,7 @@ function statusOf(scan: ScanState): Pick<RecentProject, 'status' | 'newCount'> |
   if (scan.kind === 'fail') return { status: isMissingConfig(scan) ? 'no-config' : 'error' };
   if (scan.kind !== 'ok') return null;
   const { totalFiles, violations } = scan.data.result;
-  if (totalFiles === 0) return { status: 'error', newCount: 0 };
+  if (totalFiles === 0 || (!violations.length && scan.data.result.analysis?.complete === false)) return { status: 'error', newCount: 0 };
   return { status: violations.length > 0 ? 'issues' : 'clean', newCount: violations.length };
 }
 
@@ -85,7 +85,7 @@ export function useProject(lang: Lang, onError: (error: unknown) => void) {
 
   const rename = useCallback(async (target: string, name: string) => setRecents(await api.renameRecent(target, name)), []);
 
-  return { recents, root, scan, loading, watching, runScan, open, toggleWatch, forget, rename };
+  return { recents, root, scan, loading, watching, runScan, open, close, toggleWatch, forget, rename };
 }
 
 export type Project = ReturnType<typeof useProject>;

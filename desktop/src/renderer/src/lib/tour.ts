@@ -48,7 +48,8 @@ export function startTour(t: T, hasProject: boolean): void {
     stagePadding: 6,
     stageRadius: 10,
     overlayOpacity: 0.55,
-    smoothScroll: true,
+    animate: !matchMedia("(prefers-reduced-motion: reduce)").matches,
+    smoothScroll: !matchMedia("(prefers-reduced-motion: reduce)").matches,
     onDestroyed: markSeen,
   });
   tour.drive();

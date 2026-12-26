@@ -48,6 +48,7 @@ export function Doctor({
 
   const run = useCallback(async () => {
     setRunning(true);
+    setError(null);
     try {
       const res = await api.doctor(root, lang);
       if (res.ok) setReport(res.value);
@@ -61,7 +62,7 @@ export function Doctor({
 
   useEffect(() => { run(); }, [run]);
 
-  if (!report) {
+  if (!report || error) {
     return error
       ? <div className="error-state"><div><h2>{t('scanFailed')}</h2><p>{error}</p><button className="btn" onClick={run}>{t('tryAgain')}</button></div></div>
       : <div className="loading"><div><div className="band"><span /></div>{t('doctorRunning')}</div></div>;
@@ -75,7 +76,7 @@ export function Doctor({
     <div className="page">
       <div className="page-inner">
         <div className="status-line">
-          <h2 className={report.status}>{title}</h2>
+          <h2 className={report.status}>{report.status === 'ready' ? '✓ ' : '⚠ '}{title}</h2>
           <button className="btn quiet" onClick={run} disabled={running}>{running ? t('doctorRunning') : t('doctorRun')}</button>
         </div>
         <p className="lead">

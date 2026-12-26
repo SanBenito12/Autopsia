@@ -25,7 +25,7 @@ export function Config({ t, root, data, hasConfig, configPath, onChanged, toast 
       <div className="page-inner">
         {hasConfig ? (
           <>
-            <h3 style={{ fontSize: 15, fontWeight: 600 }}>{t('configFile')}</h3>
+            <h3 className="page-title">{t('configFile')}</h3>
             <p className="mono selectable" style={{ color: 'var(--ink-2)', margin: '4px 0 12px' }}>{configPath}</p>
             <div style={{ display: 'flex', gap: 8 }}>
               {configPath && <button className="btn" onClick={() => api.openInEditor(root, configPath)}>{t('openConfig')}</button>}
@@ -60,7 +60,7 @@ function InitPanel({ t, root, overwrite, onCreated, toast }: InitPanelProps) {
   const [preset, setPreset] = useState<InitPreset>('auto');
   const [busy, setBusy] = useState(false);
   const report = useCallback((error: unknown) => toast(t('engineError', errorMessage(error)), 'err'), [t, toast]);
-  const { preview, suggestion } = useInitPreview(root, preset, report);
+  const { preview, suggestion, failed, retry } = useInitPreview(root, preset, report);
 
   const create = async () => {
     setBusy(true);
@@ -90,7 +90,8 @@ function InitPanel({ t, root, overwrite, onCreated, toast }: InitPanelProps) {
           <button className="btn primary" onClick={() => setPreset(suggestion.preset)}>{t('usePreset', t(PRESET_LABELS[suggestion.preset]))}</button>
         </div>
       )}
-      {!preview && <div className="loading" style={{ placeItems: 'start', padding: '16px 0' }}><div><div className="band" style={{ margin: '0 0 10px' }}><span /></div>{t('initLoading')}</div></div>}
+      {failed && <button className="btn" onClick={retry}>{t('tryAgain')}</button>}
+      {!preview && !failed && <div className="loading" style={{ placeItems: 'start', padding: '16px 0' }}><div><div className="band" style={{ margin: '0 0 10px' }}><span /></div>{t('initLoading')}</div></div>}
       {preview && (
         <>
           <div className="meter"><span style={{ width: `${preview.coverage.percent}%` }} /></div>

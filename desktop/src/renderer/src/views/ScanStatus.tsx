@@ -13,7 +13,7 @@ interface Props {
 const Message = ({ children }: { children: ReactNode }) => <div className="error-state"><div>{children}</div></div>;
 
 export const Scanning = ({ t }: { t: T }) => (
-  <div className="loading"><div><div className="band"><span /></div>{t('scanning')}</div></div>
+  <div className="loading" role="status"><div><div className="band"><span /></div>{t('scanning')}</div></div>
 );
 
 export const EmptyProject = ({ t, onPick }: { t: T; onPick: () => void }) => (
@@ -41,6 +41,7 @@ export function ScanStatus({ t, scan, onRetry, onConfig }: Props) {
       <h2>{t('scanFailed')}</h2>
       <p className="selectable">{scan.error.message}</p>
       {keyed(scan.error.issues ?? [], (issue) => issue.message).map(({ key, item }) => <p key={key} className="selectable">{item.message}</p>)}
+      <button className="btn primary" onClick={onRetry}>{t('tryAgain')}</button>
       <button className="btn" onClick={onConfig}>{t('tabConfig')}</button>
     </Message>
   );

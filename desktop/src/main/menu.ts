@@ -28,9 +28,9 @@ export function buildMenu(send: (command: MenuCommand) => void): void {
     {
       label: 'View',
       submenu: [
-        item('Findings', 'tab:findings', 'CmdOrCtrl+1'),
-        item('Graph', 'tab:graph', 'CmdOrCtrl+2'),
-        item('Doctor', 'tab:doctor', 'CmdOrCtrl+3'),
+        item('Diagnosis', 'tab:findings', 'CmdOrCtrl+1'),
+        item('X-ray', 'tab:graph', 'CmdOrCtrl+2'),
+        item('Checkup', 'tab:doctor', 'CmdOrCtrl+3'),
         item('Configuration', 'tab:config', 'CmdOrCtrl+4'),
         separator,
         { role: 'reload', accelerator: 'CmdOrCtrl+Alt+R' },

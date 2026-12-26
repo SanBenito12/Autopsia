@@ -99,14 +99,14 @@ export function App() {
     <div className="shell">
       <Sidebar
         t={t} lang={lang} recents={project.recents} current={root}
-        onOpen={openProject} onPick={pick} onRename={rename} onLang={changeLang}
+        onHome={() => project.close(null).catch(report)} onOpen={openProject} onPick={pick} onRename={rename} onLang={changeLang}
         onForget={(target) => { project.forget(target).catch(report); }}
         onTour={() => startTour(t, root !== null)}
       />
       <main className="main">
         <div className="titlebar drag" />
         {root ? (
-          <ProjectView
+          <ProjectView key={root}
             t={t} lang={lang} root={root} project={project} tab={tab} onTab={setTab} onPick={pick} onRescan={rescan}
             onToggleWatch={switchWatch} onExport={exportReport} onRename={(name) => rename(root, name)} toast={push}
           />

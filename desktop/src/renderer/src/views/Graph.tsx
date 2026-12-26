@@ -24,6 +24,15 @@ export function Graph({ t, data, root }: { t: T; data: ScanOk; root: string }) {
     return () => scene.destroy();
   }, [model]);
 
+  const [missing, setMissing] = useState(false);
+  useEffect(() => {
+    if (selected) setMissing(false);
+    if (selected && !graph.some(node => node.path === selected)) {
+      setMissing(true);
+      setSelected(null);
+    }
+  }, [graph, selected]);
+
   // Filtros de capa, búsqueda y selección sin reiniciar la simulación
   useEffect(() => {
     sceneRef.current?.filter({ hidden, onlyViolations, query, selected });
@@ -55,12 +64,12 @@ export function Graph({ t, data, root }: { t: T; data: ScanOk; root: string }) {
         <div className="chips">
           {model.layers.map((layer) => chip(layer, layer, layerColor(model.layers, layer)))}
           {graph.some((n) => !n.layer) && chip(NO_LAYER, t('graphUnclassified'), 'var(--layer-none)')}
-          <button className="chip" aria-pressed={onlyViolations} onClick={() => setOnlyViolations((v) => !v)}>
+          <button className="chip violations" aria-pressed={onlyViolations} onClick={() => setOnlyViolations((v) => !v)}>
             <i style={{ background: 'var(--eosin)' }} />{t('onlyViolations')}
           </button>
         </div>
         <input
-          className="search" placeholder={t('graphSearch')} value={query} onChange={(e) => setQuery(e.target.value)}
+          className="search" aria-label={t('graphSearch')} placeholder={t('graphSearch')} value={query} onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') pickFirstMatch(); }}
         />
         <button className="btn" style={{ height: 26 }} onClick={() => sceneRef.current?.reset()}>{t('graphReset')}</button>
@@ -69,7 +78,8 @@ export function Graph({ t, data, root }: { t: T; data: ScanOk; root: string }) {
         <span><i className="v" />{t('graphLegendViolation')}</span>
         <span><i />{t('graphLegendImport')}</span>
       </div>
-      {selected && (
+      {missing && !selected && <button className="lost-file btn" onClick={() => setMissing(false)}>{t('lostFile')} ×</button>}
+      {selected && graph.some(node => node.path === selected) && (
         <FileCard t={t} data={data} file={selected} onPick={pick} onOpen={(file) => api.openInEditor(root, file)} onClose={() => setSelected(null)} />
       )}
     </div>

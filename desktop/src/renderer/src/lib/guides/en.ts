@@ -38,7 +38,7 @@ import type { AuthRepository } from '../../domain/repositories/AuthRepository';`
     why: 'Cycles cause modules that are sometimes undefined depending on load order, especially with Metro, and make it impossible to test or move one file without the other.',
     fixes: [
       'Extract what both share into a third module they both depend on.',
-      'If one side only needs types, use import type: it does not count as a dependency.',
+      'If one side only needs types, use import type. The type dependency remains visible and drops out of the runtime cycle.',
       'If the cycle is legacy and cannot be broken yet, mark a single edge with an exception.',
     ],
     ignoreReason: 'legacy cycle, ticket',

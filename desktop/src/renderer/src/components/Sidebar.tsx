@@ -10,16 +10,20 @@ interface Props {
   current: string | null;
   onOpen: (root: string) => void;
   onPick: () => void;
+  onHome: () => void;
   onForget: (root: string) => void;
   onRename: (root: string, name: string) => void;
   onLang: (lang: Lang) => void;
   onTour: () => void;
 }
 
-export function Sidebar({ t, lang, recents, current, onOpen, onPick, onForget, onRename, onLang, onTour }: Props) {
+export function Sidebar({ t, lang, recents, current, onOpen, onPick, onHome, onForget, onRename, onLang, onTour }: Props) {
   const [editing, setEditing] = useState<string | null>(null);
   return (
     <aside className="sidebar drag">
+      <button className="wordmark no-drag" onClick={onHome} title={t('home')} disabled={!current}>
+        <i aria-hidden="true" />Autopsia
+      </button>
       <h2>{t('projects')}</h2>
       <div className="recents no-drag" data-tour="projects">
         {recents.length === 0 && <p className="empty">{t('noRecents')}</p>}
@@ -29,11 +33,16 @@ export function Sidebar({ t, lang, recents, current, onOpen, onPick, onForget, o
             aria-current={p.root === current} onClick={() => { if (p.root !== current) onOpen(p.root); }}
             onDoubleClick={() => setEditing(p.root)}
             onKeyDown={(e) => {
-              if (e.key === 'Enter') onOpen(p.root);
+              if (e.target !== e.currentTarget) return;
+              if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.click(); }
               else if (e.key === 'F2') setEditing(p.root);
             }}
           >
-            <span className={`dot ${p.status}`} />
+            <span className={`status-icon ${p.status}`} role="img"
+              aria-label={p.status === 'issues' ? t('verdictIssues', p.newCount ?? 0) : p.status === 'clean' ? t('recentClean')
+                : p.status === 'no-config' ? t('recentMissing') : t('recentError')}>
+              {p.status === 'clean' ? '✓' : p.status === 'issues' ? '!' : '?'}
+            </span>
             <EditableName className="name" value={p.name} label={t('rename')} editing={editing === p.root}
               onSave={(name) => onRename(p.root, name)} onDone={() => setEditing(null)} />
             <span className="count">
