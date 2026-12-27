@@ -1,4 +1,5 @@
 import { Project, SourceFile } from 'ts-morph';
+import * as fs from 'fs';
 import * as path from 'path';
 import { rulesAtLine, parseIgnoreDirectives } from '../../domain/ignores';
 import { Dependency, FileNode, FileSuppressions } from '../../domain/types';
@@ -12,6 +13,18 @@ const ASSET_EXTENSIONS = new Set([
 /** Prefijos que nunca son un paquete npm: un alias sin resolver no debe pasar por externo. */
 const INTERNAL_PREFIX = /^(\.|\/|@\/|~\/|#)/;
 
+/** Carpetas que crea el build: no existen en un proyecto recién clonado. */
+const BUILD_OUTPUT = /^(dist|build|out|\.next|\.output|web-build)$/;
+
+/** `../dist/api` antes de compilar: el import está bien, solo falta el build. */
+function awaitsBuild({ specifier, at }: Reference, root: string): boolean {
+  if (!specifier.startsWith('.')) return false;
+  const target = path.resolve(path.dirname(at.getSourceFile().getFilePath()), specifier);
+  const parts = path.relative(root, target).split(path.sep);
+  const output = parts.findIndex((part) => BUILD_OUTPUT.test(part));
+  return output >= 0 && !fs.existsSync(path.join(root, ...parts.slice(0, output + 1)));
+}
+
 type Target = { origin: 'project'; file: string } | { origin: 'package' | 'asset' | 'broken' };
 
 function matchesPathAlias(specifier: string, project: Project): boolean {
@@ -21,13 +34,15 @@ function matchesPathAlias(specifier: string, project: Project): boolean {
   });
 }
 
-function locate({ specifier, target }: Reference, root: string, project: Project): Target {
+function locate(reference: Reference, root: string, project: Project): Target {
+  const { specifier, target } = reference;
   if (target) {
     const file = target.getFilePath();
     return file.split(/[\\/]/).includes('node_modules') ? { origin: 'package' } : { origin: 'project', file: path.relative(root, file) };
   }
-  // Los assets no participan en fronteras arquitectónicas.
-  if (ASSET_EXTENSIONS.has(path.extname(specifier.replace(/\?.*$/, '')).toLowerCase())) return { origin: 'asset' };
+  // Los assets y lo compilado no participan en fronteras arquitectónicas.
+  const isAsset = ASSET_EXTENSIONS.has(path.extname(specifier.replace(/\?.*$/, '')).toLowerCase());
+  if (isAsset || awaitsBuild(reference, root)) return { origin: 'asset' };
   // Un import interno roto se declara: omitirlo podría esconder una violación. Un
   // paquete, en cambio, no necesita estar instalado para aplicar reglas por nombre.
   const normalized = specifier.replace(/\\/g, '/');
