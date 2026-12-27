@@ -25,7 +25,14 @@ function takePendingOpen(): string | null {
 /** Vigila una sola carpeta; null deja de vigilar. */
 function watch(root: string | null): void {
   watcher?.close();
-  watcher = root ? startWatcher({ root, onChange: (file) => win?.webContents.send('watch:change', file) }) : null;
+  if (!root) engine.clearSession();
+  watcher = root ? startWatcher({
+    root,
+    onChange(file, { full }) {
+      if (full) engine.clearSession();
+      win?.webContents.send('watch:change', file, root);
+    },
+  }) : null;
 }
 
 function openWindow(): void {

@@ -20,12 +20,12 @@ function timed(target, method) {
 }
 
 const { Project } = require('ts-morph');
-timed(Project.prototype, 'addSourceFilesAtPaths');
+timed(Project.prototype, 'addSourceFileAtPathIfExists');
 timed(require('../../dist/infrastructure/source-files'), 'inventorySources');
 timed(require('../../dist/infrastructure/imports/dependencies'), 'resolveImports');
 timed(require('../../dist/infrastructure/quality'), 'collectCodeFacts');
 timed(require('../../dist/infrastructure/checks/duplicates'), 'duplicateFunctionFacts');
-timed(require('../../dist/infrastructure/scanner'), 'buildGraph');
+timed(require('../../dist/infrastructure/scanner'), 'analyze');
 timed(require('../../dist/domain/rules/run'), 'runRules');
 timed(require('../../dist/application/scan'), 'scanProject');
 const api = require('../../dist/api');

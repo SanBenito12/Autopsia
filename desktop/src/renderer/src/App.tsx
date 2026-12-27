@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Lang } from '@shared/types';
 import { Sidebar } from './components/Sidebar';
 import { Toasts, useToasts } from './components/Toasts';
@@ -75,10 +75,20 @@ export function App() {
     // Al recogerla, el proceso principal la olvida: repetir la petición no la abre dos veces
     api.takePendingOpen().then((target) => { if (target) openProject(target); }).catch(report);
   }, [openProject, report]);
-  useEffect(() => api.onWatchChange((file) => {
+  const pendingScan = useRef(false);
+  useEffect(() => { pendingScan.current = false; }, [root, project.watching]);
+  useEffect(() => {
+    if (pendingScan.current && !project.loading) {
+      pendingScan.current = false;
+      rescan();
+    }
+  }, [project.loading, rescan]);
+  useEffect(() => api.onWatchChange((file, target) => {
+    if (target !== root || !project.watching) return;
     push(t('changed', file));
-    rescan();
-  }), [push, t, rescan]);
+    if (project.loading) pendingScan.current = true;
+    else rescan();
+  }), [push, t, rescan, project.loading, project.watching, root]);
   useEffect(() => api.onMenu((command) => {
     if (command === 'open') pick();
     else if (command === 'rescan') rescan();

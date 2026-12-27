@@ -82,9 +82,9 @@ function examine({ analyzer }: Ports, folder: ProjectFolder, configPath: string,
   const config = parseConfig(folder, configPath);
   if (Array.isArray(config)) return blocked(config);
 
-  const graph = analyzer.buildGraph(root, config, tsconfigFile);
+  const { graph, inventory } = analyzer.analyze(root, config, tsconfigFile);
   const coverage = computeAnalysisCoverage(graph, config, tsconfig.issues);
-  const smells = [...detectConfigSmells(graph, config), ...detectSourceGaps(analyzer.inventorySources(root, config))];
+  const smells = [...detectConfigSmells(graph, config), ...detectSourceGaps(inventory)];
   return {
     status: coverage.complete && !tsconfig.malformed ? 'ready' : incomplete,
     totalFiles: graph.length,

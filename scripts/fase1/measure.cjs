@@ -83,8 +83,8 @@ async function watchEdits({ dir, child, exit, next, samples, counts }) {
       const done = next();
       const begin = performance.now();
       fs.writeFileSync(file, original + '\n// edit ' + edit + '\n');
-      const peakKiB = await done;
-      if (edit) samples.push({ ms: Math.round(performance.now() - begin), peakKiB });
+      const memory = await done;
+      if (edit) samples.push({ ms: Math.round(performance.now() - begin), ...memory });
       assert.deepEqual(metrics(dir), counts);
     }
   } finally {
@@ -114,12 +114,12 @@ async function measure(cli, dir, watch = false) {
       const next = async () => {
         const [message] = await Promise.race([once(child, 'message'), exit]);
         assert.ok(message?.peakKiB, 'CLI exited before saving the report');
-        return message.peakKiB;
+        return message;
       };
-      const peakKiB = await next();
+      const memory = await next();
       if (!watch) {
         assert.equal((await exit)[0], 0);
-        if (i) samples.push({ ms: Math.round(performance.now() - start), peakKiB });
+        if (i) samples.push({ ms: Math.round(performance.now() - start), ...memory });
       }
       counts ??= metrics(dir);
       assert.deepEqual(metrics(dir), counts);
@@ -141,7 +141,7 @@ async function main() {
     const label = variant.slice(0, sep),
       cli = path.resolve(variant.slice(sep + 1));
     const result = (data.results[label] = { version: run(tmp, process.execPath, [cli, '--version']) });
-    for (const name of ['Autopsia', 'zustand', 'sample-app', 'watch']) {
+    for (const name of process.env.SCENARIOS?.split(',') ?? ['Autopsia', 'zustand', 'sample-app', 'watch']) {
       const dir = path.join(tmp, ...(commits[name] ? [name] : ['Autopsia', 'fixtures', 'sample-app']));
       result[name] = await measure(cli, dir, name === 'watch');
       console.log(label, name, result[name].medianMs);

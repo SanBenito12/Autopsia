@@ -23,6 +23,10 @@ export class EngineClient {
     });
   }
 
+  clearSession(): void {
+    if (this.child) void this.call('clearSession');
+  }
+
   dispose(): void {
     this.child?.kill();
   }

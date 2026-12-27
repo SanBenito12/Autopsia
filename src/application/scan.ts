@@ -92,7 +92,7 @@ export function scanProject({ openFolder, analyzer }: Ports, scanPath: string, o
   const { config, configPath } = loaded;
 
   opts.onScanStart?.(root);
-  const graph = analyzer.buildGraph(root, config, opts.tsconfig);
+  const { graph, inventory, issues } = analyzer.analyze(root, config, opts.tsconfig);
   const found = runRules(graph, config);
   // Comentarios autopsia-ignore: las suprimidas solo se cuentan
   const allViolations = found.filter((v) => !v.suppressed);
@@ -114,8 +114,8 @@ export function scanProject({ openFolder, analyzer }: Ports, scanPath: string, o
     tolerated,
     suppressedCount: suppressedCount > 0 ? suppressedCount : undefined,
     graph,
-    analysis: computeAnalysisCoverage(graph, config, analyzer.loadTsconfig(root, opts.tsconfig).issues),
-    configWarnings: [...detectConfigSmells(graph, config), ...detectSourceGaps(analyzer.inventorySources(root, config))],
+    analysis: computeAnalysisCoverage(graph, config, issues),
+    configWarnings: [...detectConfigSmells(graph, config), ...detectSourceGaps(inventory)],
     // La salud refleja TODAS las violaciones (también las toleradas)
     healthByLayer: computeHealth({ violations: allViolations, filesByLayer, graph }),
   };

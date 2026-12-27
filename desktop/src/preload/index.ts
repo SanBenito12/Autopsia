@@ -23,7 +23,7 @@ const api: AutopsiaApi = {
   rememberStatus: invoke('rememberStatus') as AutopsiaApi['rememberStatus'],
   watch: invoke('watch') as AutopsiaApi['watch'],
   onWatchChange(listener) {
-    const handler = (_e: unknown, file: string) => listener(file);
+    const handler = (_e: unknown, file: string, root: string) => listener(file, root);
     ipcRenderer.on('watch:change', handler);
     return () => ipcRenderer.removeListener('watch:change', handler);
   },

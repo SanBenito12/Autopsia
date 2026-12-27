@@ -5,8 +5,12 @@ import { Fact, functionName, functionsOf } from './ast';
 const MIN_STATEMENTS = 4;
 const MIN_LENGTH = 200;
 
+const fingerprints = new WeakMap<ts.Block, string>();
+
 /** Texto del cuerpo sin comentarios ni espacios. Usa los nodos del compilador: envolver cada token de cada función sale caro. */
-function fingerprint(body: Node): string {
+function fingerprint(body: Block): string {
+  const cached = fingerprints.get(body.compilerNode);
+  if (cached !== undefined) return cached;
   const file = body.getSourceFile().compilerNode;
   const tokens: string[] = [];
   const visit = (node: ts.Node): void => {
@@ -15,7 +19,9 @@ function fingerprint(body: Node): string {
     else children.forEach(visit);
   };
   visit(body.compilerNode);
-  return tokens.filter(Boolean).join(' ');
+  const key = tokens.filter(Boolean).join(' ');
+  fingerprints.set(body.compilerNode, key);
+  return key;
 }
 
 const isWorthComparing = (body: Node | undefined): body is Block =>

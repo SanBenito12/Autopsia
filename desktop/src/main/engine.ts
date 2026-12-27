@@ -5,7 +5,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import {
-  scanProject, diagnose, initProject, measureConfigCoverage, saveBaseline, loadBaseline,
+  createScanSession, scanProject, diagnose, initProject, measureConfigCoverage, saveBaseline, loadBaseline,
   compareReports, loadReport, generateHtml, violationEdges, analysisCoveragePercent, affectedByLayer,
   present, setLocale, format, DoctorIssue, ScanOutcome, ScanResult, ScanSuccess, Violation,
 } from '@core/api';
@@ -27,10 +27,12 @@ function successful(outcome: ScanOutcome): ScanSuccess {
   return outcome;
 }
 
+const session = createScanSession();
+
 function scan(root: string, lang: Lang): ScanResponse {
   setLocale(lang);
   const started = Date.now();
-  const outcome = scanProject(root);
+  const outcome = session.scan(root);
   if (!outcome.ok) {
     const { error } = outcome;
     return { ok: false, error: { ...error, message: error.message.trim(), issues: error.issues?.map((i) => present(i, lang)) } };
@@ -109,7 +111,7 @@ function exportReport(root: string, outPath: string, kind: 'json' | 'html', lang
   return outPath;
 }
 
-const operations = { scan, doctor, initPreview, initWrite, updateBaseline, compare, exportReport };
+const operations = { clearSession: session.clear, scan, doctor, initPreview, initWrite, updateBaseline, compare, exportReport };
 /** Contrato con EngineClient, que comprueba los argumentos de cada operación al compilar. */
 export type EngineOperations = typeof operations;
 

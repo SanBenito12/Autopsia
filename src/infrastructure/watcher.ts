@@ -4,7 +4,8 @@ import * as path from 'path';
 export interface WatcherOptions {
   root: string;
   ignoredFolders?: string[];
-  onChange: (changedRelativePath: string) => void;
+  ignoredFiles?: string[];
+  onChange: (changedRelativePath: string, batch: { files: string[]; full: boolean }) => void | Promise<void>;
 }
 
 const DEFAULT_IGNORED = [
@@ -19,49 +20,46 @@ const DEFAULT_IGNORED = [
   '.gemini',
 ];
 
-const EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.jsx', '.json']);
+const RELEVANT = /\.(?:[cm]?[jt]sx?|json|vue|svelte|astro)$/i;
 
-/**
- * Observador de archivos ligero usando fs.watch recursivo con debouncing.
- */
-export function startWatcher(options: WatcherOptions): { close: () => void } {
+export function changeQueue(options: WatcherOptions) {
   const ignored = new Set([...DEFAULT_IGNORED, ...(options.ignoredFolders ?? [])]);
-  let debounceTimer: NodeJS.Timeout | null = null;
-  let lastChangedFile = '';
+  const excluded = new Set(options.ignoredFiles?.map(file => path.resolve(file)));
+  const paths = new Set<string>();
+  let timer: NodeJS.Timeout | undefined;
+  let busy = false;
+  let full = false;
+  let closed = false;
 
-  const watcher = fs.watch(
-    options.root,
-    { recursive: true },
-    (_eventType, rawFilename) => {
-      if (!rawFilename) return;
-      const filename = String(rawFilename).replace(/\\/g, '/');
-
-      // Ignorar archivos de reporte autogenerados
-      if (filename.includes('autopsia-report.html') || filename.includes('autopsia-baseline.json')) {
-        return;
-      }
-
-      // Ignorar carpetas excluidas
-      const segments = filename.split('/');
-      if (segments.some((seg) => ignored.has(seg))) return;
-
-      // Filtrar extensiones relevantes
-      const ext = path.extname(filename).toLowerCase();
-      if (!EXTENSIONS.has(ext)) return;
-
-      lastChangedFile = filename;
-      if (debounceTimer) clearTimeout(debounceTimer);
-
-      debounceTimer = setTimeout(() => {
-        options.onChange(lastChangedFile);
-      }, 200);
+  async function flush() {
+    timer = undefined;
+    if (closed || busy || (!paths.size && !full)) return;
+    const batch = { files: [...paths], full };
+    paths.clear();
+    full = false;
+    busy = true;
+    try {
+      await options.onChange(batch.files.join(', ') || '*', batch);
+    } finally {
+      busy = false;
+      if (!timer && (paths.size || full)) void flush();
     }
-  );
+  }
+  function notify(event: string, name: string | null) {
+    const file = name?.replace(/\\/g, '/');
+    if (closed || file?.split('/').some(part => ignored.has(part))) return;
+    if (file && excluded.has(path.resolve(options.root, file))) return;
+    if (file && event === 'change' && !RELEVANT.test(file)) return;
+    if (file) paths.add(file);
+    full ||= !file || event !== 'change' || /(?:\.json|\.d\.[cm]?ts)$/i.test(file);
+    clearTimeout(timer);
+    timer = setTimeout(flush, 200);
+  }
+  return { notify, close() { closed = true; clearTimeout(timer); paths.clear(); } };
+}
 
-  return {
-    close: () => {
-      if (debounceTimer) clearTimeout(debounceTimer);
-      watcher.close();
-    },
-  };
+export function startWatcher(options: WatcherOptions): { close: () => void } {
+  const queue = changeQueue(options);
+  const watcher = fs.watch(options.root, { recursive: true }, queue.notify);
+  return { close() { queue.close(); watcher.close(); } };
 }

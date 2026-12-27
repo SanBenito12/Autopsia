@@ -3,6 +3,8 @@
  * arranca la CLI). Conecta los casos de uso con el disco, el compilador y los
  * procesos reales. La consumen la CLI y la app de escritorio.
  */
+import { isDeepStrictEqual } from 'node:util';
+import { createGraphSession } from './infrastructure/scanner';
 import * as path from 'path';
 import * as doctor from './application/doctor';
 import * as init from './application/init';
@@ -57,3 +59,39 @@ export { violationEdges } from './presentation/viewer';
 export { format, getLocale, present, setLocale } from './shared/i18n';
 export type { Locale } from './shared/i18n';
 export { affectedByLayer } from './domain/health';
+
+function comparable(outcome: scan.ScanOutcome) {
+  return outcome.ok ? { ...outcome, result: { ...outcome.result, scannedAt: '' } } : outcome;
+}
+
+/** La sesión solo conserva el último proyecto. scanProject siempre comienza desde cero. */
+export function createScanSession(mode = process.env.AUTOPSIA_INCREMENTAL) {
+  const cache = createGraphSession();
+  const local = { ...ports, analyzer: { ...analyzer, analyze: cache.analyze } };
+  let disabled = mode === 'off';
+  function disable() {
+    cache.clear();
+    disabled = true;
+  }
+  function run(target: string, options: scan.ScanProjectOptions = {}): scan.ScanOutcome {
+    if (disabled) return scanProject(target, options);
+    const silent = { ...options, onScanStart: undefined };
+    let outcome: scan.ScanOutcome;
+    try {
+      outcome = scan.scanProject(local, target, options);
+    } catch {
+      disable();
+      return scanProject(target, silent);
+    }
+    if (!outcome.ok) cache.clear();
+    if (mode !== 'verify') return outcome;
+    const reference = scanProject(target, silent);
+    if (!isDeepStrictEqual(comparable(reference), comparable(outcome))) disable();
+    return reference;
+  }
+  return {
+    scan: run, clear: cache.clear,
+    get reused() { return cache.reused; },
+    get disabled() { return disabled; },
+  };
+}

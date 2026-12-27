@@ -119,7 +119,7 @@ export interface AutopsiaApi {
   renameRecent(root: string, name: string): Promise<RecentProject[]>;
   rememberStatus(root: string, status: ProjectStatus, newCount?: number): Promise<RecentProject[]>;
   watch(root: string | null): Promise<void>;
-  onWatchChange(listener: (file: string) => void): () => void;
+  onWatchChange(listener: (file: string, root: string) => void): () => void;
   onMenu(listener: (command: MenuCommand) => void): () => void;
   onOpenPath(listener: (root: string) => void): () => void;
   pathForFile(file: File): string;

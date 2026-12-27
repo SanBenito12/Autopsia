@@ -1,7 +1,7 @@
 import chalk from 'chalk';
 import { Command } from 'commander';
 import * as path from 'path';
-import { compareReports, loadReport, saveBaseline, scanProject, startWatcher } from '../api';
+import { compareReports, createScanSession, loadReport, saveBaseline, scanProject, startWatcher } from '../api';
 import { ScanError, ScanSuccess } from '../application/scan';
 import { ScanResult, Violation } from '../domain/types';
 import { printGitHubAnnotations } from '../presentation/github';
@@ -107,7 +107,7 @@ function failsCi({ result, config }: ScanSuccess, { ci, maxWarnings }: ScanOptio
   return hasTooManyWarnings || isUnproven || warnings < result.violations.length;
 }
 
-function executeScan(scanPath: string, opts: ScanOptions): { exitCode: number; result?: ScanResult } {
+function executeScan(scanPath: string, opts: ScanOptions, scan = scanProject): { exitCode: number; result?: ScanResult } {
   const previous = previousReport(opts.compare);
   const error = invalidOption(opts) ?? previous.error;
   if (error) {
@@ -116,7 +116,7 @@ function executeScan(scanPath: string, opts: ScanOptions): { exitCode: number; r
   }
 
   const isJson = opts.format === 'json';
-  const outcome = scanProject(scanPath, {
+  const outcome = scan(scanPath, {
     config: opts.config,
     tsconfig: opts.tsconfig,
     baseline: opts.baseline,
@@ -134,21 +134,27 @@ function executeScan(scanPath: string, opts: ScanOptions): { exitCode: number; r
 
 /** Escanea una vez o, con --watch, en cada cambio. */
 function scanOrWatch(scanPath: string, opts: ScanOptions): void {
-  const { exitCode } = executeScan(scanPath, opts);
   if (!opts.watch) {
-    process.exitCode = exitCode;
+    process.exitCode = executeScan(scanPath, opts).exitCode;
     return;
   }
   const root = path.resolve(scanPath);
-  console.log(chalk.blue(t('watcher.start', { p0: root })));
+  const session = createScanSession();
+  const ignoredFiles = opts.output ? [opts.output] : [];
+  if (opts.updateBaseline) ignoredFiles.push(path.join(root, 'autopsia-baseline.json'));
+  if (opts.html || opts.open) ignoredFiles.push(typeof opts.html === 'string' ? opts.html : DEFAULT_HTML);
   startWatcher({
     root,
-    onChange: (changed) => {
+    ignoredFiles,
+    onChange: (changed, { full }) => {
+      if (full) session.clear();
       console.log(chalk.yellow(t('watcher.changed', { p0: changed })));
-      const { result } = executeScan(scanPath, { ...opts, open: false, ci: false });
-      if (result?.violations.length === 0) console.log(chalk.green(t('watcher.clean')));
+      const { result } = executeScan(scanPath, { ...opts, open: false, ci: false }, session.scan);
+      if (result?.analysis?.complete && result.violations.length === 0) console.log(chalk.green(t('watcher.clean')));
     },
   });
+  executeScan(scanPath, opts, session.scan);
+  console.log(chalk.blue(t('watcher.start', { p0: root })));
 }
 
 const CONFIG_OPTION = ['-c, --config <file>', 'autopsia.config.json'] as const;

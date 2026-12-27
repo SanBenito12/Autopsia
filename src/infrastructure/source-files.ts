@@ -37,45 +37,55 @@ export function isIgnored(relPath: string, ignore: string[]): boolean {
   });
 }
 
-function walk(root: string, visit: (rel: string) => void, dir = ''): void {
-  let entries: fs.Dirent[];
-  try {
-    entries = fs.readdirSync(path.join(root, dir), { withFileTypes: true });
-  } catch {
-    return; // carpeta sin permisos: no hay nada que inventariar
-  }
-  for (const entry of entries) {
-    const rel = dir ? `${dir}/${entry.name}` : entry.name;
-    if (entry.isDirectory()) {
-      if (!GENERATED_DIRS.has(entry.name)) walk(root, visit, rel);
-    } else if (entry.isFile()) visit(rel);
-  }
+export interface Inventory extends SourceInventory {
+  typescript: string[];
+  auxiliary: string[];
+  reliable: boolean;
 }
 
-/**
- * Qué archivos además de .ts/.tsx entran al análisis. En un proyecto con
- * TypeScript, el JavaScript suelto (scripts, entradas) no rompe la cobertura
- * estricta: solo se evalúa si pertenece a una capa. En un proyecto sin
- * TypeScript, todo el JavaScript cuenta.
- */
-export function inventorySources(root: string, config: AutopsiaConfig): SourceInventory {
-  const ignore = [...DEFAULT_IGNORE, ...(config.ignore ?? [])];
-  const candidates: string[] = [];
-  const unsupported: string[] = [];
-  let hasTypescript = false;
-  walk(root, (rel) => {
-    if (DECLARATION.test(rel) || isIgnored(rel, ignore)) return;
-    if (TYPESCRIPT.test(rel)) hasTypescript = hasTypescript || !JS_TOOLING.test(rel);
-    else if (UNSUPPORTED.test(rel)) unsupported.push(rel);
-    else if (JAVASCRIPT.test(rel) && !JS_TEST.test(rel) && !JS_TOOLING.test(rel)) candidates.push(rel);
-  });
-  if (!hasTypescript) return { javascript: candidates, skippedJavascript: [], unsupported };
+/** Se conserva el alcance histórico de TS incluso en directorios excluidos solo para JS. */
+function walk(root: string, ignore: string[], inventory: Inventory, visit: (file: string, generated: boolean) => void) {
+  function descend(dir: string, generated: boolean): void {
+    let entries: fs.Dirent[];
+    try {
+      entries = fs.readdirSync(path.join(root, dir), { withFileTypes: true });
+    } catch {
+      inventory.reliable = false;
+      return;
+    }
+    for (const entry of entries) {
+      const rel = dir ? dir + '/' + entry.name : entry.name;
+      if (entry.isDirectory()) {
+        if (!isIgnored(rel, ignore)) descend(rel, generated || GENERATED_DIRS.has(entry.name));
+      } else if (entry.isFile()) visit(rel, generated);
+    }
+  }
+  descend('', false);
+}
 
-  const isClassified = (rel: string) => classifyFile(rel, config) !== null;
-  return {
-    javascript: candidates.filter(isClassified),
-    // index.js o App.js en la raíz son puntos de entrada, no código escondido.
-    skippedJavascript: candidates.filter((rel) => !isClassified(rel) && rel.includes('/')),
-    unsupported,
+/** En proyectos mixtos solo se incluye JavaScript clasificado. */
+export function inventorySources(root: string, config: AutopsiaConfig): Inventory {
+  const ignore = [...DEFAULT_IGNORE, ...(config.ignore ?? [])];
+  const inventory: Inventory = {
+    typescript: [], javascript: [], skippedJavascript: [], unsupported: [], auxiliary: [], reliable: true,
   };
+  let hasTypescript = false;
+  walk(root, ignore, inventory, (rel, generated) => {
+    if (DECLARATION.test(rel) || /(^|\/)package\.json$/.test(rel)) inventory.auxiliary.push(rel);
+    else if (!isIgnored(rel, ignore)) {
+      if (TYPESCRIPT.test(rel)) {
+        inventory.typescript.push(rel);
+        if (!generated && !JS_TOOLING.test(rel)) hasTypescript = true;
+      } else if (!generated && UNSUPPORTED.test(rel)) inventory.unsupported.push(rel);
+      else if (!generated && JAVASCRIPT.test(rel) && !JS_TEST.test(rel) && !JS_TOOLING.test(rel)) inventory.javascript.push(rel);
+    }
+  });
+  if (hasTypescript) {
+    inventory.javascript = inventory.javascript.filter(file => {
+      if (classifyFile(file, config) !== null) return true;
+      if (file.includes('/')) inventory.skippedJavascript.push(file);
+      return false;
+    });
+  }
+  return inventory;
 }

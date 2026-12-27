@@ -25,12 +25,12 @@ export function isFunctionNode(node: Node): node is FunctionNode {
     Node.isGetAccessorDeclaration(node) || Node.isSetAccessorDeclaration(node);
 }
 
-const nodeCache = new WeakMap<SourceFile, Map<SyntaxKind, Node[]>>();
+const nodeCache = new WeakMap<object, Map<SyntaxKind, Node[]>>();
 
 /** Nodos de un tipo, en orden de aparición. Todas las comprobaciones comparten el mismo recorrido del archivo. */
 export function nodesOf<K extends SyntaxKind>(sf: SourceFile, kind: K): KindToNodeMappings[K][] {
-  const byKind = nodeCache.get(sf) ?? new Map<SyntaxKind, Node[]>();
-  nodeCache.set(sf, byKind);
+  const byKind = nodeCache.get(sf.compilerNode) ?? new Map<SyntaxKind, Node[]>();
+  nodeCache.set(sf.compilerNode, byKind);
   const nodes = byKind.get(kind) ?? sf.getDescendantsOfKind(kind);
   byKind.set(kind, nodes);
   return nodes as KindToNodeMappings[K][];
@@ -40,17 +40,17 @@ export function nodesOf<K extends SyntaxKind>(sf: SourceFile, kind: K): KindToNo
 export const inDocumentOrder = <T extends Node>(nodes: T[]): T[] =>
   [...nodes].sort((a, b) => a.getPos() - b.getPos() || b.getEnd() - a.getEnd());
 
-const functionCache = new WeakMap<SourceFile, FunctionNode[]>();
+const functionCache = new WeakMap<object, FunctionNode[]>();
 
 export function functionsOf(sf: SourceFile): FunctionNode[] {
-  const cached = functionCache.get(sf);
+  const cached = functionCache.get(sf.compilerNode);
   if (cached) return cached;
   const functions = inDocumentOrder<FunctionNode>([
     ...nodesOf(sf, SyntaxKind.ArrowFunction), ...nodesOf(sf, SyntaxKind.FunctionExpression),
     ...nodesOf(sf, SyntaxKind.FunctionDeclaration), ...nodesOf(sf, SyntaxKind.MethodDeclaration),
     ...nodesOf(sf, SyntaxKind.Constructor), ...nodesOf(sf, SyntaxKind.GetAccessor), ...nodesOf(sf, SyntaxKind.SetAccessor),
   ].filter((fn) => fn.getBody() !== undefined));
-  functionCache.set(sf, functions);
+  functionCache.set(sf.compilerNode, functions);
   return functions;
 }
 

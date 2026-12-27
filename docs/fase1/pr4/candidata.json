@@ -1,0 +1,379 @@
+{
+  "node": "v26.13.1",
+  "platform": "linux",
+  "cpu": "Intel(R) Core(TM) i3-1005G1 CPU @ 1.20GHz",
+  "ramMiB": 7110,
+  "commits": {
+    "Autopsia": "c6ed76e6626b8d0f4dc4f1bd1df7d0f8acfb9d06",
+    "zustand": "6fd8b3920fcfeab8d3b977db40e548ff66e5264b"
+  },
+  "results": {
+    "pr4": {
+      "version": "0.6.0",
+      "Autopsia": {
+        "counts": {
+          "included": 99,
+          "excluded": 87,
+          "classified": 99,
+          "complete": true,
+          "resolved": 305,
+          "pending": 0,
+          "findings": 0
+        },
+        "medianMs": 4366,
+        "maxMs": 6207,
+        "peakKiB": 295368,
+        "samples": [
+          {
+            "ms": 5633,
+            "peakKiB": 291160,
+            "rssKiB": 291160
+          },
+          {
+            "ms": 4475,
+            "peakKiB": 282236,
+            "rssKiB": 282236
+          },
+          {
+            "ms": 4376,
+            "peakKiB": 284080,
+            "rssKiB": 284080
+          },
+          {
+            "ms": 3742,
+            "peakKiB": 283196,
+            "rssKiB": 283196
+          },
+          {
+            "ms": 4356,
+            "peakKiB": 278940,
+            "rssKiB": 278940
+          },
+          {
+            "ms": 4803,
+            "peakKiB": 285928,
+            "rssKiB": 285928
+          },
+          {
+            "ms": 6207,
+            "peakKiB": 295368,
+            "rssKiB": 295368
+          },
+          {
+            "ms": 3990,
+            "peakKiB": 274256,
+            "rssKiB": 274256
+          },
+          {
+            "ms": 2962,
+            "peakKiB": 283084,
+            "rssKiB": 283212
+          },
+          {
+            "ms": 2744,
+            "peakKiB": 278464,
+            "rssKiB": 278464
+          }
+        ]
+      },
+      "zustand": {
+        "counts": {
+          "included": 15,
+          "excluded": 37,
+          "classified": 15,
+          "complete": true,
+          "resolved": 23,
+          "pending": 0,
+          "findings": 38
+        },
+        "medianMs": 1852.5,
+        "maxMs": 2429,
+        "peakKiB": 259592,
+        "samples": [
+          {
+            "ms": 1789,
+            "peakKiB": 259592,
+            "rssKiB": 259592
+          },
+          {
+            "ms": 1605,
+            "peakKiB": 253960,
+            "rssKiB": 254088
+          },
+          {
+            "ms": 1774,
+            "peakKiB": 258044,
+            "rssKiB": 258044
+          },
+          {
+            "ms": 1612,
+            "peakKiB": 257620,
+            "rssKiB": 257620
+          },
+          {
+            "ms": 1744,
+            "peakKiB": 249940,
+            "rssKiB": 249940
+          },
+          {
+            "ms": 1916,
+            "peakKiB": 255512,
+            "rssKiB": 255512
+          },
+          {
+            "ms": 2088,
+            "peakKiB": 257456,
+            "rssKiB": 257456
+          },
+          {
+            "ms": 2429,
+            "peakKiB": 251044,
+            "rssKiB": 251044
+          },
+          {
+            "ms": 2082,
+            "peakKiB": 250412,
+            "rssKiB": 250412
+          },
+          {
+            "ms": 1994,
+            "peakKiB": 253148,
+            "rssKiB": 253148
+          }
+        ]
+      },
+      "sample-app": {
+        "counts": {
+          "included": 8,
+          "excluded": 0,
+          "classified": 8,
+          "complete": true,
+          "resolved": 9,
+          "pending": 0,
+          "findings": 5
+        },
+        "medianMs": 1277,
+        "maxMs": 2412,
+        "peakKiB": 238196,
+        "samples": [
+          {
+            "ms": 2391,
+            "peakKiB": 234364,
+            "rssKiB": 234364
+          },
+          {
+            "ms": 1920,
+            "peakKiB": 234860,
+            "rssKiB": 234860
+          },
+          {
+            "ms": 1194,
+            "peakKiB": 233424,
+            "rssKiB": 233424
+          },
+          {
+            "ms": 1177,
+            "peakKiB": 235600,
+            "rssKiB": 235600
+          },
+          {
+            "ms": 1146,
+            "peakKiB": 234660,
+            "rssKiB": 234660
+          },
+          {
+            "ms": 1285,
+            "peakKiB": 229952,
+            "rssKiB": 229952
+          },
+          {
+            "ms": 1251,
+            "peakKiB": 238196,
+            "rssKiB": 238196
+          },
+          {
+            "ms": 1269,
+            "peakKiB": 232384,
+            "rssKiB": 232384
+          },
+          {
+            "ms": 2412,
+            "peakKiB": 233556,
+            "rssKiB": 233556
+          },
+          {
+            "ms": 2316,
+            "peakKiB": 231432,
+            "rssKiB": 231432
+          }
+        ]
+      },
+      "watch": {
+        "counts": {
+          "included": 8,
+          "excluded": 0,
+          "classified": 8,
+          "complete": true,
+          "resolved": 9,
+          "pending": 0,
+          "findings": 5
+        },
+        "medianMs": 214.5,
+        "maxMs": 233,
+        "peakKiB": 252036,
+        "samples": [
+          {
+            "ms": 219,
+            "peakKiB": 238468,
+            "rssKiB": 238468
+          },
+          {
+            "ms": 221,
+            "peakKiB": 238468,
+            "rssKiB": 238468
+          },
+          {
+            "ms": 223,
+            "peakKiB": 238596,
+            "rssKiB": 238596
+          },
+          {
+            "ms": 213,
+            "peakKiB": 238596,
+            "rssKiB": 238596
+          },
+          {
+            "ms": 218,
+            "peakKiB": 238724,
+            "rssKiB": 238724
+          },
+          {
+            "ms": 211,
+            "peakKiB": 238724,
+            "rssKiB": 238724
+          },
+          {
+            "ms": 216,
+            "peakKiB": 238980,
+            "rssKiB": 238980
+          },
+          {
+            "ms": 218,
+            "peakKiB": 239108,
+            "rssKiB": 239108
+          },
+          {
+            "ms": 218,
+            "peakKiB": 239108,
+            "rssKiB": 239108
+          },
+          {
+            "ms": 212,
+            "peakKiB": 239108,
+            "rssKiB": 239108
+          },
+          {
+            "ms": 208,
+            "peakKiB": 239108,
+            "rssKiB": 239108
+          },
+          {
+            "ms": 214,
+            "peakKiB": 239108,
+            "rssKiB": 239108
+          },
+          {
+            "ms": 214,
+            "peakKiB": 239108,
+            "rssKiB": 239108
+          },
+          {
+            "ms": 210,
+            "peakKiB": 239108,
+            "rssKiB": 239108
+          },
+          {
+            "ms": 213,
+            "peakKiB": 239108,
+            "rssKiB": 239108
+          },
+          {
+            "ms": 226,
+            "peakKiB": 239236,
+            "rssKiB": 239236
+          },
+          {
+            "ms": 231,
+            "peakKiB": 239236,
+            "rssKiB": 239236
+          },
+          {
+            "ms": 214,
+            "peakKiB": 239364,
+            "rssKiB": 239364
+          },
+          {
+            "ms": 213,
+            "peakKiB": 241284,
+            "rssKiB": 241284
+          },
+          {
+            "ms": 212,
+            "peakKiB": 243204,
+            "rssKiB": 243204
+          },
+          {
+            "ms": 215,
+            "peakKiB": 245380,
+            "rssKiB": 245380
+          },
+          {
+            "ms": 207,
+            "peakKiB": 251780,
+            "rssKiB": 251780
+          },
+          {
+            "ms": 210,
+            "peakKiB": 251780,
+            "rssKiB": 251780
+          },
+          {
+            "ms": 222,
+            "peakKiB": 251780,
+            "rssKiB": 251780
+          },
+          {
+            "ms": 213,
+            "peakKiB": 251780,
+            "rssKiB": 251780
+          },
+          {
+            "ms": 213,
+            "peakKiB": 251780,
+            "rssKiB": 251780
+          },
+          {
+            "ms": 225,
+            "peakKiB": 251908,
+            "rssKiB": 251908
+          },
+          {
+            "ms": 222,
+            "peakKiB": 252036,
+            "rssKiB": 252036
+          },
+          {
+            "ms": 233,
+            "peakKiB": 252036,
+            "rssKiB": 252036
+          },
+          {
+            "ms": 225,
+            "peakKiB": 252036,
+            "rssKiB": 252036
+          }
+        ]
+      }
+    }
+  }
+}

@@ -24,9 +24,11 @@ export interface TsconfigReport {
 /** Motor que lee el código fuente del proyecto. */
 export interface SourceAnalyzer {
   readonly typescriptVersion: string;
+  analyze(root: string, config: AutopsiaConfig, tsconfig?: string): {
+    graph: FileNode[]; inventory: SourceInventory; issues: AnalysisIssue[];
+  };
   buildGraph(root: string, config: AutopsiaConfig, tsconfig?: string): FileNode[];
   loadTsconfig(root: string, tsconfig?: string): TsconfigReport;
-  inventorySources(root: string, config: AutopsiaConfig): SourceInventory;
   platformOf(root: string): Platform | undefined;
 }
 

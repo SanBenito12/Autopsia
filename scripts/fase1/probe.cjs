@@ -4,7 +4,7 @@ const write = fs.writeFileSync;
 fs.writeFileSync = function (file, ...args) {
   const result = write.call(this, file, ...args);
   if (file === process.env.SCAN_OUTPUT) {
-    process.send({ peakKiB: process.resourceUsage().maxRSS });
+    process.send({ peakKiB: process.resourceUsage().maxRSS, rssKiB: Math.round(process.memoryUsage.rss() / 1024) });
   }
   return result;
 };

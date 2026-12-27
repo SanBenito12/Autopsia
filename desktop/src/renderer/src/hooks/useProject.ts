@@ -51,7 +51,10 @@ export function useProject(lang: Lang, onError: (error: unknown) => void) {
       if (latest.current !== request) return;
       setScan(next);
       const status = statusOf(next);
-      if (status) setRecents(await api.rememberStatus(target, status.status, status.newCount));
+      if (status) {
+        const list = await api.rememberStatus(target, status.status, status.newCount);
+        if (latest.current === request) setRecents(list);
+      }
     } catch (error) {
       if (latest.current === request) setScan({ kind: 'engine', message: errorMessage(error) });
     } finally {
