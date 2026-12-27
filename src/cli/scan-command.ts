@@ -8,6 +8,7 @@ import { printGitHubAnnotations } from '../presentation/github';
 import { printComparison, printReport } from '../presentation/report';
 import { sarifReport } from '../presentation/sarif';
 import { present, t } from '../shared/i18n';
+import { RUN } from '../shared/i18n/command';
 import { openReport, VERSION, writeGitHubSummary, writeHtml, writeJson, writeStdout } from './output';
 import { proposalNotice } from './proposal';
 
@@ -63,7 +64,7 @@ function printScanError({ code, message, issues = [] }: ScanError, scanPath: str
   if (code !== 'missing-config') return;
   const target = scanPath === '.' ? '' : ` ${scanPath}`;
   console.error(chalk.gray(t('cli.initHint')));
-  console.error(chalk.bold(`    npx autopsia${target}`));
+  console.error(chalk.bold(`    ${RUN}${target}`));
 }
 
 function updateBaseline(root: string, violations: Violation[]): void {

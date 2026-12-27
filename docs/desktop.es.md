@@ -8,9 +8,9 @@ La misma revisión que en la terminal, en una ventana. Está en español e ingl�
 
 | Tu equipo | Archivo |
 |---|---|
-| Mac con chip Apple (M1 o posterior) | `Autopsia-0.8.0-arm64.dmg` |
-| Mac con procesador Intel | `Autopsia-0.8.0.dmg` |
-| Linux de 64 bits | `Autopsia-0.8.0.AppImage` |
+| Mac con chip Apple (M1 o posterior) | `Autopsia-0.1.0-arm64.dmg` |
+| Mac con procesador Intel | `Autopsia-0.1.0.dmg` |
+| Linux de 64 bits | `Autopsia-0.8.0.AppImage`, con la próxima versión |
 
 Están en la [última versión publicada en GitHub](https://github.com/SanBenito12/Autopsia/releases/latest). Todavía no hay versión para Windows; ahí puedes usar [la terminal](commands.es.md).
 

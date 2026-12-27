@@ -11,8 +11,10 @@ You need Node 18 or later. There is nothing to install.
 From your app's folder:
 
 ```bash
-npx autopsia
+npx github:SanBenito12/Autopsia
 ```
+
+The first time takes a little longer, because it is downloaded from GitHub and compiled on your computer. With npm 12, type `npx --allow-git=all` instead of `npx`; otherwise you will see the error `EALLOWGIT`.
 
 If you have no configuration, Autopsia recognises your layers from the folder names and offers to save them to `autopsia.config.json`. Accept them if they match your project.
 
@@ -21,7 +23,7 @@ The result shows how much of the project could be checked, the findings with the
 ## 2. See it as a graph
 
 ```bash
-npx autopsia view
+npx github:SanBenito12/Autopsia view
 ```
 
 Opens an HTML file in your browser with every file grouped by layer. Red lines are imports that break a rule. The file works offline and can be shared; check first that its paths reveal nothing private. [See an example](https://sanbenito12.github.io/Autopsia/report.html).
@@ -34,7 +36,7 @@ Prefer a window to a terminal? Use the [desktop app](desktop.md).
 You do not have to fix everything before you start. Accept the current findings once:
 
 ```bash
-npx autopsia accept
+npx github:SanBenito12/Autopsia accept
 ```
 
 This creates `autopsia-baseline.json`. Commit it next to `autopsia.config.json`. From then on only new findings fail; accepted ones stay visible in every check.
@@ -44,14 +46,14 @@ When you fix something, run `accept` again and commit the file in the same chang
 ## 4. Protect your pull requests
 
 ```bash
-npx autopsia setup-ci
+npx github:SanBenito12/Autopsia setup-ci
 ```
 
 Creates the GitHub Actions workflow. Each pull request gets new errors on the line that causes them. See [CI](ci.md) for details.
 
 ## What the results mean
 
-- **Coverage.** Share of files that belong to a layer. A file without a layer is not checked against dependency rules, so low coverage means the configuration needs work. `npx autopsia doctor` lists the missing files.
+- **Coverage.** Share of files that belong to a layer. A file without a layer is not checked against dependency rules, so low coverage means the configuration needs work. `npx github:SanBenito12/Autopsia doctor` lists the missing files.
 - **Layer health.** Share of files without findings, accepted ones included. It is not an overall quality score.
 - **Complete analysis.** Every file has exactly one layer and every internal import was found. With `strict: true`, an incomplete analysis also fails in CI.
 
@@ -72,7 +74,7 @@ Autopsia checks the layers you define; it does not require these names or this s
 
 ## What it does not do
 
-This is static analysis: it finds known patterns by reading code, without running it. It does not prove your app is free of bugs or replace TypeScript, ESLint or your tests. To gather all of that into one result, use `npx autopsia verify`.
+This is static analysis: it finds known patterns by reading code, without running it. It does not prove your app is free of bugs or replace TypeScript, ESLint or your tests. To gather all of that into one result, use `npx github:SanBenito12/Autopsia verify`.
 
 ## Next
 

@@ -52,7 +52,7 @@
 <h1>CI with GitHub Actions</h1>
 <p>On every pull request, Autopsia compares your project with what you already accepted. If a new error appears, the check fails and points at its line. Accepted findings stay visible without getting in the way.</p>
 <h2 id="the-quick-way"><a href="#the-quick-way">The quick way</a></h2>
-<div class="code"><button type="button">copy</button><pre><code>npx autopsia setup-ci</code></pre></div>
+<div class="code"><button type="button">copy</button><pre><code>npx github:SanBenito12/Autopsia setup-ci</code></pre></div>
 <p>Creates <code>.github/workflows/autopsia.yml</code>. With <code>--dry-run</code> it shows the file without writing it.</p>
 <h2 id="writing-it-by-hand"><a href="#writing-it-by-hand">Writing it by hand</a></h2>
 <div class="code"><button type="button">copy</button><pre><code>name: Architecture
@@ -69,18 +69,18 @@ jobs:
         with:
           node-version: 22
       - name: Check architecture
-        run: npx --yes autopsia@0.8.0 ci --html autopsia-report.html
+        run: npx --yes github:SanBenito12/Autopsia ci --html autopsia-report.html
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: autopsia-report
           path: autopsia-report.html</code></pre></div>
-<p>Pinning the version (<code>@0.8.0</code>) keeps an update from changing the result without notice. <code>if: always()</code> keeps the graph when the check fails, which is when you want it most. If your tsconfig extends a package, install dependencies first.</p>
+<p>To keep an update from changing the result without notice, pin a commit: <code>github:SanBenito12/Autopsia#</code> followed by its identifier. <code>if: always()</code> keeps the graph when the check fails, which is when you want it most. If your tsconfig extends a package, install dependencies first.</p>
 <h2 id="projects-with-debt"><a href="#projects-with-debt">Projects with debt</a></h2>
 <ol>
 <li><p>On your machine, once, create the configuration and accept what is there:</p>
-<div class="code"><button type="button">copy</button><pre><code>npx autopsia init
-npx autopsia accept</code></pre></div>
+<div class="code"><button type="button">copy</button><pre><code>npx github:SanBenito12/Autopsia init
+npx github:SanBenito12/Autopsia accept</code></pre></div>
 </li>
 <li><p>Commit <code>autopsia.config.json</code> and <code>autopsia-baseline.json</code>.</p>
 </li>
@@ -95,7 +95,7 @@ npx autopsia accept</code></pre></div>
   security-events: write
 steps:
   - uses: actions/checkout@v4
-  - run: npx --yes autopsia@0.8.0 ci --format sarif &gt; autopsia.sarif
+  - run: npx --yes github:SanBenito12/Autopsia ci --format sarif &gt; autopsia.sarif
   - uses: github/codeql-action/upload-sarif@v4
     if: always()
     with:

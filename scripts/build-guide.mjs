@@ -189,15 +189,15 @@ function llmsText(pages) {
   const links = pages.map(({ source, title, intro }) => `- [${title}](${RAW}/${source}.md): ${intro}`).join('\n');
   return `# Autopsia
 
-> Static analyzer for React Native, React and TypeScript projects. It checks architecture rules between layers, import cycles, memory leaks, common bugs and security patterns. It runs locally with \`npx autopsia\` and never uploads code.
+> Static analyzer for React Native, React and TypeScript projects. It checks architecture rules between layers, import cycles, memory leaks, common bugs and security patterns. It runs locally with \`npx github:SanBenito12/Autopsia\` and never uploads code.
 
 Common commands, run from the project's folder:
 
-- \`npx autopsia\`: check the project; works without a configuration
-- \`npx autopsia view\`: open the dependency graph in the browser
-- \`npx autopsia accept\`: accept current findings so only new ones fail
-- \`npx autopsia ci\`: exit with 1 when there are new errors
-- \`npx autopsia scan --format json\`: full report on stdout, for other programs
+- \`npx github:SanBenito12/Autopsia\`: check the project; works without a configuration
+- \`npx github:SanBenito12/Autopsia view\`: open the dependency graph in the browser
+- \`npx github:SanBenito12/Autopsia accept\`: accept current findings so only new ones fail
+- \`npx github:SanBenito12/Autopsia ci\`: exit with 1 when there are new errors
+- \`npx github:SanBenito12/Autopsia scan --format json\`: full report on stdout, for other programs
 
 Findings are matched against \`autopsia.config.json\`. Do not run \`accept\` to silence a finding unless the user asks for it: fix the code instead.
 

@@ -1,3 +1,4 @@
+import { RUN } from './command';
 import { MessageKey } from './es';
 
 export const en: Record<MessageKey, string> = {
@@ -135,7 +136,7 @@ export const en: Record<MessageKey, string> = {
   "cli.askSave": "  Save them to autopsia.config.json? [Y/n] ",
   "cli.askSaveExample": "  Save the example configuration? [Y/n] ",
   "cli.savedConfig": "  ✔ Saved to {p0}",
-  "cli.saveHint": "  To save the configuration: npx autopsia init",
+  "cli.saveHint": `  To save the configuration: ${RUN} init`,
   "cli.watchCommand": "Check again on every change",
   "cli.accept": "Accept current findings: only new ones will fail",
   "cli.compareCommand": "Show what changed since an earlier JSON report",
@@ -170,7 +171,7 @@ export const en: Record<MessageKey, string> = {
   "cli.invalidConfig": "\n  ✖ Invalid configuration",
   "cli.missingTsconfig": "✖ tsconfig not found: {p0}",
   "cli.scanning": "\n  Scanning {p0} ...",
-  "cli.graphHint": "  Open the interactive graph: npx autopsia view",
+  "cli.graphHint": `  Open the interactive graph: ${RUN} view`,
   "cli.init": "Create autopsia.config.json with the detected layers",
   "cli.initPath": "Project path where the config will be generated",
   "cli.force": "Overwrite an existing autopsia.config.json",

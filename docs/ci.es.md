@@ -7,7 +7,7 @@ En cada pull request, Autopsia compara tu proyecto con lo que ya aceptaste. Si a
 ## Lo más rápido
 
 ```bash
-npx autopsia setup-ci
+npx github:SanBenito12/Autopsia setup-ci
 ```
 
 Crea `.github/workflows/autopsia.yml`. Con `--dry-run` lo enseña sin escribirlo.
@@ -29,7 +29,7 @@ jobs:
         with:
           node-version: 22
       - name: Revisar arquitectura
-        run: npx --yes autopsia@0.8.0 ci --lang es --html autopsia-report.html
+        run: npx --yes github:SanBenito12/Autopsia ci --lang es --html autopsia-report.html
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -37,15 +37,15 @@ jobs:
           path: autopsia-report.html
 ```
 
-Fijar la versión (`@0.8.0`) evita que una actualización cambie el resultado sin avisar. `if: always()` guarda el grafo también cuando la revisión falla, que es cuando más lo quieres ver. Si tu tsconfig hereda de un paquete, instala las dependencias antes.
+Para que una actualización no cambie el resultado sin avisar, fija un commit: `github:SanBenito12/Autopsia#` seguido de su identificador. `if: always()` guarda el grafo también cuando la revisión falla, que es cuando más lo quieres ver. Si tu tsconfig hereda de un paquete, instala las dependencias antes.
 
 ## Proyectos con deuda
 
 1. En tu equipo, una sola vez, crea la configuración y acepta lo que hay:
 
    ```bash
-   npx autopsia init
-   npx autopsia accept
+   npx github:SanBenito12/Autopsia init
+   npx github:SanBenito12/Autopsia accept
    ```
 
 2. Sube `autopsia.config.json` y `autopsia-baseline.json`.
@@ -63,7 +63,7 @@ permissions:
   security-events: write
 steps:
   - uses: actions/checkout@v4
-  - run: npx --yes autopsia@0.8.0 ci --format sarif > autopsia.sarif
+  - run: npx --yes github:SanBenito12/Autopsia ci --format sarif > autopsia.sarif
   - uses: github/codeql-action/upload-sarif@v4
     if: always()
     with:

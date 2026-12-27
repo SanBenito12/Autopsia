@@ -9,7 +9,7 @@ Expo Router introduces file-based routing (`app/` directory). Keeping routing, U
 Run in your Expo project root:
 
 ```bash
-npx autopsia init
+npx github:SanBenito12/Autopsia init
 ```
 
 Autopsia automatically detects the `app/` folder and configures your project with sensible Expo defaults:
@@ -42,7 +42,7 @@ Autopsia automatically detects the `app/` folder and configures your project wit
 To explore your project's dependency graph directly in your browser:
 
 ```bash
-npx autopsia view
+npx github:SanBenito12/Autopsia view
 ```
 
 Autopsia scans your code, generates `autopsia-report.html`, and opens it in your default browser. Click on nodes to inspect imports and violations.
@@ -52,7 +52,7 @@ Autopsia scans your code, generates `autopsia-report.html`, and opens it in your
 Run the watcher while coding in VS Code or Cursor:
 
 ```bash
-npx autopsia watch
+npx github:SanBenito12/Autopsia watch
 ```
 
 Every time you save a `.ts` or `.tsx` file, Autopsia evaluates affected dependencies in milliseconds and reports any architecture violations.
@@ -62,7 +62,7 @@ Every time you save a `.ts` or `.tsx` file, Autopsia evaluates affected dependen
 Generate a turnkey GitHub Actions workflow in one command:
 
 ```bash
-npx autopsia setup-ci
+npx github:SanBenito12/Autopsia setup-ci
 ```
 
 This creates `.github/workflows/autopsia.yml`. In your Pull Requests, architecture violations will be automatically highlighted on the exact code lines.

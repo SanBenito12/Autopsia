@@ -13,7 +13,7 @@ Dentro de una capa hay carpetas independientes, los slices: `features/cart`, `fe
 ## Configurarlo
 
 ```bash
-npx autopsia init --preset feature-sliced
+npx github:SanBenito12/Autopsia init --preset feature-sliced
 ```
 
 Si tu proyecto tiene `src/entities` y `src/shared` junto a `features`, `widgets` o `pages`, no hace falta el preset: Autopsia lo reconoce. La configuración incluye solo las capas que existen:

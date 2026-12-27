@@ -1,6 +1,6 @@
 # Autopsia Desktop (macOS and Linux)
 
-Native-feeling desktop app for Autopsia. It runs the same engine as the CLI (`../src`) in a background process, so results match `npx autopsia scan`.
+Native-feeling desktop app for Autopsia. It runs the same engine as the CLI (`../src`) in a background process, so results match `npx github:SanBenito12/Autopsia scan`.
 
 This folder is **not** part of the `autopsia` npm package (the root `package.json` only publishes `dist/` and the READMEs).
 

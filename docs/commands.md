@@ -2,7 +2,7 @@
 
 English · [Español](commands.es.md)
 
-Run them all from your project's folder with `npx autopsia`. To check another folder, add it at the end: `npx autopsia view apps/mobile`.
+Run them all from your project's folder with `npx github:SanBenito12/Autopsia`. To check another folder, add it at the end: `npx github:SanBenito12/Autopsia view apps/mobile`.
 
 ## Every day
 
@@ -17,9 +17,9 @@ Run them all from your project's folder with `npx autopsia`. To check another fo
 To compare, save a report first:
 
 ```bash
-npx autopsia -o before.json
+npx github:SanBenito12/Autopsia -o before.json
 # …make your changes…
-npx autopsia compare before.json
+npx github:SanBenito12/Autopsia compare before.json
 ```
 
 `compare` includes accepted findings and does not change what fails in CI.
