@@ -39,7 +39,7 @@
 <li><a href="commands.html">Comandos</a></li>
 <li><a href="desktop.html">App de escritorio</a></li></ul>
 <h2>Referencia</h2>
-<ul><li><a href="configuration.html" aria-current="page">Configuración</a><ul><li><a href="#strict">strict</a></li><li><a href="#layers">layers</a></li><li><a href="#dataaccessmodules">dataAccessModules</a></li><li><a href="#nodirectdataaccessin">noDirectDataAccessIn</a></li><li><a href="#ignore">ignore</a></li><li><a href="#rules">rules</a></li><li><a href="#plataforma-y-límites">Plataforma y límites</a></li><li><a href="#baseline-autopsia-baselinejson">Baseline (autopsia-baseline.json)</a></li><li><a href="#path-aliases-">Path aliases (@/*)</a></li><li><a href="#features">features</a></li><li><a href="#contracts">contracts</a></li><li><a href="#presets-y-rutas-exactas">Presets y rutas exactas</a></li><li><a href="#reporte-de-doctor-en-json">Reporte de doctor en JSON</a></li></ul></li>
+<ul><li><a href="configuration.html" aria-current="page">Configuración</a><ul><li><a href="#strict">strict</a></li><li><a href="#layers">layers</a></li><li><a href="#dataaccessmodules">dataAccessModules</a></li><li><a href="#nodirectdataaccessin">noDirectDataAccessIn</a></li><li><a href="#ignore">ignore</a></li><li><a href="#rules">rules</a></li><li><a href="#plataforma-y-límites">Plataforma y límites</a></li><li><a href="#baseline-autopsia-baselinejson">Baseline (autopsia-baseline.json)</a></li><li><a href="#path-aliases-">Path aliases (@/*)</a></li><li><a href="#features">features</a></li><li><a href="#backend">backend</a></li><li><a href="#contracts">contracts</a></li><li><a href="#presets-y-rutas-exactas">Presets y rutas exactas</a></li><li><a href="#reporte-de-doctor-en-json">Reporte de doctor en JSON</a></li></ul></li>
 <li><a href="rules.html">Reglas</a></li>
 <li><a href="ci.html">CI</a></li></ul>
 <h2>Recetas</h2>
@@ -127,7 +127,7 @@
 <p>Carpetas a excluir del análisis (además de las que se ignoran siempre: <code>node_modules</code>, <code>dist</code>, <code>build</code>, <code>coverage</code>, <code>e2e</code>, <code>__tests__</code>, <code>__mocks__</code>, carpetas ocultas (<code>.git</code>, <code>.storybook</code>…), <code>*.stories.*</code> y archivos <code>*.test.*</code> / <code>*.spec.*</code>):</p>
 <div class="code"><button type="button">copiar</button><pre><code>&quot;ignore&quot;: [&quot;src/legacy&quot;, &quot;scripts&quot;]</code></pre></div>
 <h2 id="rules"><a href="#rules"><code>rules</code></a></h2>
-<p>Severidad por regla. La sección es opcional. Por defecto son <code>&quot;error&quot;</code> <code>dependency-direction</code>, <code>direct-data-access</code>, <code>forbidden-external</code>, <code>circular-deps</code>, <code>feature-boundaries</code>, <code>domain-purity</code>, <code>react-hooks</code>, <code>security</code> y <code>contracts</code>; las demás son <code>&quot;warning&quot;</code>:</p>
+<p>Severidad por regla. La sección es opcional. Por defecto son <code>&quot;error&quot;</code> <code>dependency-direction</code>, <code>direct-data-access</code>, <code>forbidden-external</code>, <code>circular-deps</code>, <code>feature-boundaries</code>, <code>domain-purity</code>, <code>react-hooks</code>, <code>security</code>, <code>contracts</code>, <code>broken-flow</code> y <code>api-calls</code>; las demás son <code>&quot;warning&quot;</code>:</p>
 <div class="table"><table><thead><tr><th>Nivel</th><th>Efecto</th></tr></thead><tbody><tr><td><code>&quot;error&quot;</code></td><td>Se reporta en rojo y falla en CI</td></tr><tr><td><code>&quot;warning&quot;</code></td><td>Se reporta en amarillo; no falla en CI</td></tr><tr><td><code>&quot;off&quot;</code></td><td>La regla no corre</td></tr></tbody></table></div>
 <p><code>&quot;warning&quot;</code> es el punto medio ideal al adoptar una regla nueva: la ves en cada scan sin romper el build de nadie.</p>
 <h2 id="plataforma-y-límites"><a href="#plataforma-y-límites">Plataforma y límites</a></h2>
@@ -158,6 +158,10 @@
   &quot;isolated&quot;: false
 }</code></pre></div>
 <div class="table"><table><thead><tr><th>Campo</th><th>Qué hace</th></tr></thead><tbody><tr><td><code>patterns</code></td><td>Dónde están las features</td></tr><tr><td><code>enforcePublicApi</code></td><td>Desde fuera solo se puede importar su <code>index.ts</code> (activo por defecto; <code>init</code> lo apaga si tus features todavía no tienen <code>index.ts</code>)</td></tr><tr><td><code>allowedCrossImports</code></td><td>Qué features puede usar cada una. La que no aparece no tiene límite</td></tr><tr><td><code>isolated</code></td><td>Ninguna feature puede usar otra de su misma carpeta. Es la regla de <a href="feature-sliced.html">Feature-Sliced Design</a></td></tr></tbody></table></div>
+<h2 id="backend"><a href="#backend"><code>backend</code></a></h2>
+<p>Carpeta de tu API cuando vive en otro proyecto. Con ella, la regla <a href="rules.html#api-calls"><code>api-calls</code></a> comprueba que la app solo llama a rutas que existen, y <code>autopsia progress</code> revisa también ese código:</p>
+<div class="code"><button type="button">copiar</button><pre><code>&quot;backend&quot;: &quot;../mi-api&quot;</code></pre></div>
+<p>La ruta es relativa a la carpeta que revisas. En un monorepo que se revisa entero no hace falta.</p>
 <h2 id="contracts"><a href="#contracts"><code>contracts</code></a></h2>
 <p>Frases que todas tus rutas de Hono o Express deben cumplir. Las comprueba la regla <a href="rules.html#contracts"><code>contracts</code></a>:</p>
 <div class="code"><button type="button">copiar</button><pre><code>&quot;contracts&quot;: [

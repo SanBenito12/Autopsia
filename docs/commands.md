@@ -13,6 +13,8 @@ Run them all from your project's folder with `npx github:SanBenito12/Autopsia`. 
 | `autopsia watch` | Checks again every time you save a file |
 | `autopsia accept` | Accepts today's findings: only new ones will fail |
 | `autopsia compare before.json` | Shows what changed since an earlier report |
+| `autopsia progress` | Measures how much is really done |
+| `autopsia ready` | Tells whether everything is ready to publish |
 
 To compare, save a report first:
 
@@ -45,6 +47,64 @@ npx github:SanBenito12/Autopsia compare before.json
 | `autopsia tests` | Breaks your code in a copy and sees whether your tests notice |
 
 `verify` runs the scripts in your `package.json`, so use it only on projects you trust. It skips scripts that rewrite files (`--fix`, `--write`) or never end (`--watch`). If something is missing, such as tests, the result is incomplete rather than passed.
+
+## How much is left? `autopsia progress`
+
+Measures progress from what is in the code, not from what someone says they did. Start by creating the plan:
+
+```bash
+npx github:SanBenito12/Autopsia progress --init
+```
+
+That writes `autopsia.plan.json` with the screens and routes you already have and the ones your code asks for but do not exist yet. Add what is still to be built:
+
+```json
+{
+  "goals": [
+    { "name": "Sign in", "screens": ["Login"], "routes": ["POST /api/auth/login"] },
+    { "name": "Pay", "screens": ["Checkout"], "routes": ["POST /api/orders"], "files": ["src/services/pay.ts"] }
+  ]
+}
+```
+
+Then `autopsia progress` shows the percentage, what is missing in each goal and what to do next:
+
+```text
+  ██████████░░░░░░░░░░░░░░░░░░░░ 33%
+  2 of 6 pieces proven
+
+  Sign in  ███████░░░ 66% 2/3
+    ○ test · no test uses its files
+
+  Pay  ░░░░░░░░░░ 0% 0/3
+    ✖ screen Checkout · 1 to fix in src/screens/CheckoutScreen.tsx
+    ○ route POST /api/orders · does not exist in the backend
+    ○ test · no test uses its files
+```
+
+A piece counts when it exists and its file has no errors or unfinished parts (`unfinished`, `release-ready`), even if you accepted them with `accept`. Each goal also needs a test that imports its files; name others with `"tests": ["e2e/pay"]`, or use `"tests": false` if it needs none. In Expo Router and Next, write screens by their address: `"/login"`.
+
+**With SpecKit:** it also reads `specs/*/tasks.md`. A ticked box only counts if the files it names exist and are clean.
+
+| Option | What it does |
+|---|---|
+| `--init` | Creates the plan; never overwrites an existing one |
+| `-w, --watch` | Measures again every time you save |
+| `--min 80` | Exits with 1 if progress is lower |
+| `-o progress.json` | Saves the result as JSON |
+
+The percentage tells how much of the plan is proven. If something is not in the plan, it cannot be missed.
+
+## Is everything ready? `autopsia ready`
+
+Puts everything into one verdict: `verify`, no unfinished controls or settings, the plan at 100%, the release build and the flows that walk through the app.
+
+| Check | What it uses |
+|---|---|
+| Release build | `android/gradlew assembleRelease` or your `build` script |
+| Flows in the app | Your `test:e2e` script, or [Maestro](https://maestro.dev) if there is a `.maestro` folder and an open emulator |
+
+It only builds once nothing before it fails. Anything that could not be checked is reported as pending, never as passed, and the command exits with 0 only if everything passed. An API without screens needs no flows. It does not build iOS or try the app on a real phone.
 
 ## Are your tests useful? `autopsia tests`
 

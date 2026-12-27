@@ -119,7 +119,7 @@ Carpetas a excluir del análisis (además de las que se ignoran siempre: `node_m
 
 ## `rules`
 
-Severidad por regla. La sección es opcional. Por defecto son `"error"` `dependency-direction`, `direct-data-access`, `forbidden-external`, `circular-deps`, `feature-boundaries`, `domain-purity`, `react-hooks`, `security` y `contracts`; las demás son `"warning"`:
+Severidad por regla. La sección es opcional. Por defecto son `"error"` `dependency-direction`, `direct-data-access`, `forbidden-external`, `circular-deps`, `feature-boundaries`, `domain-purity`, `react-hooks`, `security`, `contracts`, `broken-flow` y `api-calls`; las demás son `"warning"`:
 
 | Nivel | Efecto |
 |---|---|
@@ -181,6 +181,16 @@ Aísla carpetas independientes, como `src/features/cart` y `src/features/login`:
 | `enforcePublicApi` | Desde fuera solo se puede importar su `index.ts` (activo por defecto; `init` lo apaga si tus features todavía no tienen `index.ts`) |
 | `allowedCrossImports` | Qué features puede usar cada una. La que no aparece no tiene límite |
 | `isolated` | Ninguna feature puede usar otra de su misma carpeta. Es la regla de [Feature-Sliced Design](recipes/feature-sliced.es.md) |
+
+## `backend`
+
+Carpeta de tu API cuando vive en otro proyecto. Con ella, la regla [`api-calls`](rules.es.md#api-calls) comprueba que la app solo llama a rutas que existen, y `autopsia progress` revisa también ese código:
+
+```json
+"backend": "../mi-api"
+```
+
+La ruta es relativa a la carpeta que revisas. En un monorepo que se revisa entero no hace falta.
 
 ## `contracts`
 

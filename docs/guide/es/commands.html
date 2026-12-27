@@ -36,7 +36,7 @@
 <nav id="pages" aria-label="Guía">
 <h2>Empezar</h2>
 <ul><li><a href="index.html">Primeros pasos</a></li>
-<li><a href="commands.html" aria-current="page">Comandos</a><ul><li><a href="#para-el-día-a-día">Para el día a día</a></li><li><a href="#para-preparar-el-proyecto">Para preparar el proyecto</a></li><li><a href="#para-ci">Para CI</a></li><li><a href="#tus-tests-sirven-autopsia-tests">¿Tus tests sirven? autopsia tests</a></li><li><a href="#scan-todas-las-opciones">scan: todas las opciones</a></li><li><a href="#idioma">Idioma</a></li><li><a href="#códigos-de-salida">Códigos de salida</a></li></ul></li>
+<li><a href="commands.html" aria-current="page">Comandos</a><ul><li><a href="#para-el-día-a-día">Para el día a día</a></li><li><a href="#para-preparar-el-proyecto">Para preparar el proyecto</a></li><li><a href="#para-ci">Para CI</a></li><li><a href="#cuánto-falta-autopsia-progress">¿Cuánto falta? autopsia progress</a></li><li><a href="#está-todo-listo-autopsia-ready">¿Está todo listo? autopsia ready</a></li><li><a href="#tus-tests-sirven-autopsia-tests">¿Tus tests sirven? autopsia tests</a></li><li><a href="#scan-todas-las-opciones">scan: todas las opciones</a></li><li><a href="#idioma">Idioma</a></li><li><a href="#códigos-de-salida">Códigos de salida</a></li></ul></li>
 <li><a href="desktop.html">App de escritorio</a></li></ul>
 <h2>Referencia</h2>
 <ul><li><a href="configuration.html">Configuración</a></li>
@@ -53,7 +53,7 @@
 <h1>Comandos</h1>
 <p>Todos se ejecutan desde la carpeta de tu proyecto con <code>npx github:SanBenito12/Autopsia</code>. Si quieres revisar otra carpeta, escríbela al final: <code>npx github:SanBenito12/Autopsia view apps/mobile</code>.</p>
 <h2 id="para-el-día-a-día"><a href="#para-el-día-a-día">Para el día a día</a></h2>
-<div class="table"><table><thead><tr><th>Comando</th><th>Qué hace</th></tr></thead><tbody><tr><td><code>autopsia</code></td><td>Revisa la carpeta actual, aunque no tenga configuración</td></tr><tr><td><code>autopsia view</code></td><td>Abre el grafo interactivo en el navegador</td></tr><tr><td><code>autopsia watch</code></td><td>Revisa de nuevo cada vez que guardas un archivo</td></tr><tr><td><code>autopsia accept</code></td><td>Acepta los hallazgos de hoy: solo fallará lo nuevo</td></tr><tr><td><code>autopsia compare antes.json</code></td><td>Muestra qué cambió desde un reporte anterior</td></tr></tbody></table></div>
+<div class="table"><table><thead><tr><th>Comando</th><th>Qué hace</th></tr></thead><tbody><tr><td><code>autopsia</code></td><td>Revisa la carpeta actual, aunque no tenga configuración</td></tr><tr><td><code>autopsia view</code></td><td>Abre el grafo interactivo en el navegador</td></tr><tr><td><code>autopsia watch</code></td><td>Revisa de nuevo cada vez que guardas un archivo</td></tr><tr><td><code>autopsia accept</code></td><td>Acepta los hallazgos de hoy: solo fallará lo nuevo</td></tr><tr><td><code>autopsia compare antes.json</code></td><td>Muestra qué cambió desde un reporte anterior</td></tr><tr><td><code>autopsia progress</code></td><td>Mide cuánto está hecho de verdad</td></tr><tr><td><code>autopsia ready</code></td><td>Dice si está todo listo para publicar</td></tr></tbody></table></div>
 <p>Para comparar, guarda primero un reporte:</p>
 <div class="code"><button type="button">copiar</button><pre><code>npx github:SanBenito12/Autopsia -o antes.json
 <i># …haces tus cambios…</i>
@@ -66,6 +66,35 @@ npx github:SanBenito12/Autopsia compare antes.json</code></pre></div>
 <h2 id="para-ci"><a href="#para-ci">Para CI</a></h2>
 <div class="table"><table><thead><tr><th>Comando</th><th>Qué hace</th></tr></thead><tbody><tr><td><code>autopsia ci</code></td><td>Revisa y termina con error si hay errores nuevos</td></tr><tr><td><code>autopsia verify</code></td><td>Lo anterior más los tipos, el lint y los tests del proyecto</td></tr><tr><td><code>autopsia tests</code></td><td>Rompe tu código en una copia y mira si tus tests se enteran</td></tr></tbody></table></div>
 <p><code>verify</code> ejecuta los scripts de tu <code>package.json</code>, así que úsalo solo en proyectos de confianza. Omite los que reescriben archivos (<code>--fix</code>, <code>--write</code>) o no terminan (<code>--watch</code>). Si falta una pieza, por ejemplo no hay tests, el resultado es incompleto y no aprobado.</p>
+<h2 id="cuánto-falta-autopsia-progress"><a href="#cuánto-falta-autopsia-progress">¿Cuánto falta? <code>autopsia progress</code></a></h2>
+<p>Mide el avance con lo que hay en el código, no con lo que alguien dice que hizo. Empieza creando el plan:</p>
+<div class="code"><button type="button">copiar</button><pre><code>npx github:SanBenito12/Autopsia progress --init</code></pre></div>
+<p>Eso escribe <code>autopsia.plan.json</code> con las pantallas y rutas que ya tienes y las que tu código ya pide pero no existen. Añade las que falten por hacer:</p>
+<div class="code"><button type="button">copiar</button><pre><code>{
+  &quot;goals&quot;: [
+    { &quot;name&quot;: &quot;Iniciar sesión&quot;, &quot;screens&quot;: [&quot;Login&quot;], &quot;routes&quot;: [&quot;POST /api/auth/login&quot;] },
+    { &quot;name&quot;: &quot;Pagar&quot;, &quot;screens&quot;: [&quot;Checkout&quot;], &quot;routes&quot;: [&quot;POST /api/orders&quot;], &quot;files&quot;: [&quot;src/services/pay.ts&quot;] }
+  ]
+}</code></pre></div>
+<p>Después, <code>autopsia progress</code> enseña el porcentaje, qué falta en cada meta y qué hacer a continuación:</p>
+<div class="code"><button type="button">copiar</button><pre><code>  ██████████░░░░░░░░░░░░░░░░░░░░ 33%
+  2 de 6 piezas demostradas
+
+  Iniciar sesión  ███████░░░ 66% 2/3
+    ○ test · ningún test usa sus archivos
+
+  Pagar  ░░░░░░░░░░ 0% 0/3
+    ✖ pantalla Checkout · 1 por arreglar en src/screens/CheckoutScreen.tsx
+    ○ ruta POST /api/orders · no existe en el backend
+    ○ test · ningún test usa sus archivos</code></pre></div>
+<p>Una pieza cuenta cuando existe y su archivo no tiene errores ni partes a medias (<code>unfinished</code>, <code>release-ready</code>), aunque los hayas aceptado con <code>accept</code>. Cada meta necesita además un test que importe sus archivos; indica otros con <code>&quot;tests&quot;: [&quot;e2e/pagar&quot;]</code>, o <code>&quot;tests&quot;: false</code> si no lo necesita. En Expo Router y Next las pantallas se escriben por su dirección: <code>&quot;/login&quot;</code>.</p>
+<p><strong>Con SpecKit:</strong> lee también <code>specs/*/tasks.md</code>. Una casilla marcada solo cuenta si los archivos que nombra existen y están limpios.</p>
+<div class="table"><table><thead><tr><th>Opción</th><th>Qué hace</th></tr></thead><tbody><tr><td><code>--init</code></td><td>Crea el plan; nunca pisa uno existente</td></tr><tr><td><code>-w, --watch</code></td><td>Vuelve a medir cada vez que guardas</td></tr><tr><td><code>--min 80</code></td><td>Sale con 1 si el avance es menor</td></tr><tr><td><code>-o avance.json</code></td><td>Guarda el resultado en JSON</td></tr></tbody></table></div>
+<p>El porcentaje dice cuánto del plan está demostrado. Si algo no está en el plan, no puede echarlo en falta.</p>
+<h2 id="está-todo-listo-autopsia-ready"><a href="#está-todo-listo-autopsia-ready">¿Está todo listo? <code>autopsia ready</code></a></h2>
+<p>Junta todo en un veredicto: <code>verify</code>, ningún control ni ajuste a medias, el plan al 100 %, la compilación de la versión para publicar y los flujos que recorren la app.</p>
+<div class="table"><table><thead><tr><th>Comprobación</th><th>Qué usa</th></tr></thead><tbody><tr><td>Versión para publicar</td><td><code>android/gradlew assembleRelease</code> o tu script <code>build</code></td></tr><tr><td>Flujos en la app</td><td>Tu script <code>test:e2e</code>, o <a href="https://maestro.dev">Maestro</a> si hay una carpeta <code>.maestro</code> y un emulador abierto</td></tr></tbody></table></div>
+<p>Solo compila cuando lo anterior ya no falla. Lo que no se pudo comprobar sale como pendiente, nunca como aprobado, y el comando termina con 0 únicamente si pasó todo. Una API sin pantallas no necesita flujos. No compila iOS ni prueba la app en un teléfono real.</p>
 <h2 id="tus-tests-sirven-autopsia-tests"><a href="#tus-tests-sirven-autopsia-tests">¿Tus tests sirven? <code>autopsia tests</code></a></h2>
 <p>Un test en verde no demuestra mucho si seguiría en verde con el código roto. <code>tests</code> hace un cambio cada vez, como quitar una validación o <code>requireAuth</code>, ejecuta tus tests y apunta si alguno falla:</p>
 <div class="code"><button type="button">copiar</button><pre><code>8 de 21 cambios detectados (38%)

@@ -339,6 +339,7 @@ Nivel por defecto: `error`.
 | `cors()` con cualquier origen y `credentials: true` | La lista exacta de orígenes |
 | `process.env.JWT_SECRET ?? 'dev'`, o la clave escrita en `sign()` o `jwt()` | Detener el arranque si falta la variable |
 | `decode()` de un JWT sin `verify()` en el archivo (solo en el servidor) | `verify()` con tu clave |
+| Una contraseña dentro de lo que responde una ruta | Responder solo los campos necesarios |
 | Redirecciones, `fetch` o archivos elegidos por la petición | Una lista de valores permitidos |
 
 Busca patrones; no es una auditoría de seguridad: no sigue los datos entre archivos ni revisa tus dependencias. Para eso usa también `npm audit`.
@@ -413,6 +414,59 @@ Lee los archivos `*.test.*` y `*.spec.*`, que no cuentan como arquitectura ni ca
 
 No sabe si el valor esperado es el correcto: eso solo lo sabes tú.
 
+## broken-flow
+
+Nivel por defecto: `error`. Compila y se ve bien, pero al usarlo no funciona. Es lo que más se le escapa a una IA, porque cada archivo por separado parece correcto.
+
+| Patrón | Qué pasa |
+|---|---|
+| `navigation.navigate('OrderDetail')` sin registrar `OrderDetail` | Al tocar no ocurre nada |
+| `<View>Hola</View>` | React Native no muestra el texto, y en versiones antiguas cierra la app |
+| Importar un paquete que no está en `package.json`, ni instalado, ni en el lockfile | La app no compila |
+| `react-native-vision-camera` sin `CAMERA` en `AndroidManifest.xml` o sin su clave en `Info.plist` | Android niega el acceso; iOS cierra la app |
+| `process.env.API_URL` en React Native, o sin `EXPO_PUBLIC_` en Expo | En el teléfono vale `undefined` |
+| `app.get('/:id')` escrita antes que `app.get('/me')` | `/me` nunca se ejecuta |
+| `c.json(findUser(id))` sin `await` | Quien llama recibe `{}` |
+
+Las pantallas se siguen entre archivos, también con la API estática de React Navigation. Si algún nombre solo se conoce al ejecutar, la regla calla en lugar de adivinar. Con Expo Router no revisa direcciones.
+
+Los permisos se comprueban en las librerías de cámara, ubicación, contactos, voz, Bluetooth, biometría, NFC, calendario y fotos más usadas. No revisa el resto.
+
+## api-calls
+
+Nivel por defecto: `error`. La app llama a una ruta que el backend no publica, o con otro método:
+
+```ts
+fetch(`${API}/api/order`);                          // ✖ el backend tiene /api/orders
+fetch(`${API}/api/orders`, { method: 'DELETE' });   // ✖ solo acepta GET y POST
+```
+
+Lee `fetch`, axios, ky y ofetch, y las rutas de Hono, Express, Next y Expo Router. En un monorepo funciona solo; si la API está en otro proyecto, indícala con [`backend`](configuration.es.md#backend).
+
+Compara desde el final de la dirección, así que acepta prefijos en la URL base o en un proxy. Si una llamada no se parece en nada a tu backend, supone que va a otro servicio y no avisa.
+
+## unfinished
+
+Nivel por defecto: `warning`. Controles que se ven terminados y no hacen nada:
+
+```tsx
+<Pressable onPress={() => {}}><Text>Pagar</Text></Pressable>          // ✖ función vacía
+<Button title="Enviar" onPress={() => console.log('enviar')} />       // ✖ solo escribe en la consola
+<button>Guardar</button>                                              // ✖ sin acción
+```
+
+Acepta los desactivados, los que reciben sus props de fuera, los que están en un formulario y los que explican con un comentario por qué están vacíos.
+
+## release-ready
+
+Nivel por defecto: `warning`. Vale mientras desarrollas, pero no para publicar:
+
+- Una dirección como `http://localhost:3000` o `10.0.2.2` en el código de la app, sin comprobar `__DEV__`.
+- La versión `release` de Android firmada con `signingConfigs.debug`.
+- Rutas que cambian datos sin comprobar quién llama. Si ninguna ruta pide sesión, se avisa una sola vez.
+
+`autopsia ready` no da la app por lista mientras quede alguno de estos avisos o de los de `unfinished`, aunque estén aceptados.
+
 <a id="memory-leak"></a><a id="render-bottleneck"></a><a id="runtime-safety"></a><a id="scrollview-map"></a><a id="flatlist-performance"></a><a id="component-size"></a>
 
 ## Reglas de React Native y calidad
@@ -423,7 +477,7 @@ Todas son `warning` por defecto. Las propias de React Native no se ejecutan en p
 |---|---|
 | `memory-leak` | Temporizadores, suscripciones o `Animated.loop()` en un `useEffect` que no se limpian al desmontar |
 | `render-bottleneck` | `value={{…}}` en un Provider sin `useMemo`, `.filter().map()` dentro del JSX, animaciones sin `useNativeDriver`, `console.log` en producción y [estado derivado](#estado-derivado) |
-| `runtime-safety` | `JSON.parse()` sin `try/catch`, `catch {}` vacíos, cargas que no terminan, `.sort()` sobre el estado y tokens en `AsyncStorage` |
+| `runtime-safety` | `JSON.parse()` sin `try/catch`, `catch {}` y `.catch(() => {})` vacíos, `fetch` sin comprobar `res.ok`, respuestas viejas que pisan a las nuevas, cargas que no terminan, `.sort()` sobre el estado y tokens en `AsyncStorage` |
 | `scrollview-map` | Listas dinámicas con `.map()` dentro de un `ScrollView` |
 | `flatlist-performance` | `FlatList` sin `keyExtractor` o con `renderItem` creado en línea |
 | `component-size` | Componentes o hooks que pasan del límite de líneas |

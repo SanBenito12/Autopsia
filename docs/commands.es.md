@@ -13,6 +13,8 @@ Todos se ejecutan desde la carpeta de tu proyecto con `npx github:SanBenito12/Au
 | `autopsia watch` | Revisa de nuevo cada vez que guardas un archivo |
 | `autopsia accept` | Acepta los hallazgos de hoy: solo fallará lo nuevo |
 | `autopsia compare antes.json` | Muestra qué cambió desde un reporte anterior |
+| `autopsia progress` | Mide cuánto está hecho de verdad |
+| `autopsia ready` | Dice si está todo listo para publicar |
 
 Para comparar, guarda primero un reporte:
 
@@ -45,6 +47,64 @@ npx github:SanBenito12/Autopsia compare antes.json
 | `autopsia tests` | Rompe tu código en una copia y mira si tus tests se enteran |
 
 `verify` ejecuta los scripts de tu `package.json`, así que úsalo solo en proyectos de confianza. Omite los que reescriben archivos (`--fix`, `--write`) o no terminan (`--watch`). Si falta una pieza, por ejemplo no hay tests, el resultado es incompleto y no aprobado.
+
+## ¿Cuánto falta? `autopsia progress`
+
+Mide el avance con lo que hay en el código, no con lo que alguien dice que hizo. Empieza creando el plan:
+
+```bash
+npx github:SanBenito12/Autopsia progress --init
+```
+
+Eso escribe `autopsia.plan.json` con las pantallas y rutas que ya tienes y las que tu código ya pide pero no existen. Añade las que falten por hacer:
+
+```json
+{
+  "goals": [
+    { "name": "Iniciar sesión", "screens": ["Login"], "routes": ["POST /api/auth/login"] },
+    { "name": "Pagar", "screens": ["Checkout"], "routes": ["POST /api/orders"], "files": ["src/services/pay.ts"] }
+  ]
+}
+```
+
+Después, `autopsia progress` enseña el porcentaje, qué falta en cada meta y qué hacer a continuación:
+
+```text
+  ██████████░░░░░░░░░░░░░░░░░░░░ 33%
+  2 de 6 piezas demostradas
+
+  Iniciar sesión  ███████░░░ 66% 2/3
+    ○ test · ningún test usa sus archivos
+
+  Pagar  ░░░░░░░░░░ 0% 0/3
+    ✖ pantalla Checkout · 1 por arreglar en src/screens/CheckoutScreen.tsx
+    ○ ruta POST /api/orders · no existe en el backend
+    ○ test · ningún test usa sus archivos
+```
+
+Una pieza cuenta cuando existe y su archivo no tiene errores ni partes a medias (`unfinished`, `release-ready`), aunque los hayas aceptado con `accept`. Cada meta necesita además un test que importe sus archivos; indica otros con `"tests": ["e2e/pagar"]`, o `"tests": false` si no lo necesita. En Expo Router y Next las pantallas se escriben por su dirección: `"/login"`.
+
+**Con SpecKit:** lee también `specs/*/tasks.md`. Una casilla marcada solo cuenta si los archivos que nombra existen y están limpios.
+
+| Opción | Qué hace |
+|---|---|
+| `--init` | Crea el plan; nunca pisa uno existente |
+| `-w, --watch` | Vuelve a medir cada vez que guardas |
+| `--min 80` | Sale con 1 si el avance es menor |
+| `-o avance.json` | Guarda el resultado en JSON |
+
+El porcentaje dice cuánto del plan está demostrado. Si algo no está en el plan, no puede echarlo en falta.
+
+## ¿Está todo listo? `autopsia ready`
+
+Junta todo en un veredicto: `verify`, ningún control ni ajuste a medias, el plan al 100 %, la compilación de la versión para publicar y los flujos que recorren la app.
+
+| Comprobación | Qué usa |
+|---|---|
+| Versión para publicar | `android/gradlew assembleRelease` o tu script `build` |
+| Flujos en la app | Tu script `test:e2e`, o [Maestro](https://maestro.dev) si hay una carpeta `.maestro` y un emulador abierto |
+
+Solo compila cuando lo anterior ya no falla. Lo que no se pudo comprobar sale como pendiente, nunca como aprobado, y el comando termina con 0 únicamente si pasó todo. Una API sin pantallas no necesita flujos. No compila iOS ni prueba la app en un teléfono real.
 
 ## ¿Tus tests sirven? `autopsia tests`
 
