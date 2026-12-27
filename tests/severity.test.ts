@@ -21,6 +21,8 @@ const QUALITY_RULES: string[] = [
   'clean-code',
   'unused-export',
   'test-quality',
+  'unfinished',
+  'release-ready',
 ];
 
 describe('severidad configurable por regla', () => {
@@ -111,6 +113,10 @@ describe('autopsia init genera la sección rules', () => {
       'unused-export': 'warning',
       contracts: 'error',
       'test-quality': 'warning',
+      'broken-flow': 'error',
+      'api-calls': 'error',
+      unfinished: 'warning',
+      'release-ready': 'warning',
     });
   });
 

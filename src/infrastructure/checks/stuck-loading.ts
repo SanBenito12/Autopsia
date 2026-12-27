@@ -21,7 +21,23 @@ function survivesErrors(reset: Node, awaits: Node[]): boolean {
   return !isGuardedByCatch(reset) && awaits.every((a) => a.getEnd() < reset.getStart() && isGuardedByCatch(a) && fallsThrough(a));
 }
 
-/** setLoading(true) seguido de un await que, si falla, deja la pantalla cargando para siempre. */
+/** Nombre de cada método de la cadena; un `then` con dos funciones también atiende el fallo. */
+const chainStep = (call: CallExpression): string => {
+  const callee = call.getExpression();
+  if (!Node.isPropertyAccessExpression(callee)) return '';
+  return callee.getName() === 'then' && call.getArguments().length > 1 ? 'catch' : callee.getName();
+};
+
+/** `.then(() => setLoading(false))` sin catch ni finally en la cadena: solo se apaga si todo sale bien. */
+function endsOnlyOnSuccess(fn: FunctionNode, setter: string): boolean {
+  const resets = fn.getDescendantsOfKind(SyntaxKind.CallExpression).filter((node) => isSetterCall(node, setter, 'false'));
+  return resets.length > 0 && resets.every((reset) => {
+    const chain = reset.getAncestors().filter(Node.isCallExpression).filter((call) => fn.containsRange(call.getPos(), call.getEnd())).map(chainStep);
+    return chain.includes('then') && !chain.some((name) => name === 'catch' || name === 'finally') && !reset.getFirstAncestorByKind(SyntaxKind.CatchClause);
+  });
+}
+
+/** setLoading(true) seguido de una espera que, si falla, deja la pantalla cargando para siempre. */
 export function stuckLoadingFacts(sf: SourceFile): Fact[] {
   const facts: Fact[] = [];
   for (const call of nodesOf(sf, SyntaxKind.CallExpression)) {
@@ -35,6 +51,7 @@ export function stuckLoadingFacts(sf: SourceFile): Fact[] {
       if (Node.isAwaitExpression(node) && node.getStart() > call.getEnd()) awaits.push(node);
       if (isSetterCall(node, setter, 'false')) resets.push(node);
     });
+    if (awaits.length === 0 && resets.length === 0 && endsOnlyOnSuccess(fn, setter)) facts.push({ kind: 'stuck-loading', line: call.getStartLineNumber(), params: { p0: setter } });
     if (awaits.length === 0 || resets.some((reset) => survivesErrors(reset, awaits))) continue;
     // Sin ningún reset ni try en la función, puede apagarse en otro sitio: no se afirma nada.
     if (resets.length === 0 && !call.getFirstAncestorByKind(SyntaxKind.TryStatement)) continue;

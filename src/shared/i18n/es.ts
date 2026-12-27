@@ -1,6 +1,8 @@
 import { RUN } from './command';
+import { deliveryEs } from './delivery-es';
 /** Textos canónicos: el JSON y el baseline v1 los guardan en español, así que no se reescriben. */
 export const es = {
+  ...deliveryEs,
   "rule.consoleInWeb": "Llamada a {p0} en código de producción",
   "rule.consoleInWebHint": "Expone datos internos en la consola del navegador del usuario; elimínalo o usa un logger que solo escriba en desarrollo",
   "rule.cleartextHttpWeb": "URL insegura sin SSL ({p0}) en código de producción",
@@ -232,6 +234,8 @@ export const es = {
   "cli.noBaseline": "Ignorar el baseline existente en este scan",
   "cli.compareError": "✖ No se pudo comparar: {p0}",
   "cli.missingPath": "✖ La ruta no existe: {p0}",
+  "config.backend": "\"backend\" debe ser la ruta de la carpeta del backend",
+  "cli.missingBackend": "No existe la carpeta indicada en \"backend\": {p0}",
   "cli.missingConfig": "✖ No se encontró autopsia.config.json en {p0}",
   "cli.initHint": "  Revísalo con las capas detectadas y guárdalas si encajan:",
   "cli.readError": "✖ No se pudo leer el config: {p0}",

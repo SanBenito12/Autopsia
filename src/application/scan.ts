@@ -46,6 +46,10 @@ export interface ScanSuccess {
   proposal?: Proposal;
   /** Todas las violaciones no suprimidas, incluidas las toleradas por el baseline. */
   allViolations: Violation[];
+  /** Archivos de test, con lo que importa cada uno */
+  tests: FileNode[];
+  /** Rutas del backend, si vive en otra carpeta */
+  backend: FileNode[];
 }
 
 type Proposal = 'detected' | 'example';
@@ -90,10 +94,14 @@ function loadConfig(ports: Ports, folder: ProjectFolder, opts: ScanProjectOption
   const issues = validateConfig(config);
   if (issues.length > 0) return fail('invalid-config', t('cli.invalidConfig'), { configPath, issues });
 
+  if (config.backend && !folder.isDirectory(config.backend)) return fail('read-error', t('cli.missingBackend', { p0: config.backend }), { configPath });
+
   const tsconfig = opts.tsconfig && path.resolve(opts.tsconfig);
   if (tsconfig && !folder.exists(tsconfig)) return fail('missing-tsconfig', t('cli.missingTsconfig', { p0: tsconfig }));
   return { ok: true, config, configPath };
 }
+
+const isTest = ({ path: file }: FileNode): boolean => /\.(test|spec)\.[cm]?[jt]sx?$/i.test(file);
 
 function countByLayer(graph: FileNode[], config: AutopsiaConfig): Record<string, number> {
   return Object.fromEntries(config.layers.map(({ name }) => [name, graph.filter((node) => node.layer === name).length]));
@@ -108,8 +116,9 @@ export function scanProject(ports: Ports, scanPath: string, opts: ScanProjectOpt
   const { config, configPath, proposal } = loaded;
 
   opts.onScanStart?.(root);
-  const { graph, tests, inventory, issues } = analyzer.analyze(root, config, opts.tsconfig);
-  const found = runRules(graph, config, tests);
+  const { graph, outside, inventory, issues } = analyzer.analyze(root, config, opts.tsconfig);
+  const backend = config.backend ? analyzer.readRoutes(path.resolve(root, config.backend)) : [];
+  const found = runRules(graph, config, { outside, backend });
   // Comentarios autopsia-ignore: las suprimidas solo se cuentan
   const allViolations = found.filter((v) => !v.suppressed);
   const suppressedCount = found.length - allViolations.length;
@@ -135,5 +144,5 @@ export function scanProject(ports: Ports, scanPath: string, opts: ScanProjectOpt
     // La salud refleja TODAS las violaciones (también las toleradas)
     healthByLayer: computeHealth({ violations: allViolations, filesByLayer, graph }),
   };
-  return { ok: true, result: { ...result, readiness: computeReadiness(result, config) }, config, configPath, proposal, allViolations };
+  return { ok: true, result: { ...result, readiness: computeReadiness(result, config) }, config, configPath, proposal, allViolations, tests: outside.filter(isTest), backend };
 }

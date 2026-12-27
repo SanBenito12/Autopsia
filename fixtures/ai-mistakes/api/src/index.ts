@@ -1,0 +1,10 @@
+import { Hono } from 'hono';
+import { cors } from 'hono/cors';
+import { users } from './routes/users';
+import { orders } from './routes/orders';
+const app = new Hono();
+app.use('*', cors({ origin: (o) => o, credentials: true }));
+app.route('/api/users', users);
+app.route('/api/orders', orders);
+export default app;
+export const jwtSecret = process.env.JWT_SECRET ?? 'secret';

@@ -25,7 +25,7 @@ const PERF_RULES = new Set([
   'scrollview-map',
   'flatlist-performance',
 ]);
-const SAFETY_RULES = new Set(['runtime-safety', 'react-hooks', 'bug-risk', 'security', 'contracts']);
+const SAFETY_RULES = new Set(['broken-flow', 'api-calls', 'runtime-safety', 'react-hooks', 'bug-risk', 'security', 'contracts']);
 const UI_RULES = new Set([
   'scrollview-map',
   'flatlist-performance',
@@ -40,6 +40,10 @@ const UI_RULES = new Set([
   'unused-export',
   'contracts',
   'test-quality',
+  'broken-flow',
+  'api-calls',
+  'unfinished',
+  'release-ready',
 ]);
 interface Item { v: Violation; tolerated: boolean; key: string }
 

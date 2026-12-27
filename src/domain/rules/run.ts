@@ -7,13 +7,17 @@ import { checkFeatureBoundaries } from './feature-boundaries';
 import { checkCodeFacts } from './code-facts';
 import { checkContracts } from './contracts';
 import { checkDomainPurity } from './domain-purity';
+import { checkApiCalls } from './api-calls';
+import { checkOpenRoutes } from './open-routes';
+import { checkScreens } from './screens';
+import { checkShadowedRoutes } from './shadowed-routes';
 
 /**
  * Ejecuta las reglas respetando la sección "rules" del config:
  *   "rules": { "dependency-direction": "error" | "warning" | "off" }
  * Default: "error" para las reglas de arquitectura y "warning" para las de
- * calidad. react-hooks y security son errores: sus patrones rompen la app o la
- * exponen. "warning" se reporta pero no falla --ci; "off" ni
+ * calidad. react-hooks, security, broken-flow y api-calls son errores: sus
+ * patrones rompen la app o la exponen. "warning" se reporta pero no falla --ci; "off" ni
  * siquiera corre la regla.
  */
 
@@ -37,6 +41,10 @@ export const ALL_RULES = [
   'unused-export',
   'contracts',
   'test-quality',
+  'broken-flow',
+  'api-calls',
+  'unfinished',
+  'release-ready',
 ] as const;
 
 export type RuleName = (typeof ALL_RULES)[number];
@@ -53,6 +61,8 @@ const DEFAULT_LEVELS: Partial<Record<RuleName, RuleLevel>> = {
   'clean-code': 'warning',
   'unused-export': 'warning',
   'test-quality': 'warning',
+  unfinished: 'warning',
+  'release-ready': 'warning',
 };
 
 export const defaultLevel = (rule: RuleName): RuleLevel => DEFAULT_LEVELS[rule] ?? 'error';
@@ -61,8 +71,14 @@ export function ruleLevel(config: AutopsiaConfig, rule: RuleName): RuleLevel {
   return config.rules?.[rule] ?? defaultLevel(rule);
 }
 
-/** `tests` no forma parte del grafo: solo lo mira la regla que juzga los tests. */
-export function runRules(graph: FileNode[], config: AutopsiaConfig, tests: FileNode[] = []): Violation[] {
+export interface Surroundings {
+  /** Tests y ajustes nativos: tienen hallazgos, pero no son arquitectura. */
+  outside?: FileNode[];
+  /** Archivos del backend cuando vive en otra carpeta. */
+  backend?: FileNode[];
+}
+
+export function runRules(graph: FileNode[], config: AutopsiaConfig, { outside = [], backend = [] }: Surroundings = {}): Violation[] {
   const specific: Partial<Record<RuleName, () => Violation[]>> = {
     'dependency-direction': () => checkDependencyDirection(graph, config),
     'direct-data-access': () => checkDirectDataAccess(graph, config),
@@ -71,7 +87,10 @@ export function runRules(graph: FileNode[], config: AutopsiaConfig, tests: FileN
     'feature-boundaries': () => checkFeatureBoundaries(graph, config),
     'domain-purity': () => checkDomainPurity(graph, config),
     contracts: () => checkContracts(graph, config),
-    'test-quality': () => checkCodeFacts(tests, 'test-quality'),
+    'test-quality': () => checkCodeFacts(outside, 'test-quality'),
+    'broken-flow': () => [...checkCodeFacts(graph, 'broken-flow'), ...checkScreens(graph), ...checkShadowedRoutes(graph)],
+    'api-calls': () => checkApiCalls(graph, backend),
+    'release-ready': () => [...checkCodeFacts([...graph, ...outside], 'release-ready'), ...checkOpenRoutes(graph)],
   };
 
   return ALL_RULES.flatMap((rule) => {

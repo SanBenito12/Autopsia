@@ -268,4 +268,48 @@ try { await saveUser(user); } catch (e) { showError(e); }`,
   expect(user).toEqual({ id: 1, name: 'Ana' });
 });`,
   },
+  'broken-flow': {
+    why: 'Compila y se ve bien, pero en el teléfono no funciona: la pantalla no existe, falta un permiso o la ruta nunca se ejecuta. Es lo que más deja pasar una IA.',
+    fixes: [
+      'Registra la pantalla en el navegador antes de navegar a ella.',
+      'Instala el paquete o declara el permiso que pide la librería.',
+      'Pon las rutas concretas antes que las que llevan parámetros.',
+    ],
+    ignoreReason: 'la pantalla la registra otro módulo al arrancar',
+    badCode: `navigation.navigate('OrderDetail'); // nadie registra OrderDetail`,
+    goodCode: `<Stack.Screen name="OrderDetail" component={OrderDetailScreen} />
+// …
+navigation.navigate('OrderDetail');`,
+  },
+  'api-calls': {
+    why: 'La app pide una ruta que el backend no tiene, así que siempre recibe un error y la pantalla se queda vacía.',
+    fixes: [
+      'Corrige la dirección o el método en la app.',
+      'Crea la ruta en el backend si todavía no existe.',
+    ],
+    ignoreReason: 'la ruta la publica otro servicio',
+    badCode: `fetch(\`\${API}/api/order\`);      // el backend tiene /api/orders`,
+    goodCode: `fetch(\`\${API}/api/orders\`);`,
+  },
+  'unfinished': {
+    why: 'El control se ve terminado, pero al tocarlo no pasa nada. Quien usa la app cree que está rota.',
+    fixes: [
+      'Conecta el botón con su acción real.',
+      'Quítalo o desactívalo hasta que la función exista.',
+    ],
+    ignoreReason: 'solo evita que el toque llegue al fondo',
+    badCode: `<Pressable onPress={() => {}}><Text>Pagar</Text></Pressable>`,
+    goodCode: `<Pressable onPress={() => pay(order)}><Text>Pagar</Text></Pressable>`,
+  },
+  'release-ready': {
+    why: 'Sirve mientras desarrollas, pero no para publicar: una dirección de tu equipo, la clave de desarrollo o una ruta abierta a cualquiera.',
+    fixes: [
+      'Usa la dirección pública fuera de __DEV__.',
+      'Firma la versión release con tu propia clave.',
+      'Pide sesión en las rutas que cambian datos.',
+    ],
+    ignoreReason: 'ruta pública a propósito',
+    badCode: `const API = 'http://localhost:3000';`,
+    goodCode: `const API = __DEV__ ? 'http://localhost:3000' : 'https://api.miapp.com';`,
+  },
 };

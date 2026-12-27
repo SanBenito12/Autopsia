@@ -1,6 +1,7 @@
 import { CallExpression, Node, SourceFile, SyntaxKind } from 'ts-morph';
-import { checkCalls, definitionsOf, Fact, factAt, inlineCallback, isEffect, isGuardedByCatch, nodesOf, shorten } from './ast';
+import { checkCalls, definitionsOf, Fact, factAt, inlineCallback, isEffect, isEmptyFunction, isGuardedByCatch, nodesOf, shorten } from './ast';
 import { effectRaces } from './effect-race';
+import { fetchResponseFacts } from './fetch-response';
 import { isFixedList } from './fixed-list';
 import { stuckLoadingFacts } from './stuck-loading';
 
@@ -65,6 +66,10 @@ function silentCatches(sf: SourceFile): Fact[] {
     .map((clause) => factAt('silent-catch', clause, 'catch {}'));
 }
 
+/** `.catch(() => {})`: lo mismo que un catch vacío, pero en una promesa. */
+const silentRejections = (call: CallExpression, callee: string): Fact[] =>
+  callee.endsWith('.catch') && isEmptyFunction(call.getArguments()[0]) ? [factAt('silent-catch', call, '.catch(() => {})')] : [];
+
 /** URLs http:// sin SSL (bloqueadas por iOS ATS / Android 9+) y credenciales en duro. */
 function riskyLiterals(sf: SourceFile): Fact[] {
   const literals = [...nodesOf(sf, SyntaxKind.StringLiteral), ...nodesOf(sf, SyntaxKind.NoSubstitutionTemplateLiteral)];
@@ -77,8 +82,9 @@ function riskyLiterals(sf: SourceFile): Fact[] {
 
 /** Seguridad en tiempo de ejecución y prevención de crashes. */
 export const runtimeSafetyFacts = (sf: SourceFile): Fact[] => [
-  ...checkCalls(sf, [asyncEffects, unguardedParses, inPlaceMutations, plainTokens]),
+  ...checkCalls(sf, [asyncEffects, unguardedParses, inPlaceMutations, plainTokens, silentRejections]),
   ...silentCatches(sf),
+  ...fetchResponseFacts(sf),
   ...stuckLoadingFacts(sf),
   ...riskyLiterals(sf),
   ...checkCalls(sf, [effectRaces]),
