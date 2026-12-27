@@ -3,12 +3,13 @@ import { MessageKey, t } from '../../shared/i18n';
 import { Command, Ports } from '../ports';
 import { ScanOutcome, scanProject } from '../scan';
 import { findProjectTools } from './commands';
+import { releaseSteps } from './release';
 
 /**
  * `autopsia verify` — reúne la evidencia que el análisis estático no puede dar
  * solo: comprueba tipos, lint y tests con las herramientas del propio proyecto.
  */
-export type StepId = 'scan' | 'types' | 'lint' | 'tests';
+export type StepId = 'scan' | 'types' | 'lint' | 'tests' | 'finish' | 'plan' | 'build' | 'flows';
 export type StepStatus = 'passed' | 'failed' | 'missing' | 'not-applicable';
 export type VerifyVerdict = 'passed' | 'incomplete' | 'failed';
 
@@ -31,7 +32,11 @@ export interface VerifyOptions {
   config?: string;
   tsconfig?: string;
   timeoutSeconds?: number;
+  /** Añade lo que hace falta para publicar: plan, nada a medias, compilación y flujos. */
+  release?: boolean;
 }
+
+export type RunStep = (id: StepId, commands: Command[], reason: MessageKey, status?: StepStatus) => Promise<VerifyStep>;
 
 const DEFAULT_TIMEOUT_SECONDS = 600;
 const OUTPUT_LINES = 20;
@@ -81,10 +86,10 @@ export async function verifyProject(ports: Ports, scanPath: string, options: Ver
   const where = { root, timeoutSeconds: options.timeoutSeconds ?? DEFAULT_TIMEOUT_SECONDS };
   const tools = findProjectTools(ports.openFolder(root), options);
 
-  const step = async (id: StepId, commands: Command[], reason: MessageKey, status: StepStatus = 'missing'): Promise<VerifyStep> =>
+  const step: RunStep = async (id, commands, reason, status = 'missing') =>
     commands.length > 0 ? runStep(ports, id, commands, where) : { id, status, detail: t(reason) };
 
-  const outcome = scanProject(ports, root, { config: options.config, tsconfig: options.tsconfig });
+  const outcome = scanProject(ports, root, { config: options.config, tsconfig: options.tsconfig, detect: options.release });
   const [types, lint, tests] = await Promise.all([
     tools.usesTypescript
       ? step('types', tools.types, 'verify.missingTypes')
@@ -92,6 +97,7 @@ export async function verifyProject(ports: Ports, scanPath: string, options: Ver
     step('lint', tools.lint, 'verify.missingLint'),
     step('tests', tools.tests, 'verify.missingTests'),
   ]);
-  const steps = [scanStep(outcome), types, lint, weighTests(tests, outcome)];
+  const basic = [scanStep(outcome), types, lint, weighTests(tests, outcome)];
+  const steps = options.release ? [...basic, ...await releaseSteps(ports, { root, scan: outcome, basic, run: step })] : basic;
   return { schemaVersion: 1, root, verdict: verdictOf(steps), steps };
 }
