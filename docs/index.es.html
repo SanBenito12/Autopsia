@@ -4,34 +4,36 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Autopsia — Análisis estático para React Native y TypeScript</title>
-    <meta
-      name="description"
-      content="Detecta dependencias circulares y errores de arquitectura antes de integrar cambios."
-    />
-    <link rel="icon" href="pulse.svg" />
+    <meta name="description" content="Encuentra imports prohibidos, ciclos y fugas de memoria en React Native y TypeScript antes de integrar cambios." />
+    <meta name="theme-color" content="#0c0b0c" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Autopsia — Análisis estático para React Native y TypeScript" />
+    <meta property="og:description" content="Encuentra imports prohibidos, ciclos y fugas de memoria en React Native y TypeScript antes de integrar cambios." />
+    <meta property="og:url" content="https://sanbenito12.github.io/Autopsia/index.es.html" />
+    <meta property="og:image" content="https://sanbenito12.github.io/Autopsia/og.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="canonical" href="https://sanbenito12.github.io/Autopsia/index.es.html" />
+    <link rel="alternate" hreflang="en" href="https://sanbenito12.github.io/Autopsia/" />
+    <link rel="alternate" hreflang="es" href="https://sanbenito12.github.io/Autopsia/index.es.html" />
+    <link rel="icon" href="favicon.svg" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
     <link rel="stylesheet" href="autopsia.css" />
+    <link rel="stylesheet" href="clinic.css" />
     <script src="autopsia.js" defer></script>
     <script src="monitor.js" defer></script>
-    <link rel="stylesheet" href="clinic.css" />
     <script src="xray.js" defer></script>
     <script src="clinic.js" defer></script>
   </head>
   <body id="top">
-    <header>
-      <details>
-        <summary>secciones <span>(11)</span></summary>
-        <nav>
-          <a href="#xray">Radiografía 3D</a><a href="#health">Signos vitales</a
-          ><a href="#demo">Diagnóstico</a><a href="#playground">Playground</a
-          ><a href="#rules">Tratamiento · React Native</a
-          ><a href="#memory">Fuga de memoria</a
-          ><a href="#ci">Pronóstico en CI</a
-          ><a href="#bench">Pruebas de rendimiento</a
-          ><a href="#compare">Comparativa</a><a href="#start">Inicio rápido</a
-          ><a href="#manual">Documentación</a>
-        </nav>
-      </details>
-      <a href="index.html" lang="en">EN</a>
+    <header class="site">
+      <a class="brand" href="#top"><img src="logo.svg" alt="" width="26" height="26" />Autopsia</a>
+      <nav aria-label="Principal">
+        <a href="guide/es/">Docs</a>
+        <a href="#demo">Demo</a>
+        <a href="#download">Descargar</a>
+        <a href="https://github.com/SanBenito12/Autopsia">GitHub</a>
+      </nav>
+      <a class="lang" href="index.html" lang="en" aria-label="English">EN</a>
       <button id="sound" aria-label="Sonido" aria-pressed="true">
         <svg viewBox="0 0 24 24">
           <path d="M3 9h4l5-4v14l-5-4H3Z" />
@@ -44,9 +46,7 @@
       <section class="hero">
         <div class="intro">
           <h1>
-            <svg viewBox="0 0 64 64" aria-hidden="true">
-              <path d="M1 32h13L24 6l10 51 9-39 7 14h13" /></svg
-            >Autopsia
+            <img src="logo.svg" alt="" width="64" height="64" />Autopsia
           </h1>
           <p class="motto">Detecta lo que está matando tu código.</p>
           <p class="lead">
@@ -57,27 +57,24 @@
             <a href="#ci">bloquea errores nuevos</a> en CI.
           </p>
           <p class="release">
-            <a href="https://www.npmjs.com/package/autopsia-rn">v0.6.0</a> ·
+            <a href="https://www.npmjs.com/package/autopsia-rn">v0.8.0</a> ·
             Análisis local. Informes HTML sin conexión.
           </p>
           <div class="options">
-            <button aria-pressed="true" data-cmd="init">Terminal</button
+            <button aria-pressed="true" data-cmd="">Terminal</button
             ><button data-cmd="agent" aria-pressed="false">Agente</button
-            ><button data-cmd="scan . --html --open" aria-pressed="false">
+            ><button data-cmd="view" aria-pressed="false">
               Grafo
             </button>
           </div>
           <div class="cmd">
-            <code aria-live="polite">npx autopsia-rn init</code
+            <code aria-live="polite">npx autopsia-rn</code
             ><button>copiar</button><output></output>
           </div>
           <div class="actions">
+            <a href="guide/es/">Documentación</a>
+            <a href="#download">App de escritorio</a>
             <a href="#playground">Playground</a>
-            <a href="https://github.com/SanBenito12/Autopsia">GitHub</a
-            ><a href="#manual">Documentación</a
-            ><a href="https://github.com/SanBenito12/Autopsia/releases/latest"
-              >macOS</a
-            ><a href="#xray">Radiografía 3D</a>
           </div>
         </div>
         <div class="art">
@@ -97,75 +94,38 @@
           <div id="organ" aria-live="polite">Selecciona una capa</div>
         </div>
       </section>
-      <section id="xray">
+            <section id="start">
         <aside>
-          <h2>Radiografía 3D</h2>
-          <p>
-            Cada punto es un archivo y cada plano representa una capa. Arrastra
-            para girar el modelo o usa las flechas del teclado. Selecciona un
-            punto para seguir sus conexiones.
-          </p>
+          <h2>Inicio rápido</h2>
+          <p>Necesitas Node.js 18 o superior. Ejecuta esto desde la carpeta de tu app; no hay que instalar nada.</p>
+          <a href="guide/es/commands.html">Todos los comandos</a>
         </aside>
         <div>
-          <div class="instrument">
-            <div class="tools">
-              <button id="spin"></button><button id="cycle3d"></button
-              ><button id="reset3d">Centrar</button
-              ><label
-                >Zoom
-                <input
-                  id="zoom"
-                  type="range"
-                  min=".65"
-                  max="1.6"
-                  value="1"
-                  step=".05"
-              /></label>
-            </div>
-            <canvas
-              id="scan3d"
-              tabindex="0"
-              aria-label="Grafo tridimensional. Usa las flechas para rotar."
-            ></canvas>
-            <div class="planes">
-              <span>presentation</span><span>domain</span><span>data</span
-              ><span>infrastructure</span>
-            </div>
-          </div>
-          <div class="tools">
-            <select id="scan-file" aria-label="Selecciona un archivo"></select
-            ><a href="#demo">Ver diagnóstico</a>
-          </div>
-          <div id="scan-readout" aria-live="polite"></div>
-        </div>
-      </section>
-      <section id="health">
-        <aside>
-          <h2>Signos vitales</h2>
-          <p>
-            ¿Dónde empezar? Compara cuántos archivos de cada capa pasan las
-            reglas. El ejemplo tiene ocho archivos y cinco hallazgos.
-          </p>
-          <a href="report.es.html">informe completo</a>
-        </aside>
-        <div>
-          <div class="stats">
-            <button aria-pressed="true">Original</button
-            ><button aria-pressed="false">Sin ciclo</button>
-          </div>
-          <div id="chart"></div>
-          <p id="diagnosis" aria-live="polite"></p>
+          <dl>
+            <dt>npx autopsia-rn</dt>
+            <dd>Revisa el proyecto. Si no tiene configuración, detecta tus capas y ofrece guardarlas.</dd>
+            <dt>npx autopsia-rn view</dt>
+            <dd>Abre el grafo en el navegador. Las líneas rojas son los imports que rompen una regla.</dd>
+            <dt>npx autopsia-rn accept</dt>
+            <dd>Acepta los hallazgos de hoy, para que solo falle lo nuevo.</dd>
+            <dt>npx autopsia-rn setup-ci</dt>
+            <dd>Crea el workflow de GitHub Actions que revisa cada pull request.</dd>
+          </dl>
         </div>
       </section>
       <section id="demo">
         <aside>
-          <h2>Diagnóstico</h2>
-          <p>
-            Elige un archivo para explorar sus imports. Las líneas rojas indican
-            qué dependencias infringen las reglas de tu arquitectura.
-          </p>
+          <h2>Demo</h2>
+          <p>Una app de ejemplo con ocho archivos y cinco hallazgos. Mira el mismo proyecto como grafo, en 3D o por salud de cada capa.</p>
         </aside>
         <div>
+          <div class="tabs">
+            <button data-panel="diagram" aria-pressed="true">Grafo</button>
+            <button data-panel="xray" aria-pressed="false">3D</button>
+            <button data-panel="health" aria-pressed="false">Salud</button>
+          </div>
+          <div class="view" id="diagram">
+          <p class="hint">Elige un archivo para explorar sus imports. Las líneas rojas indican qué dependencias infringen las reglas de tu arquitectura.</p>
           <div class="panel">
             <div class="bar">
               <span>sample-app</span
@@ -212,18 +172,68 @@
               ><button id="fix" aria-pressed="false">Romper ciclo</button>
             </div>
           </div>
+        
+          </div>
+          <div class="view" id="xray" hidden>
+          <p class="hint">Cada punto es un archivo y cada plano representa una capa. Arrastra para girar el modelo o usa las flechas del teclado. Selecciona un punto para seguir sus conexiones.</p>
+          <div class="instrument">
+            <div class="tools">
+              <button id="spin"></button><button id="cycle3d"></button
+              ><button id="reset3d">Centrar</button
+              ><label
+                >Zoom
+                <input
+                  id="zoom"
+                  type="range"
+                  min=".65"
+                  max="1.6"
+                  value="1"
+                  step=".05"
+              /></label>
+            </div>
+            <canvas
+              id="scan3d"
+              tabindex="0"
+              aria-label="Grafo tridimensional. Usa las flechas para rotar."
+            ></canvas>
+            <div class="planes">
+              <span>presentation</span><span>domain</span><span>data</span
+              ><span>infrastructure</span>
+            </div>
+          </div>
+          <div class="tools">
+            <select id="scan-file" aria-label="Selecciona un archivo"></select
+            ><a href="#diagram">Ver diagnóstico</a>
+          </div>
+          <div id="scan-readout" aria-live="polite"></div>
+        
+          </div>
+          <div class="view" id="health" hidden>
+          <p class="hint">¿Dónde empezar? Compara cuántos archivos de cada capa pasan las reglas. El ejemplo tiene ocho archivos y cinco hallazgos.</p>
+          <div class="stats">
+            <button aria-pressed="true">Original</button
+            ><button aria-pressed="false">Sin ciclo</button>
+          </div>
+          <div id="chart"></div>
+          <p id="diagnosis" aria-live="polite"></p>
+          <a href="report.es.html">Ver el informe HTML completo</a>
+        
+          </div>
         </div>
       </section>
-      <section id="playground">
+      <section id="practice">
         <aside>
-          <h2>Playground</h2>
-          <p>
-            Edita el fragmento y revisa el diagnóstico línea por línea. Esta
-            demo local usa Babel para ilustrar tres reglas. La CLI completa
-            analiza las relaciones entre archivos.
-          </p>
+          <h2>Pruébalo</h2>
+          <p>Tres problemas comunes de React Native. Edita el código, compara el arreglo o mira crecer la memoria.</p>
         </aside>
         <div>
+          <div class="tabs">
+            <button data-panel="playground" aria-pressed="true">Editor</button>
+            <button data-panel="rules" aria-pressed="false">Arreglos</button>
+            <button data-panel="memory" aria-pressed="false">Fuga de memoria</button>
+          </div>
+          <div class="view" id="playground">
+          <p class="hint">Edita el fragmento y revisa el diagnóstico línea por línea. Esta demo local usa Babel para ilustrar tres reglas. La CLI completa analiza las relaciones entre archivos.</p>
           <div class="tools samples">
             <button aria-pressed="true">Intervalo</button
             ><button aria-pressed="false">Axios</button
@@ -258,17 +268,10 @@
               nunca se ejecuta.
             </p>
           </details>
-        </div>
-      </section>
-      <section id="rules">
-        <aside>
-          <h2>Tratamiento · React Native</h2>
-          <p>
-            Cambia el código y observa cómo afecta a la pantalla. Estas
-            simulaciones ilustran los riesgos que detecta el análisis estático.
-          </p>
-        </aside>
-        <div>
+        
+          </div>
+          <div class="view" id="rules" hidden>
+          <p class="hint">Cambia el código y observa cómo afecta a la pantalla. Estas simulaciones ilustran los riesgos que detecta el análisis estático.</p>
           <div class="lab">
             <div>
               <div class="choices">
@@ -287,18 +290,10 @@
               <pre id="snippet"></pre>
             </div>
           </div>
-        </div>
-      </section>
-      <section id="memory">
-        <aside>
-          <h2>Fuga de memoria</h2>
-          <p>
-            Entra y sal de la misma pantalla. Cada visita crea un intervalo que
-            retiene 2 MB ficticios. Compara qué ocurre al desmontarla con y sin
-            limpieza.
-          </p>
-        </aside>
-        <div>
+        
+          </div>
+          <div class="view" id="memory" hidden>
+          <p class="hint">Entra y sal de la misma pantalla. Cada visita crea un intervalo que retiene 2 MB ficticios. Compara qué ocurre al desmontarla con y sin limpieza.</p>
           <div class="tools">
             <button id="visit">Visitar y salir</button
             ><button id="auto" aria-pressed="false">Simular</button
@@ -326,6 +321,8 @@
             Modelo didáctico. Autopsia detecta el patrón en el código fuente.
             Para medir la RAM real necesitas un perfilador.
           </p>
+        
+          </div>
         </div>
       </section>
       <section id="ci">
@@ -341,7 +338,7 @@
         <div>
           <div class="panel ci">
             <div class="bar">
-              <span>npx autopsia-rn scan . --ci</span><span id="verdict"></span>
+              <span>npx autopsia-rn ci</span><span id="verdict"></span>
             </div>
             <div class="scenarios">
               <button aria-pressed="true">Sin cambios</button
@@ -351,7 +348,37 @@
             <svg id="pipeline" viewBox="0 0 660 109" aria-hidden="true"></svg>
             <div id="comparison" aria-live="polite"></div>
           </div>
+        
         </div>
+      </section>
+      <section id="download">
+        <aside>
+          <h2>App de escritorio</h2>
+          <p>La misma revisión en una ventana: hallazgos con su código, el grafo y un modo que vigila los cambios. En español e inglés.</p>
+          <p>Todavía no está en Windows. <a href="guide/es/desktop.html">Cómo instalarla</a></p>
+        </aside>
+        <div>
+          <ul class="rows">
+            <li><a href="https://github.com/SanBenito12/Autopsia/releases/latest"><b>macOS · chip Apple</b><span>M1 o posterior</span><em>Descargar</em></a></li>
+            <li><a href="https://github.com/SanBenito12/Autopsia/releases/latest"><b>macOS · Intel</b><span>Mac más antiguas</span><em>Descargar</em></a></li>
+            <li><a href="https://github.com/SanBenito12/Autopsia/releases/latest"><b>Linux</b><span>AppImage de 64 bits</span><em>Descargar</em></a></li>
+          </ul>
+          <img class="shot" src="app.es.webp" alt="La app con un hallazgo junto a su código" width="1280" height="800" loading="lazy" />
+        </div>
+      </section>
+      <section id="manual">
+        <aside>
+          <h2>Documentación</h2>
+          <p>Toda la guía, con este mismo estilo y con buscador.</p>
+        </aside>
+        <ul class="rows">
+          <li><a href="guide/es/"><b>Primeros pasos</b><span>De la primera revisión a un pull request protegido</span></a></li>
+          <li><a href="guide/es/commands.html"><b>Comandos</b><span>Los cortos y todas las opciones</span></a></li>
+          <li><a href="guide/es/configuration.html"><b>Configuración</b><span>Capas, límites y severidad</span></a></li>
+          <li><a href="guide/es/rules.html"><b>Reglas</b><span>Qué detecta cada una y cómo arreglarlo</span></a></li>
+          <li><a href="guide/es/ci.html"><b>CI</b><span>GitHub Actions, baseline y SARIF</span></a></li>
+          <li><a href="guide/es/feature-sliced.html"><b>Recetas</b><span>Feature-Sliced Design, Expo Router y features</span></a></li>
+        </ul>
       </section>
       <section id="bench">
         <aside>
@@ -397,6 +424,7 @@
             </p>
             <a href="benchmark.cjs" download>Descargar prueba reproducible</a>
           </details>
+        
         </div>
       </section>
       <section id="compare">
@@ -451,121 +479,12 @@
               >Documentación oficial</a
             >
           </details>
-        </div>
-      </section>
-      <section id="start">
-        <aside>
-          <h2>Inicio rápido</h2>
-          <p>
-            Con Node.js 18 o superior, ejecuta estos comandos desde la raíz del
-            proyecto.
-          </p>
-        </aside>
-        <div>
-          <dl>
-            <dt>npx autopsia-rn init</dt>
-            <dd>
-              Genera autopsia.config.json y revisa qué dependencias permite cada
-              capa.
-            </dd>
-            <dt>npx autopsia-rn scan . --html --open</dt>
-            <dd>
-              Abre el grafo local para explorar las dependencias entre archivos.
-            </dd>
-            <dt>npx autopsia-rn scan . --update-baseline</dt>
-            <dd>
-              Registra la deuda que decides aceptar. Guarda el archivo de
-              referencia y la configuración en Git.
-            </dd>
-            <dt>npx autopsia-rn scan . --ci</dt>
-            <dd>Bloquea errores nuevos en CI sin ocultar los anteriores.</dd>
-          </dl>
-          <p>
-            <a href="#manual">Documentación</a>
-          </p>
-          <p>
-            En desarrollo ·
-            <a
-              href="https://github.com/SanBenito12/Autopsia/blob/c6ed76e6626b8d0f4dc4f1bd1df7d0f8acfb9d06/docs/rules.es.md"
-              >Reglas de seguridad y calidad para web y móvil</a
-            >
-          </p>
-        </div>
-      </section>
-      <section id="manual">
-        <aside>
-          <h2>Documentación</h2>
-          <p>
-            Consulta los comandos y las reglas del proyecto aquí mismo. Ejecuta
-            los ejemplos desde la carpeta de tu app.
-          </p>
-        </aside>
-        <div>
-          <input
-            id="search"
-            type="search"
-            aria-label="Buscar en el manual"
-            placeholder="Buscar en el manual…"
-          />
-          <p id="empty" hidden>Sin coincidencias</p>
-          <details>
-            <summary>Configuración por capas</summary>
-            <p>
-              Abre autopsia.config.json. En layers, patterns asigna archivos a
-              cada capa y allowedDependencies define qué otras capas puede
-              importar. Si presentation solo permite domain, importar data desde
-              una pantalla produce dependency-direction.
-            </p>
-            <pre>npx autopsia-rn init</pre>
-          </details>
-          <details>
-            <summary>Diagnóstico de cobertura</summary>
-            <p>
-              Comprueba qué archivos pudo clasificar Autopsia y si pudo cargar
-              tsconfig. Revisa los alias y patrones antes de aceptar una
-              referencia. Un diagnóstico completo aún puede contener
-              infracciones.
-            </p>
-            <pre>npx autopsia-rn doctor .</pre>
-          </details>
-          <details>
-            <summary>Historial clínico</summary>
-            <p>
-              Guarda un análisis antes de refactorizar. Repite la prueba con
-              --compare para identificar hallazgos nuevos, resueltos y
-              persistentes. El informe anterior y el baseline de CI tienen
-              propósitos distintos.
-            </p>
-            <pre>
-npx autopsia-rn scan . -o before.json
-npx autopsia-rn scan . --compare before.json</pre>
-          </details>
-          <details>
-            <summary>Integración continua</summary>
-            <p>
-              Revisa la deuda y guarda autopsia-baseline.json y
-              autopsia.config.json en Git. En CI ejecuta solo el análisis.
-              Regenerar el baseline automáticamente ocultaría errores nuevos.
-              Con strict activado, una revisión incompleta también bloquea la
-              integración.
-            </p>
-            <pre>npx autopsia-rn scan . --ci</pre>
-          </details>
-          <details>
-            <summary>Informe local</summary>
-            <p>
-              Ejecuta la CLI en la raíz del proyecto y abre el HTML generado.
-              Filtra por capa y revisa el origen y el destino de cada
-              dependencia. El informe puede contener rutas internas, revísalo
-              antes de compartirlo.
-            </p>
-            <pre>npx autopsia-rn scan . --html --open</pre>
-          </details>
+        
         </div>
       </section>
     </main>
     <footer class="wrap">
-      <a href="https://www.npmjs.com/package/autopsia-rn">autopsia-rn v0.6.0</a
+      <a href="https://www.npmjs.com/package/autopsia-rn">autopsia-rn v0.8.0</a
       ><a href="https://github.com/SanBenito12/Autopsia/blob/main/LICENSE"
         >MIT</a
       ><a href="https://github.com/SanBenito12/Autopsia/issues"

@@ -1,10 +1,18 @@
 # CI with GitHub Actions
 
-> Guide for the local 0.6.0 preparation, not yet published. [Local installation and migration](migration-0.6.md).
-
 English · [Español](ci.es.md)
 
-Commit your reviewed `autopsia.config.json` and, for a legacy project, `autopsia-baseline.json`. Add `.github/workflows/architecture.yml`:
+On every pull request, Autopsia compares your project with what you already accepted. If a new error appears, the check fails and points at its line. Accepted findings stay visible without getting in the way.
+
+## The quick way
+
+```bash
+npx autopsia-rn setup-ci
+```
+
+Creates `.github/workflows/autopsia.yml`. With `--dry-run` it shows the file without writing it.
+
+## Writing it by hand
 
 ```yaml
 name: Architecture
@@ -21,7 +29,7 @@ jobs:
         with:
           node-version: 22
       - name: Check architecture
-        run: npx --yes autopsia-rn@0.6.0 scan . --ci --html autopsia-report.html
+        run: npx --yes autopsia-rn@0.8.0 ci --html autopsia-report.html
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -29,41 +37,46 @@ jobs:
           path: autopsia-report.html
 ```
 
-The explicit version makes updates intentional. `if: always()` preserves the report when a scan finds violations. For Spanish output, append `--lang es`. If your tsconfig extends an installed package or uses workspace resolution, install project dependencies before scanning.
+Pinning the version (`@0.8.0`) keeps an update from changing the result without notice. `if: always()` keeps the graph when the check fails, which is when you want it most. If your tsconfig extends a package, install dependencies first.
 
-## Adopt with a baseline
+## Projects with debt
 
-Run locally once after reviewing configuration and coverage:
+1. On your machine, once, create the configuration and accept what is there:
 
-```bash
-npx autopsia-rn@0.6.0 init
-npx autopsia-rn@0.6.0 scan . --update-baseline
+   ```bash
+   npx autopsia-rn init
+   npx autopsia-rn accept
+   ```
+
+2. Commit `autopsia.config.json` and `autopsia-baseline.json`.
+3. When you fix something, run `accept` again in the same pull request, so it cannot come back.
+
+The file should shrink over time. If a change makes it grow, that is a decision the team should discuss. Never run `accept` inside CI: it would accept new errors.
+
+## Findings in the Security tab
+
+With the SARIF format, GitHub keeps the history of each finding under *Security → Code scanning*. It is free for public repositories.
+
+```yaml
+permissions:
+  contents: read
+  security-events: write
+steps:
+  - uses: actions/checkout@v4
+  - run: npx --yes autopsia-rn@0.8.0 ci --format sarif > autopsia.sarif
+  - uses: github/codeql-action/upload-sarif@v4
+    if: always()
+    with:
+      sarif_file: autopsia.sarif
 ```
 
-Commit both configuration and baseline. CI should run `scan --ci`, never automatically `--update-baseline`. Existing tolerated debt does not fail CI; new error-level occurrences do. Incomplete strict analysis still fails, including an empty scan or a computed import that cannot be resolved statically.
+## What makes the check fail
 
-When fixing old debt, regenerate and review the baseline in the same PR. A growing baseline is an explicit architecture decision for reviewers.
+- New errors.
+- An incomplete analysis, if your configuration has `strict: true`: files without a layer, imports that cannot be found or a tsconfig that does not load.
 
-## Exit codes and comparisons
+Warnings do not fail it. To limit them, use `--max-warnings 0`. Exit codes are listed in [Commands](commands.md#exit-codes).
 
-- `0`: scan permitted; in CI there are no new errors and strict analysis is complete when enabled.
-- `1`: new error-level violations, or incomplete analysis in strict CI. Warnings alone do not fail CI. Existing CLI parsing/init error behavior remains unchanged.
-- `2`: invalid configuration, missing required paths, invalid language or comparison report, or an operation that cannot be completed.
+## Validating a change to Autopsia
 
-`--compare before.json` adds an informational comparison without changing these criteria. It includes tolerated debt and excludes suppressed violations. Keep project/configuration consistent when comparing.
-
-## Upgrading from 0.4
-
-0.5 defaults to English; use `--lang es` to retain Spanish presentation. JSON `message` and `detail` fields and baseline v1 remain canonical Spanish data. Optional `diagnostic` metadata is additive. Old JSON reports without it remain comparable and show their stored text. Language changes do not introduce debt.
-
-## Maintainer validation
-
-Use Node 22 or 24: `npm ci`, `npx tsc --noEmit`, `npm test`, `npm run scan:self` (Autopsia auditing its own code), `npm run build`, and `npm run test:package`. The package check installs a tarball in a temporary directory and verifies CLI and offline HTML. CI runs on Linux, Windows and macOS with Node 22/24, plus a minimum Node 18 runtime check.
-
-## Readiness and migration to 0.6
-
-Run `doctor` during project setup; use `scan --ci` as the change gate. `doctor` does not evaluate dependency rules and does not replace a scan.
-
-Loading failures in `tsconfig` and its `extends` chain are now recorded as `tsconfig-error` and cause exit 1 in strict CI, even with a baseline. Install declared dependencies and fix paths/syntax. General application typecheck errors do not become architecture violations. A scan without `--ci` retains exit 0 when it can produce a report, even if coverage is incomplete.
-
-Version-1 baselines and canonical JSON remain compatible. Imports referring only to types may stop producing findings; additional occurrences of persistent violations remain detectable. Never regenerate the baseline automatically. [Full migration](migration-0.6.md).
+If you contribute to the project, use Node 22 or 24: `npm ci`, `npm test`, `npm run scan:self`, `npm run build`, `npm run test:package` and `npm run docs:check`.

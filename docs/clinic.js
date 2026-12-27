@@ -325,20 +325,4 @@ export function Events() {
     if (document.hidden) stop();
   });
   plot();
-  const search = get("search");
-  const normalize = (s) =>
-    s
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "");
-  search.oninput = () => {
-    const term = normalize(search.value.trim());
-    let count = 0;
-    for (const topic of document.querySelectorAll("#manual details")) {
-      topic.hidden = !normalize(topic.textContent).includes(term);
-      topic.open = !!term && !topic.hidden;
-      if (!topic.hidden) count++;
-    }
-    get("empty").hidden = !!count;
-  };
 })();

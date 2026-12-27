@@ -1,7 +1,5 @@
 # Rules
 
-> Guide for the local 0.6.0 preparation, not yet published. [Local installation and migration](migration-0.6.md).
-
 English · [Español](rules.es.md)
 
 Autopsia checks architecture, bug, security and clean-code rules. Configure each as `error`, `warning` or `off`. Type-only imports are excluded from dependency rules, except in [`domain-purity`](#domain-purity), because types also create design coupling. Re-exports form graph edges and are checked too.
@@ -130,6 +128,8 @@ Optional `allowedCrossImports` restricts which features can depend on each other
 }
 ```
 
+With `"isolated": true`, a feature cannot use another one in the same folder either, not even through its `index.ts`. This is the slice rule from [Feature-Sliced Design](recipes/feature-sliced.md).
+
 ## domain-purity
 
 Default: `error`. Applies to layers named `domain`, `core`, `entities`, `model` or `business`. The Dependency Rule says inner code must not know anything about the outside, including its data formats. This rule covers what imports alone do not show:
@@ -214,11 +214,52 @@ Default: `warning`. The limits are configurable in [`limits`](configuration.md#p
 
 Blank lines and comments do not count. Cognitive complexity measures how hard the control flow is to follow: nesting weighs more than a flat sequence of conditions. Prefer early returns and named functions over raising the limit. Naming and design quality still need human review.
 
+## unused-export
+
+Default: `warning`. An exported function, class or constant that no other file imports. It suggests that something depends on it, so nobody dares to change it.
+
+```ts
+// src/domain/price.ts
+export const formatPrice = (n: number) => `$${n}`;  // used by a screen ✔
+export const roundPrice = (n: number) => Math.round(n);  // ✖ nobody imports it
+```
+
+Remove `export` if it is only used inside the file, or delete it. To avoid false alarms it skips:
+
+- files nobody imports, since they may be a route or the entry point;
+- `index.ts` files, types and `export default`;
+- names that appear in your tests or in files your configuration ignores.
+
 <a id="memory-leak"></a><a id="render-bottleneck"></a><a id="runtime-safety"></a><a id="scrollview-map"></a><a id="flatlist-performance"></a><a id="component-size"></a>
 
 ## React Native and quality rules
 
-`memory-leak`, `render-bottleneck`, `runtime-safety`, `scrollview-map`, `flatlist-performance` and `component-size` default to `warning`. The [README](../README.md#what-it-checks) lists what each one detects. Checks specific to React Native do not run on web packages.
+They all default to `warning`. Checks specific to React Native do not run on web packages.
+
+| Rule | Detects |
+|---|---|
+| `memory-leak` | Timers, subscriptions or `Animated.loop()` in a `useEffect` without cleanup on unmount |
+| `render-bottleneck` | `value={{…}}` in a Provider without `useMemo`, `.filter().map()` inside JSX, animations without `useNativeDriver`, `console.log` in production and [derived state](#derived-state) |
+| `runtime-safety` | `JSON.parse()` without `try/catch`, empty `catch {}`, loading states that never end, `.sort()` on state and tokens in `AsyncStorage` |
+| `scrollview-map` | Dynamic lists built with `.map()` inside a `ScrollView` |
+| `flatlist-performance` | `FlatList` without `keyExtractor` or with an inline `renderItem` |
+| `component-size` | Components or hooks over the line limit |
+
+<a id="derived-state"></a>
+### Derived state
+
+An effect that only copies into state something you can already compute shows the old value first and renders twice:
+
+```tsx
+// Bad
+const [total, setTotal] = useState(0);
+useEffect(() => { setTotal(items.length); }, [items]);
+
+// Good
+const total = items.length;
+```
+
+It only warns when the value comes entirely from the dependencies and nothing else changes that state.
 
 ## Ignore comments
 
@@ -236,8 +277,8 @@ Place file directives near the top. Omitting the rule suppresses all rules for t
 | Rule being introduced gradually | `warning` in [configuration](configuration.md) |
 | Rule does not apply | `off` in configuration |
 
-## Types and evidence in 0.6
+## Type imports
 
 Explicit type imports and ordinary bindings resolved exclusively to interfaces or type aliases are excluded. Aliases and named reexports are followed. If a declaration mixes types and values, its complete edge remains. Classes, enums, namespaces, `export *`, side-effect imports and uncertain symbols retain dependencies.
 
-This may resolve apparent cycles from previous versions. Evidence remains in JSON as `typeOnly`; dependency rules and runtime graph exclude it. Your code is never rewritten, and this does not reproduce every Metro transformation.
+Evidence remains in JSON as `typeOnly`; dependency rules and runtime graph exclude it. Your code is never rewritten, and this does not reproduce every Metro transformation.

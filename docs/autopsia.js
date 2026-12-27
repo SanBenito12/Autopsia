@@ -21,7 +21,7 @@ select(".options", (button) => {
       ? es
         ? "Analiza este proyecto con autopsia-rn. Revisa la configuración, genera el informe HTML y explica los hallazgos sin cambiar el código."
         : "Analyze this project with autopsia-rn. Review the configuration, generate the HTML report and explain the findings without changing the code."
-      : "npx autopsia-rn " + button.dataset.cmd;
+      : ("npx autopsia-rn " + button.dataset.cmd).trim();
   statusText.textContent = "";
 });
 
@@ -146,11 +146,31 @@ const edges = [
   [6, 7, "cycle"],
   [7, 6, "cycle"],
 ];
+// Each group of tabs shows one panel; links to a hidden panel open it first.
+function showPanel(id) {
+  const panel = get(id);
+  if (!panel?.matches(".view")) return;
+  const group = panel.parentElement;
+  for (const view of group.querySelectorAll(".view"))
+    view.hidden = view !== panel;
+  for (const tab of group.querySelectorAll(".tabs button"))
+    tab.setAttribute("aria-pressed", tab.dataset.panel === id);
+}
+document.addEventListener("click", ({ target }) => {
+  const opener = target.closest("[data-panel],a[href^='#']");
+  if (opener) showPanel(opener.dataset.panel ?? opener.hash.slice(1));
+});
+if (location.hash) {
+  showPanel(location.hash.slice(1));
+  get(location.hash.slice(1))?.scrollIntoView();
+}
+
 let current = 0,
   fixed = false;
 const graph = get("graph");
 const nodes = files.map(([name, layer], i) => {
   const node = append(graph, "button", "");
+  node.dataset.layer = layer;
   append(node, "small", layer);
   append(node, "span", name);
   node.addEventListener("click", (event) => {

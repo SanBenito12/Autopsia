@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Desktop app — Autopsia</title>
+<meta name="description" content="The same check as in the terminal, in a window. It comes in English and Spanish, and follows your system's light or dark theme.">
+<meta name="theme-color" content="#0c0b0c">
+<meta property="og:title" content="Desktop app — Autopsia">
+<meta property="og:image" content="https://sanbenito12.github.io/Autopsia/og.png">
+<link rel="canonical" href="https://sanbenito12.github.io/Autopsia/guide/desktop.html">
+<link rel="alternate" hreflang="en" href="https://sanbenito12.github.io/Autopsia/guide/desktop.html">
+<link rel="alternate" hreflang="es" href="https://sanbenito12.github.io/Autopsia/guide/es/desktop.html">
+<link rel="icon" href="../favicon.svg">
+<link rel="stylesheet" href="../autopsia.css">
+<link rel="stylesheet" href="../guide.css">
+<script src="../guide.js" defer></script>
+</head>
+<body class="guide" data-copied="copied" data-empty="No matches">
+<a class="skip" href="#content">Skip to content</a>
+<header class="site">
+<a class="brand" href="../index.html"><img src="../logo.svg" alt="" width="26" height="26">Autopsia</a>
+<nav aria-label="Main">
+<a href="index.html" aria-current="true">Docs</a>
+<a href="../index.html#demo">Demo</a>
+<a href="../index.html#download">Download</a>
+<a href="https://github.com/SanBenito12/Autopsia">GitHub</a>
+</nav>
+<a class="lang" href="es/desktop.html" lang="es" aria-label="Español">ES</a>
+</header>
+<div class="shell">
+<div class="side">
+<input id="search" type="search" placeholder="Search the guide" aria-label="Search the guide" autocomplete="off">
+<div id="results" aria-live="polite"></div>
+<button id="contents" type="button" aria-expanded="false" hidden>Contents</button>
+<nav id="pages" aria-label="Guide">
+<h2>Start</h2>
+<ul><li><a href="index.html">Getting started</a></li>
+<li><a href="commands.html">Commands</a></li>
+<li><a href="desktop.html" aria-current="page">Desktop app</a><ul><li><a href="#download">Download</a></li><li><a href="#install-on-a-mac">Install on a Mac</a></li><li><a href="#install-on-linux">Install on Linux</a></li><li><a href="#using-it">Using it</a></li></ul></li></ul>
+<h2>Reference</h2>
+<ul><li><a href="configuration.html">Configuration</a></li>
+<li><a href="rules.html">Rules</a></li>
+<li><a href="ci.html">CI</a></li></ul>
+<h2>Recipes</h2>
+<ul><li><a href="feature-sliced.html">Feature-Sliced Design</a></li>
+<li><a href="features.html">Isolated features</a></li>
+<li><a href="expo-router.html">Expo Router</a></li></ul>
+</nav>
+</div>
+<main id="content">
+<h1>Desktop app</h1>
+<p>The same check as in the terminal, in a window. It comes in English and Spanish, and follows your system&#39;s light or dark theme.</p>
+<h2 id="download"><a href="#download">Download</a></h2>
+<div class="table"><table><thead><tr><th>Your computer</th><th>File</th></tr></thead><tbody><tr><td>Mac with Apple silicon (M1 or later)</td><td><code>Autopsia-0.8.0-arm64.dmg</code></td></tr><tr><td>Mac with an Intel processor</td><td><code>Autopsia-0.8.0.dmg</code></td></tr><tr><td>64-bit Linux</td><td><code>Autopsia-0.8.0.AppImage</code></td></tr></tbody></table></div>
+<p>They are in the <a href="https://github.com/SanBenito12/Autopsia/releases/latest">latest GitHub release</a>. There is no Windows version yet; use <a href="commands.html">the terminal</a> there.</p>
+<p>Not sure which Mac you have? Apple menu → <strong>About This Mac</strong>.</p>
+<h2 id="install-on-a-mac"><a href="#install-on-a-mac">Install on a Mac</a></h2>
+<ol>
+<li>Open the <code>.dmg</code> and drag <strong>Autopsia</strong> to <strong>Applications</strong>.</li>
+<li>The first time, right-click Autopsia → <strong>Open</strong>.</li>
+</ol>
+<p>The app is not signed with an Apple certificate yet, so macOS warns you. If it says the app “is damaged”, it is not: that is how macOS blocks downloaded files. Run this and open it again:</p>
+<div class="code"><button type="button">copy</button><pre><code>xattr -cr /Applications/Autopsia.app</code></pre></div>
+<h2 id="install-on-linux"><a href="#install-on-linux">Install on Linux</a></h2>
+<div class="code"><button type="button">copy</button><pre><code>chmod +x Autopsia-0.8.0.AppImage
+./Autopsia-0.8.0.AppImage</code></pre></div>
+<p>If your distribution has no FUSE, add <code>--appimage-extract-and-run</code> at the end.</p>
+<h2 id="using-it"><a href="#using-it">Using it</a></h2>
+<ol>
+<li>Choose <strong>Open project</strong> or drop the folder on the window.</li>
+<li>If the project has no configuration, the app proposes one for you to review before saving.</li>
+<li><strong>Diagnosis</strong> lists the findings with the code that causes them. From there you can open the file in your editor or copy the context to ask an AI for help.</li>
+<li><strong>X-ray</strong> draws the graph by layer.</li>
+<li><strong>Watch changes</strong> checks again every time you save.</li>
+</ol>
+<p>The app reads your project on your computer. It only writes when you save a configuration, accept findings or export a report.</p>
+
+<p class="edit"><a href="https://github.com/SanBenito12/Autopsia/edit/main/docs/desktop.md">Suggest a change to this page</a></p>
+<nav class="next"><a rel="prev" href="commands.html">Commands</a><a rel="next" href="configuration.html">Configuration</a></nav>
+</main>
+</div>
+</body>
+</html>

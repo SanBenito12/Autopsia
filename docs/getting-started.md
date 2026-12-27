@@ -1,14 +1,64 @@
 # Getting started
 
-> Guide for the local 0.6.0 preparation, not yet published. [Local installation and migration](migration-0.6.md).
-
 English · [Español](getting-started.es.md)
 
-Stop new architecture violations without fixing all your legacy debt first. Requires Node 18 or newer. Run commands from your project root.
+Autopsia reads your React Native, React or TypeScript project and tells you which dependencies break your architecture, where memory leaks and which patterns tend to become bugs. Everything runs on your machine: your code is never uploaded.
 
+You need Node 18 or later. There is nothing to install.
+
+## 1. Check your project
+
+From your app's folder:
+
+```bash
+npx autopsia-rn
+```
+
+If you have no configuration, Autopsia recognises your layers from the folder names and offers to save them to `autopsia.config.json`. Accept them if they match your project.
+
+The result shows how much of the project could be checked, the findings with their file and line, and what to fix first.
+
+## 2. See it as a graph
+
+```bash
+npx autopsia-rn view
+```
+
+Opens an HTML file in your browser with every file grouped by layer. Red lines are imports that break a rule. The file works offline and can be shared; check first that its paths reveal nothing private. [See an example](https://sanbenito12.github.io/Autopsia/report.html).
+
+Prefer a window to a terminal? Use the [desktop app](desktop.md).
+
+<a id="adopting-autopsia-in-a-legacy-project"></a>
+## 3. Accept today, block what is new
+
+You do not have to fix everything before you start. Accept the current findings once:
+
+```bash
+npx autopsia-rn accept
+```
+
+This creates `autopsia-baseline.json`. Commit it next to `autopsia.config.json`. From then on only new findings fail; accepted ones stay visible in every check.
+
+When you fix something, run `accept` again and commit the file in the same change. Do not automate it in CI: it would accept new errors too.
+
+## 4. Protect your pull requests
+
+```bash
+npx autopsia-rn setup-ci
+```
+
+Creates the GitHub Actions workflow. Each pull request gets new errors on the line that causes them. See [CI](ci.md) for details.
+
+## What the results mean
+
+- **Coverage.** Share of files that belong to a layer. A file without a layer is not checked against dependency rules, so low coverage means the configuration needs work. `npx autopsia-rn doctor` lists the missing files.
+- **Layer health.** Share of files without findings, accepted ones included. It is not an overall quality score.
+- **Complete analysis.** Every file has exactly one layer and every internal import was found. With `strict: true`, an incomplete analysis also fails in CI.
+
+<a id="what-is-clean-architecture"></a>
 ## What is Clean Architecture?
 
-Organize code into layers with explicit dependency directions. A typical setup is:
+Splitting code into layers and deciding who may use whom:
 
 ```text
 presentation → domain ← data
@@ -16,69 +66,16 @@ presentation → domain ← data
              infrastructure
 ```
 
-The UI uses domain contracts and use cases. Data and infrastructure implement those contracts. The domain does not import React or networking libraries. These are configurable boundaries, not an assessment of every aspect of software design.
+The interface calls the domain's use cases. Data and infrastructure fulfil contracts the domain defines. The domain knows nothing about React or the network. You can change your API without touching screens, and test logic without mounting the app.
 
-## 1. Generate and review your config
+Autopsia checks the layers you define; it does not require these names or this shape.
 
-```bash
-npx autopsia-rn@0.6.0 init --preset react-native --dry-run
-# Review the proposal, then save it:
-npx autopsia-rn@0.6.0 init --preset react-native
-```
+## What it does not do
 
-Autopsia detects common layer names under `src/` and `src/features/<feature>/`. If it cannot recognize your structure, it generates an example and tells you to adjust it. The optional React Native preset adds application/composition and recognized shared subfolders; ambiguous folders remain pending. Omit `--preset` to keep the original detector. Review `patterns`, `files`, `allowedDependencies`, and `dataAccessModules` in `autopsia.config.json`.
+This is static analysis: it finds known patterns by reading code, without running it. It does not prove your app is free of bugs or replace TypeScript, ESLint or your tests. To gather all of that into one result, use `npx autopsia-rn verify`.
 
-Low coverage means the configuration needs work. Baselines do not excuse unclassified files, ambiguous patterns, unresolved internal dependencies or computed imports in strict CI. See [configuration](configuration.md).
+## Next
 
-## 2. Check readiness
-
-```bash
-npx autopsia-rn@0.6.0 doctor . --output doctor.json
-```
-
-Doctor explains coverage gaps, ambiguous matches and tsconfig loading failures without changing your project. Review its recommendations before accepting debt. It does not evaluate dependency rules or replace a scan. Keep existing configuration unless you deliberately intend to replace it with `init --force`.
-
-## 3. Run a scan
-
-```bash
-npx autopsia-rn@0.6.0 scan .
-npx autopsia-rn@0.6.0 scan . --html --open
-```
-
-The terminal shows coverage, violations with source lines, and files with the most violations. The offline HTML graph colors files by layer and highlights violating internal dependencies in red. [Explore the sample report](https://sanbenito12.github.io/Autopsia/report.html).
-
-For a reproducible run on the public eight-file fixture, clone this repository, run `npm ci`, then `npm run scan:fixture`. It reports five violations. See [the before/after walkthrough](before-after.md) to fix one and compare the results.
-
-Layer health is the percentage of classified files without violations, including tolerated debt. Empty layers show `N/A`. Health is not a general software-quality score.
-
-## Adopting Autopsia in a legacy project
-
-Record existing violations once:
-
-```bash
-npx autopsia-rn@0.6.0 scan . --update-baseline
-npx autopsia-rn@0.6.0 scan . --ci
-```
-
-Commit `autopsia.config.json` and `autopsia-baseline.json`. CI then fails on **new error-level violations**, or on incomplete analysis with `strict: true`. Existing baseline debt remains visible and does not fail CI by itself.
-
-After fixing old violations, review and regenerate the baseline in the same PR. Do not automatically regenerate it in CI: that would accept newly introduced debt. Additional occurrences of a known violation count as new; moving source lines does not.
-
-Use `--no-baseline` to inspect all debt. Baselines remain version 1 and preserve their canonical Spanish identity fields.
-
-## English and Spanish
-
-```bash
-npx autopsia-rn@0.6.0 --lang es init
-npx autopsia-rn@0.6.0 scan . --lang es --html
-```
-
-English is the default. `--lang en|es` selects terminal and HTML presentation. JSON keeps canonical Spanish diagnostic text; optional `diagnostic` metadata supports translated presentation. Older reports without metadata retain their original text when displayed. Changing language never changes rule results or baseline identity.
-
-## Limits and next steps
-
-Autopsia checks architecture and code rules for included TypeScript and JavaScript files. Type-only imports are excluded from dependency rules, except in `domain-purity`. Direct data access means importing configured modules or using globals such as `fetch()` and `localStorage`. ESLint and TypeScript remain useful alongside it.
-
-- [Rules and fixes](rules.md)
-- [Configuration and CLI flags](configuration.md)
-- [CI with baseline](ci.md)
+- [Every command](commands.md)
+- [Configuration](configuration.md)
+- [Rules, with examples and fixes](rules.md)

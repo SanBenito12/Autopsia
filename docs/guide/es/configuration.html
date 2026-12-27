@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Configuración — Autopsia</title>
+<meta name="description" content="Todo vive en autopsia.config.json, en la raíz de tu proyecto. npx autopsia-rn init lo crea con las capas que detecta; esta página explica cada campo para cuando quieras ajustarlo.">
+<meta name="theme-color" content="#0c0b0c">
+<meta property="og:title" content="Configuración — Autopsia">
+<meta property="og:image" content="https://sanbenito12.github.io/Autopsia/og.png">
+<link rel="canonical" href="https://sanbenito12.github.io/Autopsia/guide/es/configuration.html">
+<link rel="alternate" hreflang="en" href="https://sanbenito12.github.io/Autopsia/guide/configuration.html">
+<link rel="alternate" hreflang="es" href="https://sanbenito12.github.io/Autopsia/guide/es/configuration.html">
+<link rel="icon" href="../../favicon.svg">
+<link rel="stylesheet" href="../../autopsia.css">
+<link rel="stylesheet" href="../../guide.css">
+<script src="../../guide.js" defer></script>
+</head>
+<body class="guide" data-copied="copiado" data-empty="Sin coincidencias">
+<a class="skip" href="#content">Ir al contenido</a>
+<header class="site">
+<a class="brand" href="../../index.es.html"><img src="../../logo.svg" alt="" width="26" height="26">Autopsia</a>
+<nav aria-label="Principal">
+<a href="index.html" aria-current="true">Docs</a>
+<a href="../../index.es.html#demo">Demo</a>
+<a href="../../index.es.html#download">Descargar</a>
+<a href="https://github.com/SanBenito12/Autopsia">GitHub</a>
+</nav>
+<a class="lang" href="../configuration.html" lang="en" aria-label="English">EN</a>
+</header>
+<div class="shell">
+<div class="side">
+<input id="search" type="search" placeholder="Buscar en la guía" aria-label="Buscar en la guía" autocomplete="off">
+<div id="results" aria-live="polite"></div>
+<button id="contents" type="button" aria-expanded="false" hidden>Contenido</button>
+<nav id="pages" aria-label="Guía">
+<h2>Empezar</h2>
+<ul><li><a href="index.html">Primeros pasos</a></li>
+<li><a href="commands.html">Comandos</a></li>
+<li><a href="desktop.html">App de escritorio</a></li></ul>
+<h2>Referencia</h2>
+<ul><li><a href="configuration.html" aria-current="page">Configuración</a><ul><li><a href="#strict">strict</a></li><li><a href="#layers">layers</a></li><li><a href="#dataaccessmodules">dataAccessModules</a></li><li><a href="#nodirectdataaccessin">noDirectDataAccessIn</a></li><li><a href="#ignore">ignore</a></li><li><a href="#rules">rules</a></li><li><a href="#plataforma-y-límites">Plataforma y límites</a></li><li><a href="#baseline-autopsia-baselinejson">Baseline (autopsia-baseline.json)</a></li><li><a href="#path-aliases-">Path aliases (@/*)</a></li><li><a href="#features">features</a></li><li><a href="#presets-y-rutas-exactas">Presets y rutas exactas</a></li><li><a href="#reporte-de-doctor-en-json">Reporte de doctor en JSON</a></li></ul></li>
+<li><a href="rules.html">Reglas</a></li>
+<li><a href="ci.html">CI</a></li></ul>
+<h2>Recetas</h2>
+<ul><li><a href="feature-sliced.html">Feature-Sliced Design</a></li>
+<li><a href="features.html">Features aisladas</a></li>
+<li><a href="expo-router.html">Expo Router</a></li></ul>
+</nav>
+</div>
+<main id="content">
+<h1>Configuración</h1>
+<p>Todo vive en <code>autopsia.config.json</code>, en la raíz de tu proyecto. <code>npx autopsia-rn init</code> lo crea con las capas que detecta; esta página explica cada campo para cuando quieras ajustarlo.</p>
+<p><code>init</code> reconoce capas bajo <code>src/</code> y dentro de cada feature (<code>src/features/&lt;feature&gt;/</code>). Si clasifica menos del 80 % de los archivos te avisa y muestra algunos ejemplos: ajusta <code>patterns</code> antes de confiar en el resultado.</p>
+<p>Un config completo de referencia:</p>
+<div class="code"><button type="button">copiar</button><pre><code>{
+  &quot;layers&quot;: [
+    {
+      &quot;name&quot;: &quot;presentation&quot;,
+      &quot;patterns&quot;: [&quot;src/presentation/*&quot;, &quot;src/screens/*&quot;],
+      &quot;allowedDependencies&quot;: [&quot;domain&quot;]
+    },
+    {
+      &quot;name&quot;: &quot;domain&quot;,
+      &quot;patterns&quot;: [&quot;src/domain/*&quot;],
+      &quot;allowedDependencies&quot;: [],
+      &quot;forbiddenExternal&quot;: [&quot;react&quot;, &quot;react-native&quot;, &quot;axios&quot;, &quot;@supabase&quot;]
+    },
+    {
+      &quot;name&quot;: &quot;data&quot;,
+      &quot;patterns&quot;: [&quot;src/data/*&quot;],
+      &quot;allowedDependencies&quot;: [&quot;domain&quot;, &quot;infrastructure&quot;]
+    },
+    {
+      &quot;name&quot;: &quot;infrastructure&quot;,
+      &quot;patterns&quot;: [&quot;src/infrastructure/*&quot;],
+      &quot;allowedDependencies&quot;: [&quot;domain&quot;]
+    }
+  ],
+  &quot;dataAccessModules&quot;: [&quot;axios&quot;, &quot;@supabase/supabase-js&quot;, &quot;@react-native-async-storage/async-storage&quot;],
+  &quot;noDirectDataAccessIn&quot;: [&quot;presentation&quot;],
+  &quot;strict&quot;: true,
+  &quot;ignore&quot;: [&quot;src/legacy&quot;],
+  &quot;rules&quot;: {
+    &quot;dependency-direction&quot;: &quot;error&quot;,
+    &quot;direct-data-access&quot;: &quot;error&quot;,
+    &quot;forbidden-external&quot;: &quot;error&quot;,
+    &quot;circular-deps&quot;: &quot;error&quot;
+  }
+}</code></pre></div>
+<h2 id="strict"><a href="#strict"><code>strict</code></a></h2>
+<p>Los configs generados por <code>autopsia init</code> usan <code>&quot;strict&quot;: true</code>. Además de evaluar las reglas, exige cobertura completa:</p>
+<ul>
+<li>cero archivos sin capa;</li>
+<li>cero archivos que coincidan con más de una capa;</li>
+<li>cero imports internos sin resolver;</li>
+<li>cero referencias inválidas en el config;</li>
+<li>cero dependencias calculadas, como <code>import(variable)</code>, que no se pueden seguir leyendo el código.</li>
+</ul>
+<p>En CI, cualquiera de estas condiciones produce exit code 1. Sin modo estricto se siguen mostrando los problemas de cobertura, pero no hacen fallar CI, preservando compatibilidad con proyectos existentes.</p>
+<h2 id="layers"><a href="#layers"><code>layers</code></a></h2>
+<p>La lista de capas de tu arquitectura. Cada capa:</p>
+<div class="table"><table><thead><tr><th>Campo</th><th>Qué hace</th></tr></thead><tbody><tr><td><code>name</code></td><td>Nombre de la capa. Aparece en el reporte y se usa en <code>allowedDependencies</code> de otras capas.</td></tr><tr><td><code>patterns</code></td><td>Patrones de ruta que identifican los archivos de la capa. <code>*</code> coincide con cualquier cosa (incluyendo subcarpetas): <code>&quot;src/domain/*&quot;</code> cubre <code>src/domain/entities/User.ts</code>. Sin <code>*</code>, basta con que la ruta contenga el texto. No distingue mayúsculas.</td></tr><tr><td><code>allowedDependencies</code></td><td>De qué capas puede importar esta capa. <code>[]</code> = de ninguna. <strong>Si se omite, la capa no tiene restricción</strong> (útil mientras migras capa por capa).</td></tr><tr><td><code>forbiddenExternal</code></td><td>Paquetes npm prohibidos en esta capa. Coincide por prefijo de paquete: <code>&quot;@supabase&quot;</code> bloquea <code>@supabase/supabase-js</code>.</td></tr></tbody></table></div>
+<p>Cada archivo debe coincidir con una sola capa: si coincide con dos, cuenta la primera y el análisis queda marcado como ambiguo. Los que no coinciden con ninguna no se comparan con las reglas de dependencias; el reporte dice cuántos son.</p>
+<h3 id="por-qué-esos-alloweddependencies-por-defecto"><a href="#por-qué-esos-alloweddependencies-por-defecto">¿Por qué esos <code>allowedDependencies</code> por defecto?</a></h3>
+<p>En Clean Architecture las dependencias apuntan <strong>hacia adentro</strong>: todas las capas pueden conocer al <code>domain</code>, y el <code>domain</code> no conoce a nadie. Por eso el default de <code>init</code> es:</p>
+<ul>
+<li><code>presentation → domain</code> — la UI consume casos de uso.</li>
+<li><code>data → domain, infrastructure</code> — los repositorios implementan contratos del domain apoyándose en clientes de infrastructure.</li>
+<li><code>infrastructure → domain</code> — sí, también: un <code>UserRepositoryImpl</code> en infrastructure necesita importar la interfaz <code>UserRepository</code> y los <code>DomainErrors</code> que va a lanzar. Prohibirlo marcaría cada implementación de un contrato.</li>
+<li><code>domain → nada</code> — es el centro; si necesita algo de afuera, define una interfaz y que afuera la implementen.</li>
+</ul>
+<p>Lo prohibido es la flecha inversa (<code>domain → data</code>, <code>domain → infrastructure</code>): el negocio no debe saber cómo se habla con la red o el storage.</p>
+<h3 id="estructuras-no-estándar"><a href="#estructuras-no-estándar">Estructuras no estándar</a></h3>
+<p><code>patterns</code> acepta cualquier ruta, así que no necesitas carpetas llamadas &quot;presentation&quot;. Ejemplos:</p>
+<div class="code"><button type="button">copiar</button><pre><code>{ &quot;name&quot;: &quot;presentation&quot;, &quot;patterns&quot;: [&quot;app/*&quot;, &quot;src/components/*&quot;] }
+{ &quot;name&quot;: &quot;domain&quot;,       &quot;patterns&quot;: [&quot;src/core/*&quot;, &quot;packages/business-logic/*&quot;] }</code></pre></div>
+<p>Monorepo con paquetes por capa:</p>
+<div class="code"><button type="button">copiar</button><pre><code>{ &quot;name&quot;: &quot;domain&quot;, &quot;patterns&quot;: [&quot;packages/domain/*&quot;] }</code></pre></div>
+<h2 id="dataaccessmodules"><a href="#dataaccessmodules"><code>dataAccessModules</code></a></h2>
+<p>Los paquetes npm que Autopsia considera &quot;acceso directo a datos/red&quot; para la regla <a href="rules.html#direct-data-access"><code>direct-data-access</code></a>. Agrega los clientes que use tu proyecto:</p>
+<div class="code"><button type="button">copiar</button><pre><code>&quot;dataAccessModules&quot;: [&quot;axios&quot;, &quot;ky&quot;, &quot;@tanstack/react-query&quot;, &quot;firebase&quot;, &quot;@react-native-async-storage/async-storage&quot;]</code></pre></div>
+<h2 id="nodirectdataaccessin"><a href="#nodirectdataaccessin"><code>noDirectDataAccessIn</code></a></h2>
+<p>En qué capas son violación esos módulos y los globales como <code>fetch</code> o <code>localStorage</code>. Típicamente <code>[&quot;presentation&quot;]</code>; agrega <code>&quot;domain&quot;</code> si no usas <code>forbiddenExternal</code> para eso.</p>
+<h2 id="ignore"><a href="#ignore"><code>ignore</code></a></h2>
+<p>Carpetas a excluir del análisis (además de las que se ignoran siempre: <code>node_modules</code>, <code>dist</code>, <code>build</code>, <code>.git</code>, <code>coverage</code>, <code>__tests__</code>, <code>__mocks__</code> y archivos <code>*.test.*</code> / <code>*.spec.*</code>):</p>
+<div class="code"><button type="button">copiar</button><pre><code>&quot;ignore&quot;: [&quot;src/legacy&quot;, &quot;e2e&quot;]</code></pre></div>
+<h2 id="rules"><a href="#rules"><code>rules</code></a></h2>
+<p>Severidad por regla. La sección es opcional. Por defecto son <code>&quot;error&quot;</code> <code>dependency-direction</code>, <code>direct-data-access</code>, <code>forbidden-external</code>, <code>circular-deps</code>, <code>feature-boundaries</code>, <code>domain-purity</code>, <code>react-hooks</code> y <code>security</code>; las demás son <code>&quot;warning&quot;</code>:</p>
+<div class="table"><table><thead><tr><th>Nivel</th><th>Efecto</th></tr></thead><tbody><tr><td><code>&quot;error&quot;</code></td><td>Se reporta en rojo y falla en CI</td></tr><tr><td><code>&quot;warning&quot;</code></td><td>Se reporta en amarillo; no falla en CI</td></tr><tr><td><code>&quot;off&quot;</code></td><td>La regla no corre</td></tr></tbody></table></div>
+<p><code>&quot;warning&quot;</code> es el punto medio ideal al adoptar una regla nueva: la ves en cada scan sin romper el build de nadie.</p>
+<h2 id="plataforma-y-límites"><a href="#plataforma-y-límites">Plataforma y límites</a></h2>
+<p>Ambos son opcionales. Estos son los límites por defecto:</p>
+<div class="code"><button type="button">copiar</button><pre><code>&quot;platform&quot;: &quot;web&quot;,
+&quot;limits&quot;: {
+  &quot;componentLines&quot;: 250,
+  &quot;hookLines&quot;: 150,
+  &quot;functionLines&quot;: 60,
+  &quot;fileLines&quot;: 500,
+  &quot;cognitiveComplexity&quot;: 15,
+  &quot;nestingDepth&quot;: 4,
+  &quot;parameters&quot;: 4
+}</code></pre></div>
+<p><code>platform</code> acepta <code>react-native</code>, <code>web</code> o <code>node</code>. Si se omite, cada archivo usa el <code>package.json</code> más cercano, así que solo hace falta cuando la detección se equivoca. Los límites desconocidos o que no sean enteros positivos se rechazan.</p>
+<p>En un proyecto con TypeScript, los archivos JavaScript solo se analizan si pertenecen a una capa; los demás se avisan sin bajar la cobertura. En un proyecto sin TypeScript cuenta todo el JavaScript. Se omiten la configuración de herramientas, como <code>eslint.config.js</code>, y las carpetas generadas, como <code>.next</code>.</p>
+<h2 id="baseline-autopsia-baselinejson"><a href="#baseline-autopsia-baselinejson">Baseline (<code>autopsia-baseline.json</code>)</a></h2>
+<p>No es parte del config: es un archivo aparte que genera <code>accept</code> con las violaciones toleradas (<a href="index.html#adopting-autopsia-in-a-legacy-project">guía</a>). Se busca en la raíz escaneada. Guárdalo en Git. <code>--no-baseline</code> lo ignora para un scan puntual.</p>
+<h2 id="path-aliases-"><a href="#path-aliases-">Path aliases (<code>@/*</code>)</a></h2>
+<p>Si tu proyecto importa con aliases (<code>import { X } from &#39;@/domain/...&#39;</code>), Autopsia los resuelve usando el <code>tsconfig.json</code> de la raíz escaneada automáticamente. Si tu tsconfig con <code>paths</code> es otro:</p>
+<div class="code"><button type="button">copiar</button><pre><code>npx autopsia-rn --tsconfig ./tsconfig.app.json</code></pre></div>
+<h2 id="features"><a href="#features"><code>features</code></a></h2>
+<p>Aísla carpetas independientes, como <code>src/features/cart</code> y <code>src/features/login</code>:</p>
+<div class="code"><button type="button">copiar</button><pre><code>&quot;features&quot;: {
+  &quot;patterns&quot;: [&quot;src/features/*&quot;],
+  &quot;enforcePublicApi&quot;: true,
+  &quot;allowedCrossImports&quot;: { &quot;checkout&quot;: [&quot;auth&quot;] },
+  &quot;isolated&quot;: false
+}</code></pre></div>
+<div class="table"><table><thead><tr><th>Campo</th><th>Qué hace</th></tr></thead><tbody><tr><td><code>patterns</code></td><td>Dónde están las features</td></tr><tr><td><code>enforcePublicApi</code></td><td>Desde fuera solo se puede importar su <code>index.ts</code> (activo por defecto)</td></tr><tr><td><code>allowedCrossImports</code></td><td>Qué features puede usar cada una. La que no aparece no tiene límite</td></tr><tr><td><code>isolated</code></td><td>Ninguna feature puede usar otra de su misma carpeta. Es la regla de <a href="feature-sliced.html">Feature-Sliced Design</a></td></tr></tbody></table></div>
+<h2 id="presets-y-rutas-exactas"><a href="#presets-y-rutas-exactas">Presets y rutas exactas</a></h2>
+<p><code>init --preset react-native --dry-run</code> previsualiza la propuesta sin escribir; omite <code>--dry-run</code> para crear el archivo. Los presets son <code>react-native</code>, <code>expo</code>, <code>web</code> y <a href="feature-sliced.html"><code>feature-sliced</code></a>. Sin <code>--preset</code>, <code>init</code> elige según la estructura del proyecto y su <code>package.json</code>. Ninguna modalidad sobrescribe sin <code>--force</code>.</p>
+<p>El preset <code>web</code> reconoce <code>src/</code>, un proyecto Next sin <code>src/</code> y la carpeta <code>app/</code> de Remix. Si existe una capa <code>domain</code>, conserva las capas de más abajo. Si no, propone una capa por cada carpeta habitual:</p>
+<div class="table"><table><thead><tr><th>Capa</th><th>allowedDependencies</th></tr></thead><tbody><tr><td>pages</td><td>features, components, hooks, application, services, domain, shared</td></tr><tr><td>features</td><td>components, hooks, application, services, domain, shared</td></tr><tr><td>components</td><td>hooks, domain, shared</td></tr><tr><td>hooks</td><td>application, services, domain, shared</td></tr><tr><td>application</td><td>domain</td></tr><tr><td>services</td><td>domain, shared</td></tr><tr><td>domain, shared</td><td>[]</td></tr><tr><td>composition (<code>app</code>, <code>routes</code>, <code>App.tsx</code>, <code>main.tsx</code>, <code>*.config.ts</code>…)</td><td>Todas las demás capas detectadas</td></tr></tbody></table></div>
+<p>El preset <code>react-native</code>, y <code>web</code> cuando hay una capa <code>domain</code>, usan estas direcciones:</p>
+<div class="table"><table><thead><tr><th>Capa</th><th>allowedDependencies</th></tr></thead><tbody><tr><td>presentation</td><td>application, domain</td></tr><tr><td>application</td><td>domain</td></tr><tr><td>data</td><td>infrastructure, domain</td></tr><tr><td>infrastructure</td><td>domain</td></tr><tr><td>domain</td><td>[]</td></tr><tr><td>composition</td><td>Todas las demás capas detectadas</td></tr></tbody></table></div>
+<p>Solo se incluyen destinos presentes. El preset añade <code>src/application</code>, <code>src/features/*/application</code>, <code>src/app</code>, <code>src/di</code> y el <code>App.tsx</code> raíz. Dentro de <code>src/shared</code> y <code>src/features/*/shared</code>, reconoce únicamente subcarpetas <code>presentation</code>, <code>application</code>, <code>domain</code>, <code>data</code> e <code>infrastructure</code>. <code>utils</code>, <code>context</code>, <code>store</code>, <code>config</code> y otras carpetas ambiguas quedan pendientes; no se infieren límites entre features.</p>
+<div class="code"><button type="button">copiar</button><pre><code>{ &quot;name&quot;: &quot;composition&quot;, &quot;files&quot;: [&quot;App.tsx&quot;], &quot;patterns&quot;: [&quot;src/app/*&quot;, &quot;src/di/*&quot;], &quot;allowedDependencies&quot;: [&quot;presentation&quot;, &quot;domain&quot;] }</code></pre></div>
+<p><code>files</code> es opcional: rutas exactas relativas a la raíz, sensibles a mayúsculas y con <code>/</code>. No admite rutas absolutas, comodines, segmentos vacíos, <code>.</code> ni <code>..</code>. Una capa necesita al menos una entrada en <code>patterns</code> o <code>files</code>; ambos pueden combinarse. <code>files: [&quot;App.tsx&quot;]</code> no coincide con <code>src/App.tsx</code>. Coincidencias entre distintas capas, sean exactas o por patrón, siguen siendo ambiguas.</p>
+<h2 id="reporte-de-doctor-en-json"><a href="#reporte-de-doctor-en-json">Reporte de <code>doctor</code> en JSON</a></h2>
+<p><code>npx autopsia-rn doctor -o doctor.json</code> guarda <code>schemaVersion</code>, <code>status</code> (<code>ready</code>, <code>incomplete</code> o <code>error</code>), las rutas de configuración, <code>coverage</code>, <code>detected</code> e <code>issues</code>. Cada problema trae su código, un mensaje, una recomendación y su ubicación. Las capas ambiguas incluyen qué patrones coinciden.</p>
+
+<p class="edit"><a href="https://github.com/SanBenito12/Autopsia/edit/main/docs/configuration.es.md">Proponer un cambio en esta página</a></p>
+<nav class="next"><a rel="prev" href="desktop.html">App de escritorio</a><a rel="next" href="rules.html">Reglas</a></nav>
+</main>
+</div>
+</body>
+</html>

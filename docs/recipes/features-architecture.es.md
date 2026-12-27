@@ -6,9 +6,7 @@ La arquitectura basada en features agrupa el código por dominio de negocio (`sr
 
 Autopsia protege las **fronteras de módulos** imponiendo el uso de **APIs Públicas**.
 
----
-
-## 1. Convención de Estructura por Features
+## Convención de Estructura por Features
 
 Cada feature expone un punto de entrada público (`index.ts`):
 
@@ -26,9 +24,7 @@ src/features/
     └── index.ts
 ```
 
----
-
-## 2. Configuración en `autopsia.config.json`
+## Configuración en `autopsia.config.json`
 
 Agrega el bloque `features`:
 
@@ -48,9 +44,7 @@ Agrega el bloque `features`:
 - `enforcePublicApi: true` (por defecto): Sólo se permite importar desde fuera a través del `index.ts` de la feature.
 - `allowedCrossImports`: Define explícitamente qué features tienen permiso de importar a otras features.
 
----
-
-## 3. Ejemplos de Importaciones
+## Ejemplos de Importaciones
 
 ### ❌ Bloqueado (Importación a archivo privado interno)
 ```ts
@@ -73,9 +67,7 @@ import { SecretModal } from '../components/SecretModal';
 // ✔ Válido: Ambos archivos pertenecen a la feature "auth"
 ```
 
----
-
-## 4. Feedback Inmediato
+## Feedback Inmediato
 
 Audita el aislamiento en cualquier momento:
 
@@ -86,5 +78,5 @@ npx autopsia-rn scan
 O vigila en vivo durante tu jornada de desarrollo:
 
 ```bash
-npx autopsia-rn scan --watch
+npx autopsia-rn watch
 ```

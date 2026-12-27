@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rules — Autopsia</title>
+<meta name="description" content="Autopsia checks architecture, bug, security and clean-code rules. Configure each as error, warning or off. Type-only imports are excluded from dependency rules, except in domain-purity, because types ">
+<meta name="theme-color" content="#0c0b0c">
+<meta property="og:title" content="Rules — Autopsia">
+<meta property="og:image" content="https://sanbenito12.github.io/Autopsia/og.png">
+<link rel="canonical" href="https://sanbenito12.github.io/Autopsia/guide/rules.html">
+<link rel="alternate" hreflang="en" href="https://sanbenito12.github.io/Autopsia/guide/rules.html">
+<link rel="alternate" hreflang="es" href="https://sanbenito12.github.io/Autopsia/guide/es/rules.html">
+<link rel="icon" href="../favicon.svg">
+<link rel="stylesheet" href="../autopsia.css">
+<link rel="stylesheet" href="../guide.css">
+<script src="../guide.js" defer></script>
+</head>
+<body class="guide" data-copied="copied" data-empty="No matches">
+<a class="skip" href="#content">Skip to content</a>
+<header class="site">
+<a class="brand" href="../index.html"><img src="../logo.svg" alt="" width="26" height="26">Autopsia</a>
+<nav aria-label="Main">
+<a href="index.html" aria-current="true">Docs</a>
+<a href="../index.html#demo">Demo</a>
+<a href="../index.html#download">Download</a>
+<a href="https://github.com/SanBenito12/Autopsia">GitHub</a>
+</nav>
+<a class="lang" href="es/rules.html" lang="es" aria-label="Español">ES</a>
+</header>
+<div class="shell">
+<div class="side">
+<input id="search" type="search" placeholder="Search the guide" aria-label="Search the guide" autocomplete="off">
+<div id="results" aria-live="polite"></div>
+<button id="contents" type="button" aria-expanded="false" hidden>Contents</button>
+<nav id="pages" aria-label="Guide">
+<h2>Start</h2>
+<ul><li><a href="index.html">Getting started</a></li>
+<li><a href="commands.html">Commands</a></li>
+<li><a href="desktop.html">Desktop app</a></li></ul>
+<h2>Reference</h2>
+<ul><li><a href="configuration.html">Configuration</a></li>
+<li><a href="rules.html" aria-current="page">Rules</a><ul><li><a href="#dependency-direction">dependency-direction</a></li><li><a href="#direct-data-access">direct-data-access</a></li><li><a href="#forbidden-external">forbidden-external</a></li><li><a href="#circular-deps">circular-deps</a></li><li><a href="#feature-boundaries">feature-boundaries</a></li><li><a href="#domain-purity">domain-purity</a></li><li><a href="#react-hooks">react-hooks</a></li><li><a href="#bug-risk">bug-risk</a></li><li><a href="#security">security</a></li><li><a href="#clean-code">clean-code</a></li><li><a href="#unused-export">unused-export</a></li><li><a href="#react-native-and-quality-rules">React Native and quality rules</a></li><li><a href="#ignore-comments">Ignore comments</a></li><li><a href="#type-imports">Type imports</a></li></ul></li>
+<li><a href="ci.html">CI</a></li></ul>
+<h2>Recipes</h2>
+<ul><li><a href="feature-sliced.html">Feature-Sliced Design</a></li>
+<li><a href="features.html">Isolated features</a></li>
+<li><a href="expo-router.html">Expo Router</a></li></ul>
+</nav>
+</div>
+<main id="content">
+<h1>Rules</h1>
+<p>Autopsia checks architecture, bug, security and clean-code rules. Configure each as <code>error</code>, <code>warning</code> or <code>off</code>. Type-only imports are excluded from dependency rules, except in <a href="#domain-purity"><code>domain-purity</code></a>, because types also create design coupling. Re-exports form graph edges and are checked too.</p>
+<h2 id="dependency-direction"><a href="#dependency-direction">dependency-direction</a></h2>
+<p>Detects imports to another layer outside <code>allowedDependencies</code>.</p>
+<div class="code"><button type="button">copy</button><pre><code><i>// Bad: src/presentation/screens/HomeScreen.tsx</i>
+import { EventRepository } from '../../data/repositories/EventRepository';
+
+<i>// Better: depend on a domain use case, supplied by the composition root</i>
+import { GetEventsUseCase } from '../../domain/usecases/GetEventsUseCase';
+export function loadEvents(getEvents: GetEventsUseCase) {
+  return getEvents.execute();
+}</code></pre></div>
+<p>Keeping data implementations out of UI code reduces how many screens must change when a backend changes. Configure your composition root separately so it can wire implementations to contracts.</p>
+<p>For logging or other shared services, define a domain contract and inject its implementation. A presentation hook may consume an injected logger from React Context. A temporary direct dependency can instead use a documented exception:</p>
+<div class="code"><button type="button">copy</button><pre><code><i>// autopsia-ignore-next-line dependency-direction -- migrating logger injection, ARQ-12</i>
+import { logger } from '../../infrastructure/logger';</code></pre></div>
+<h2 id="direct-data-access"><a href="#direct-data-access">direct-data-access</a></h2>
+<p>Detects imports of <code>dataAccessModules</code>, and direct use of <code>fetch</code>, <code>XMLHttpRequest</code>, <code>WebSocket</code>, <code>localStorage</code>, <code>sessionStorage</code> or <code>indexedDB</code>, in layers listed in <code>noDirectDataAccessIn</code>.</p>
+<div class="code"><button type="button">copy</button><pre><code><i>// Bad in presentation: this import is the evidence</i>
+import axios from 'axios';
+export const load = () =&gt; axios.get('/events');
+
+<i>// Better in data: UI receives a domain use case instead</i>
+import axios from 'axios';
+export class EventRepository {
+  async getAll() { return (await axios.get('/events')).data; }
+}</code></pre></div>
+<p>A repository provides one place for retries, response mapping and networking changes. Modules missing from <code>dataAccessModules</code> are not detected.</p>
+<p>An internal diagnostic screen can document an intentional exception:</p>
+<div class="code"><button type="button">copy</button><pre><code><i>// autopsia-ignore-next-line direct-data-access -- internal health-check screen</i>
+import axios from 'axios';</code></pre></div>
+<h2 id="forbidden-external"><a href="#forbidden-external">forbidden-external</a></h2>
+<p>Detects external modules listed in a layer&#39;s <code>forbiddenExternal</code> configuration.</p>
+<div class="code"><button type="button">copy</button><pre><code><i>// Bad in domain</i>
+import axios from 'axios';
+
+<i>// Better: domain defines a contract; data supplies the implementation</i>
+export interface HealthCheck { ping(): Promise&lt;boolean&gt;; }
+export class CheckHealth {
+  constructor(private health: HealthCheck) {}
+  execute() { return this.health.ping(); }
+}</code></pre></div>
+<p>This helps keep domain behavior independent of frameworks and data clients. If a utility is permanently allowed, remove it from the forbidden list. For a temporary exception:</p>
+<div class="code"><button type="button">copy</button><pre><code><i>// autopsia-ignore-next-line forbidden-external -- wrapping date utility in follow-up</i>
+import { addDays } from 'date-fns';</code></pre></div>
+<p>The example only triggers if <code>date-fns</code> is configured as forbidden.</p>
+<h2 id="circular-deps"><a href="#circular-deps">circular-deps</a></h2>
+<p>Detects import cycles, including chains longer than two files.</p>
+<div class="code"><button type="button">copy</button><pre><code><i>// Bad: helperA.ts</i>
+import { b } from './helperB';
+export const a = () =&gt; b() + 1;
+<i>// helperB.ts</i>
+import { a } from './helperA';
+export const b = () =&gt; a() - 1;</code></pre></div>
+<p>Move shared behavior into a third module that neither imports its consumers nor closes another cycle. Cycles can cause initialization-order problems and make modules harder to isolate. To tolerate a known cycle temporarily, annotate one of its import edges:</p>
+<div class="code"><button type="button">copy</button><pre><code><i>// autopsia-ignore-next-line circular-deps -- legacy serializer cycle, ARQ-30</i>
+import { serialize } from './serializers';</code></pre></div>
+<h2 id="feature-boundaries"><a href="#feature-boundaries">feature-boundaries</a></h2>
+<p>Enforces modular feature boundaries and protects Public API contracts.
+Files belonging to another feature (or outside features) cannot import private internal modules; they must import through the target feature&#39;s public entry point (<code>index.ts</code> or <code>public.ts</code>).</p>
+<div class="code"><button type="button">copy</button><pre><code><i>// Bad: accessing private internals across feature boundaries</i>
+<i>// src/features/checkout/screens/CheckoutScreen.tsx</i>
+import { internalTokenHelper } from '../../auth/internal/token';
+
+<i>// Good: importing via public API contract</i>
+<i>// src/features/checkout/screens/CheckoutScreen.tsx</i>
+import { useAuth, AuthToken } from '../../auth';</code></pre></div>
+<p>Optional <code>allowedCrossImports</code> restricts which features can depend on each other:</p>
+<div class="code"><button type="button">copy</button><pre><code>{
+  &quot;features&quot;: {
+    &quot;patterns&quot;: [&quot;src/features/*&quot;, &quot;features/*&quot;],
+    &quot;enforcePublicApi&quot;: true,
+    &quot;allowedCrossImports&quot;: {
+      &quot;checkout&quot;: [&quot;auth&quot;, &quot;catalog&quot;],
+      &quot;auth&quot;: []
+    }
+  }
+}</code></pre></div>
+<p>With <code>&quot;isolated&quot;: true</code>, a feature cannot use another one in the same folder either, not even through its <code>index.ts</code>. This is the slice rule from <a href="feature-sliced.html">Feature-Sliced Design</a>.</p>
+<h2 id="domain-purity"><a href="#domain-purity">domain-purity</a></h2>
+<p>Default: <code>error</code>. Applies to layers named <code>domain</code>, <code>core</code>, <code>entities</code>, <code>model</code> or <code>business</code>. The Dependency Rule says inner code must not know anything about the outside, including its data formats. This rule covers what imports alone do not show:</p>
+<ul>
+<li>runtime globals such as <code>fetch</code>, <code>localStorage</code>, <code>window</code> or <code>document</code>, and JSX;</li>
+<li>type-only imports from a layer outside <code>allowedDependencies</code>.</li>
+</ul>
+<div class="code"><button type="button">copy</button><pre><code><i>// Bad: src/domain/usecases/getUser.ts</i>
+import type { UserRow } from '../../data/schema';
+export const getUser = (id: string): Promise&lt;UserRow&gt; =&gt; fetch(`/users/${id}`).then((r) =&gt; r.json());
+
+<i>// Better: the domain declares the contract and an outer layer implements it</i>
+export interface User { id: string; name: string }
+export interface UserRepository { byId(id: string): Promise&lt;User&gt; }
+export const getUser = (id: string, users: UserRepository) =&gt; users.byId(id);</code></pre></div>
+<h2 id="react-hooks"><a href="#react-hooks">react-hooks</a></h2>
+<p>Default: <code>error</code>. React identifies hooks by call order, so these patterns break the app:</p>
+<ul>
+<li>a hook inside a condition, loop or callback, or after an early <code>return</code>;</li>
+<li><code>useEffect</code> without a dependency array that sets state, which renders forever.</li>
+</ul>
+<div class="code"><button type="button">copy</button><pre><code><i>// Bad</i>
+if (!user) return null;
+const [open, setOpen] = useState(false);
+
+<i>// Better: hooks first</i>
+const [open, setOpen] = useState(false);
+if (!user) return null;</code></pre></div>
+<p>It does not check that a dependency array is complete. Keep <code>eslint-plugin-react-hooks</code> for that.</p>
+<h2 id="bug-risk"><a href="#bug-risk">bug-risk</a></h2>
+<p>Default: <code>warning</code>. Code that compiles and usually fails at runtime:</p>
+<div class="table"><table><thead><tr><th>Pattern</th><th>What happens</th></tr></thead><tbody><tr><td>Promise without <code>await</code>, <code>.catch()</code> or <code>void</code></td><td>The failure is never noticed</td></tr><tr><td><code>list.forEach(async …)</code>, also <code>filter</code>, <code>some</code>, <code>every</code>, <code>find</code> and <code>sort</code></td><td>Nothing waits for the promises; in <code>filter</code> they are always truthy</td></tr><tr><td><code>new Promise(async …)</code></td><td>Errors are lost and the promise never settles</td></tr><tr><td>JSX in <code>.map()</code> without <code>key</code>, or <code>key={index}</code> on a changing list</td><td>Rows exchange their state</td></tr><tr><td><code>{items.length &amp;&amp; &lt;List /&gt;}</code></td><td>Renders <code>0</code>; in React Native, outside <code>&lt;Text&gt;</code>, it crashes</td></tr><tr><td><code>items.push(x); setItems(items)</code></td><td>React does not see the change</td></tr><tr><td><code>if (status = &#39;ok&#39;)</code></td><td>Assigns instead of comparing</td></tr></tbody></table></div>
+<p>Floating promises are only reported for functions the analysis can follow. For full coverage, enable <code>@typescript-eslint/no-floating-promises</code>.</p>
+<h2 id="security"><a href="#security">security</a></h2>
+<p>Default: <code>error</code>.</p>
+<div class="table"><table><thead><tr><th>Pattern</th><th>Safer option</th></tr></thead><tbody><tr><td><code>dangerouslySetInnerHTML</code>, <code>innerHTML</code>, <code>insertAdjacentHTML</code> or <code>document.write</code> with unsanitized values</td><td>Plain text, or DOMPurify</td></tr><tr><td><code>eval</code>, <code>new Function</code>, <code>setTimeout(&#39;code&#39;)</code></td><td>A function or an operations map</td></tr><tr><td>Tokens or passwords in <code>localStorage</code> / <code>sessionStorage</code></td><td>An <code>HttpOnly</code>, <code>Secure</code>, <code>SameSite</code> cookie</td></tr><tr><td>Secrets in public variables (<code>VITE_</code>, <code>NEXT_PUBLIC_</code>, <code>EXPO_PUBLIC_</code>…)</td><td>Read them only on the server</td></tr><tr><td><code>postMessage(data, &#39;*&#39;)</code></td><td>The exact target origin</td></tr><tr><td>Tokens, passwords or session values built with <code>Math.random()</code></td><td><code>crypto.randomUUID()</code></td></tr></tbody></table></div>
+<p>This is a pattern check, not a security audit: it does not follow data across files or inspect dependencies.</p>
+<h2 id="clean-code"><a href="#clean-code">clean-code</a></h2>
+<p>Default: <code>warning</code>. The limits are configurable in <a href="configuration.html#platform-and-limits"><code>limits</code></a>.</p>
+<div class="table"><table><thead><tr><th>Check</th><th>Default limit</th></tr></thead><tbody><tr><td>Code lines per function that is not a component or hook</td><td>60</td></tr><tr><td>Code lines per file</td><td>500</td></tr><tr><td>Cognitive complexity per function</td><td>15</td></tr><tr><td>Nested blocks</td><td>4</td></tr><tr><td>Parameters</td><td>4</td></tr><tr><td>Explicit <code>any</code>, <code>@ts-ignore</code>, <code>@ts-nocheck</code></td><td>not allowed</td></tr><tr><td>Exact copies of a function</td><td>not allowed</td></tr></tbody></table></div>
+<p>Blank lines and comments do not count. Cognitive complexity measures how hard the control flow is to follow: nesting weighs more than a flat sequence of conditions. Prefer early returns and named functions over raising the limit. Naming and design quality still need human review.</p>
+<h2 id="unused-export"><a href="#unused-export">unused-export</a></h2>
+<p>Default: <code>warning</code>. An exported function, class or constant that no other file imports. It suggests that something depends on it, so nobody dares to change it.</p>
+<div class="code"><button type="button">copy</button><pre><code><i>// src/domain/price.ts</i>
+export const formatPrice = (n: number) =&gt; `$${n}`;  <i class="good">// used by a screen ✔</i>
+export const roundPrice = (n: number) =&gt; Math.round(n);  <i class="bad">// ✖ nobody imports it</i></code></pre></div>
+<p>Remove <code>export</code> if it is only used inside the file, or delete it. To avoid false alarms it skips:</p>
+<ul>
+<li>files nobody imports, since they may be a route or the entry point;</li>
+<li><code>index.ts</code> files, types and <code>export default</code>;</li>
+<li>names that appear in your tests or in files your configuration ignores.</li>
+</ul>
+<p><a id="memory-leak"></a><a id="render-bottleneck"></a><a id="runtime-safety"></a><a id="scrollview-map"></a><a id="flatlist-performance"></a><a id="component-size"></a></p>
+<h2 id="react-native-and-quality-rules"><a href="#react-native-and-quality-rules">React Native and quality rules</a></h2>
+<p>They all default to <code>warning</code>. Checks specific to React Native do not run on web packages.</p>
+<div class="table"><table><thead><tr><th>Rule</th><th>Detects</th></tr></thead><tbody><tr><td><code>memory-leak</code></td><td>Timers, subscriptions or <code>Animated.loop()</code> in a <code>useEffect</code> without cleanup on unmount</td></tr><tr><td><code>render-bottleneck</code></td><td><code>value={{…}}</code> in a Provider without <code>useMemo</code>, <code>.filter().map()</code> inside JSX, animations without <code>useNativeDriver</code>, <code>console.log</code> in production and <a href="#derived-state">derived state</a></td></tr><tr><td><code>runtime-safety</code></td><td><code>JSON.parse()</code> without <code>try/catch</code>, empty <code>catch {}</code>, loading states that never end, <code>.sort()</code> on state and tokens in <code>AsyncStorage</code></td></tr><tr><td><code>scrollview-map</code></td><td>Dynamic lists built with <code>.map()</code> inside a <code>ScrollView</code></td></tr><tr><td><code>flatlist-performance</code></td><td><code>FlatList</code> without <code>keyExtractor</code> or with an inline <code>renderItem</code></td></tr><tr><td><code>component-size</code></td><td>Components or hooks over the line limit</td></tr></tbody></table></div>
+<p><a id="derived-state"></a></p>
+<h3 id="derived-state"><a href="#derived-state">Derived state</a></h3>
+<p>An effect that only copies into state something you can already compute shows the old value first and renders twice:</p>
+<div class="code"><button type="button">copy</button><pre><code><i>// Bad</i>
+const [total, setTotal] = useState(0);
+useEffect(() =&gt; { setTotal(items.length); }, [items]);
+
+<i>// Good</i>
+const total = items.length;</code></pre></div>
+<p>It only warns when the value comes entirely from the dependencies and nothing else changes that state.</p>
+<h2 id="ignore-comments"><a href="#ignore-comments">Ignore comments</a></h2>
+<div class="code"><button type="button">copy</button><pre><code><i>// autopsia-ignore-next-line &lt;rule&gt; -- reason</i>
+<i>// autopsia-ignore-file &lt;rule&gt; -- reason</i></code></pre></div>
+<p>Place file directives near the top. Omitting the rule suppresses all rules for that line or file; prefer an explicit rule and reason. Suppression applies per import occurrence, so ignoring one import does not suppress others to the same module. Suppressed violations contribute to the suppression count but are not listed.</p>
+<div class="table"><table><thead><tr><th>Situation</th><th>Use</th></tr></thead><tbody><tr><td>Existing debt during adoption</td><td><a href="index.html#adopting-autopsia-in-a-legacy-project">Baseline</a></td></tr><tr><td>Intentional local exception</td><td>A named ignore comment with a reason</td></tr><tr><td>Rule being introduced gradually</td><td><code>warning</code> in <a href="configuration.html">configuration</a></td></tr><tr><td>Rule does not apply</td><td><code>off</code> in configuration</td></tr></tbody></table></div>
+<h2 id="type-imports"><a href="#type-imports">Type imports</a></h2>
+<p>Explicit type imports and ordinary bindings resolved exclusively to interfaces or type aliases are excluded. Aliases and named reexports are followed. If a declaration mixes types and values, its complete edge remains. Classes, enums, namespaces, <code>export *</code>, side-effect imports and uncertain symbols retain dependencies.</p>
+<p>Evidence remains in JSON as <code>typeOnly</code>; dependency rules and runtime graph exclude it. Your code is never rewritten, and this does not reproduce every Metro transformation.</p>
+
+<p class="edit"><a href="https://github.com/SanBenito12/Autopsia/edit/main/docs/rules.md">Suggest a change to this page</a></p>
+<nav class="next"><a rel="prev" href="configuration.html">Configuration</a><a rel="next" href="ci.html">CI</a></nav>
+</main>
+</div>
+</body>
+</html>

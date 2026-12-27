@@ -2,7 +2,7 @@ import * as path from 'path';
 import { ScanResult, Violation } from '../domain/types';
 import { present } from '../shared/i18n';
 
-const RULES_PAGE = 'https://sanbenito12.github.io/Autopsia/rules.html';
+const RULES_PAGE = 'https://sanbenito12.github.io/Autopsia/guide/rules.html';
 const SCHEMA = 'https://json.schemastore.org/sarif-2.1.0.json';
 
 /** GitHub busca los archivos desde la raíz del repositorio, no desde la carpeta escaneada. */

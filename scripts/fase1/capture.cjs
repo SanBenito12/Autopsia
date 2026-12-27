@@ -163,6 +163,11 @@ async function checkNavigation(page, shot) {
   await page.getByRole('tab', { name: /Diagnosis/ }).waitFor();
   await page.locator('.case-actions .primary:enabled').waitFor();
   assert.equal(await page.locator('.main').evaluate((el) => el.scrollWidth > el.clientWidth), false);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.locator('.finding').filter({ hasText: 'helperA.ts' }).first().press('Enter');
+  await page.locator('.summary-toggle').press('Enter');
+  await shot('10-english', '.detail .live-snippet');
+  await page.locator('.summary-toggle').press('Enter');
 }
 
 // Exercise failure and recovery without writing a config or modifying the fixture.

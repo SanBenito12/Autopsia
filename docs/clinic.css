@@ -5,11 +5,6 @@
 .intro h1 {
   margin-bottom: 16px;
 }
-header nav {
-  max-height: 78vh;
-  overflow: auto;
-  max-width: 90vw;
-}
 .instrument {
   background: #111012;
   border: 1px solid var(--line);
@@ -71,23 +66,22 @@ button:disabled {
   justify-content: center;
   gap: 8px 18px;
   font-size: 0.84rem;
-  color: #ff4965;
+  color: #8f80ff;
 }
 .planes span:nth-child(2) {
-  color: #ffaf8d;
+  color: #34c6c0;
 }
 .planes span:nth-child(3) {
-  color: #72d8cc;
+  color: #f2b04f;
 }
 .planes span:nth-child(4) {
-  color: #99acfd;
+  color: #5aa2ff;
 }
 .planes span:before {
   content: "◆ ";
   font-size: 0.75em;
 }
 #scan-file,
-#search,
 #editor {
   min-width: 0;
   max-width: 100%;
@@ -108,7 +102,6 @@ button:disabled {
 #scan-readout,
 #result,
 #memory p,
-#manual details,
 #bench details,
 #compare details,
 #playground details {
@@ -184,19 +177,11 @@ main details p {
   background: var(--red);
   margin-bottom: 25px;
 }
+#pipeline {
+  overflow: visible;
+}
 .bench i:last-child {
   width: 79.79%;
-}
-#search {
-  width: 100%;
-  margin-bottom: 18px;
-}
-#manual pre {
-  background: #171518;
-  padding: 14px;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  color: #eee;
 }
 @media (max-width: 620px) {
   .tools label {

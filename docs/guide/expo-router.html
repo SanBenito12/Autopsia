@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Expo Router Architecture Guide with Autopsia — Autopsia</title>
+<meta name="description" content="Expo Router introduces file-based routing (app/ directory). Keeping routing, UI components, and API/services clean prevents tightly coupled code that becomes difficult to maintain or test.">
+<meta name="theme-color" content="#0c0b0c">
+<meta property="og:title" content="Expo Router Architecture Guide with Autopsia — Autopsia">
+<meta property="og:image" content="https://sanbenito12.github.io/Autopsia/og.png">
+<link rel="canonical" href="https://sanbenito12.github.io/Autopsia/guide/expo-router.html">
+<link rel="alternate" hreflang="en" href="https://sanbenito12.github.io/Autopsia/guide/expo-router.html">
+<link rel="alternate" hreflang="es" href="https://sanbenito12.github.io/Autopsia/guide/es/expo-router.html">
+<link rel="icon" href="../favicon.svg">
+<link rel="stylesheet" href="../autopsia.css">
+<link rel="stylesheet" href="../guide.css">
+<script src="../guide.js" defer></script>
+</head>
+<body class="guide" data-copied="copied" data-empty="No matches">
+<a class="skip" href="#content">Skip to content</a>
+<header class="site">
+<a class="brand" href="../index.html"><img src="../logo.svg" alt="" width="26" height="26">Autopsia</a>
+<nav aria-label="Main">
+<a href="index.html" aria-current="true">Docs</a>
+<a href="../index.html#demo">Demo</a>
+<a href="../index.html#download">Download</a>
+<a href="https://github.com/SanBenito12/Autopsia">GitHub</a>
+</nav>
+<a class="lang" href="es/expo-router.html" lang="es" aria-label="Español">ES</a>
+</header>
+<div class="shell">
+<div class="side">
+<input id="search" type="search" placeholder="Search the guide" aria-label="Search the guide" autocomplete="off">
+<div id="results" aria-live="polite"></div>
+<button id="contents" type="button" aria-expanded="false" hidden>Contents</button>
+<nav id="pages" aria-label="Guide">
+<h2>Start</h2>
+<ul><li><a href="index.html">Getting started</a></li>
+<li><a href="commands.html">Commands</a></li>
+<li><a href="desktop.html">Desktop app</a></li></ul>
+<h2>Reference</h2>
+<ul><li><a href="configuration.html">Configuration</a></li>
+<li><a href="rules.html">Rules</a></li>
+<li><a href="ci.html">CI</a></li></ul>
+<h2>Recipes</h2>
+<ul><li><a href="feature-sliced.html">Feature-Sliced Design</a></li>
+<li><a href="features.html">Isolated features</a></li>
+<li><a href="expo-router.html" aria-current="page">Expo Router</a><ul><li><a href="#quick-setup-zero-configuration">Quick Setup (Zero Configuration)</a></li><li><a href="#inspecting-your-app-in-the-visual-graph">Inspecting Your App in the Visual Graph</a></li><li><a href="#real-time-feedback-during-development">Real-time Feedback During Development</a></li><li><a href="#protecting-pull-requests-with-github-actions">Protecting Pull Requests with GitHub Actions</a></li></ul></li></ul>
+</nav>
+</div>
+<main id="content">
+<h1>Expo Router Architecture Guide with Autopsia</h1>
+<p>Expo Router introduces file-based routing (<code>app/</code> directory). Keeping routing, UI components, and API/services clean prevents tightly coupled code that becomes difficult to maintain or test.</p>
+<h2 id="quick-setup-zero-configuration"><a href="#quick-setup-zero-configuration">Quick Setup (Zero Configuration)</a></h2>
+<p>Run in your Expo project root:</p>
+<div class="code"><button type="button">copy</button><pre><code>npx autopsia-rn init</code></pre></div>
+<p>Autopsia automatically detects the <code>app/</code> folder and configures your project with sensible Expo defaults:</p>
+<div class="code"><button type="button">copy</button><pre><code>{
+  &quot;layers&quot;: [
+    {
+      &quot;name&quot;: &quot;routes&quot;,
+      &quot;patterns&quot;: [&quot;app/*&quot;],
+      &quot;allowedDependencies&quot;: [&quot;features&quot;, &quot;components&quot;, &quot;services&quot;, &quot;hooks&quot;, &quot;constants&quot;]
+    },
+    {
+      &quot;name&quot;: &quot;components&quot;,
+      &quot;patterns&quot;: [&quot;components/*&quot;],
+      &quot;allowedDependencies&quot;: [&quot;hooks&quot;, &quot;constants&quot;]
+    },
+    {
+      &quot;name&quot;: &quot;services&quot;,
+      &quot;patterns&quot;: [&quot;services/*&quot;, &quot;api/*&quot;],
+      &quot;allowedDependencies&quot;: [&quot;constants&quot;]
+    }
+  ],
+  &quot;noDirectDataAccessIn&quot;: [&quot;routes&quot;, &quot;components&quot;]
+}</code></pre></div>
+<h2 id="inspecting-your-app-in-the-visual-graph"><a href="#inspecting-your-app-in-the-visual-graph">Inspecting Your App in the Visual Graph</a></h2>
+<p>To explore your project&#39;s dependency graph directly in your browser:</p>
+<div class="code"><button type="button">copy</button><pre><code>npx autopsia-rn view</code></pre></div>
+<p>Autopsia scans your code, generates <code>autopsia-report.html</code>, and opens it in your default browser. Click on nodes to inspect imports and violations.</p>
+<h2 id="real-time-feedback-during-development"><a href="#real-time-feedback-during-development">Real-time Feedback During Development</a></h2>
+<p>Run the watcher while coding in VS Code or Cursor:</p>
+<div class="code"><button type="button">copy</button><pre><code>npx autopsia-rn watch</code></pre></div>
+<p>Every time you save a <code>.ts</code> or <code>.tsx</code> file, Autopsia evaluates affected dependencies in milliseconds and reports any architecture violations.</p>
+<h2 id="protecting-pull-requests-with-github-actions"><a href="#protecting-pull-requests-with-github-actions">Protecting Pull Requests with GitHub Actions</a></h2>
+<p>Generate a turnkey GitHub Actions workflow in one command:</p>
+<div class="code"><button type="button">copy</button><pre><code>npx autopsia-rn setup-ci</code></pre></div>
+<p>This creates <code>.github/workflows/autopsia.yml</code>. In your Pull Requests, architecture violations will be automatically highlighted on the exact code lines.</p>
+
+<p class="edit"><a href="https://github.com/SanBenito12/Autopsia/edit/main/docs/recipes/expo-router.md">Suggest a change to this page</a></p>
+<nav class="next"><a rel="prev" href="features.html">Isolated features</a><span></span></nav>
+</main>
+</div>
+</body>
+</html>

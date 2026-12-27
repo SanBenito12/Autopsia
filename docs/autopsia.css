@@ -63,49 +63,53 @@ summary:hover {
   outline: 2px solid #fff;
   outline-offset: 5px;
 }
-header {
-  display: flex;
-  position: fixed;
-  top: 12px;
-  right: 2%;
-  align-items: center;
-  gap: 18px;
-  padding: 3px 12px;
-  background: #0c0b0ce8;
-  z-index: 10;
-  font-size: 0.9rem;
-}
-summary,
-header a,
-#sound {
-  color: var(--grey);
+summary {
   list-style: none;
 }
 summary::-webkit-details-marker {
   display: none;
 }
-summary span,
-details[open] summary {
-  color: var(--red);
+.site {
+  display: flex;
+  position: sticky;
+  top: 0;
+  align-items: center;
+  gap: 26px;
+  padding: 9px max(4.5%, calc(50% - 670px));
+  background: #0c0b0cf2;
+  border-bottom: 1px solid var(--line);
+  z-index: 10;
+  font-size: 0.93rem;
 }
-nav {
-  position: absolute;
-  top: 100%;
-  right: 0;
-  background: #161415;
-  padding: 15px 20px;
-  width: max-content;
-  border: 1px solid var(--line);
+.site nav {
+  display: flex;
+  gap: 26px;
+  margin-left: auto;
 }
-nav a {
-  display: block;
-  padding: 6px;
+.site a:not(.brand),
+#sound {
+  color: #c9c3c1;
+  padding: 6px 0;
+}
+.site a:hover,
+.site [aria-current] {
+  color: #fff;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font:
+    normal 1.35rem/1.2 Anton,
+    sans-serif;
+  text-transform: uppercase;
+}
+.site a.lang:not(.brand) {
+  padding-left: 20px;
+  border-left: 1px solid var(--line);
 }
 #sound {
   display: flex;
-  align-items: center;
-  padding: 8px 0 8px 15px;
-  border-left: 1px solid var(--line);
 }
 #sound svg {
   width: 19px;
@@ -118,12 +122,58 @@ nav a {
 #sound[aria-pressed="false"] .waves {
   display: none;
 }
+.tabs {
+  display: flex;
+  gap: 26px;
+  margin-bottom: 22px;
+}
+.hint {
+  color: var(--grey);
+  max-width: 78ch;
+}
+[hidden] {
+  display: none !important;
+}
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.rows a {
+  display: grid;
+  grid-template-columns: 27% 1fr auto;
+  gap: 4px 2%;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--line);
+}
+.rows li:first-child a {
+  padding-top: 2px;
+}
+.rows b {
+  color: #f1eeea;
+}
+.rows span {
+  color: var(--grey);
+}
+.rows em {
+  font-style: normal;
+}
+.rows a:hover :is(b, span, em) {
+  color: var(--red);
+}
+.shot {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 30px;
+  border: 1px solid var(--line);
+}
 .hero {
   display: grid;
   grid-template-columns: 57% 43%;
   align-items: center;
   min-height: 580px;
-  padding: 68px 0 46px;
+  padding: 34px 0 46px;
 }
 h1 {
   display: flex;
@@ -137,12 +187,9 @@ h1 {
   text-transform: uppercase;
   color: #ed2042;
 }
-h1 svg {
-  width: 1em;
-  stroke: currentColor;
-  stroke-width: 6;
-  fill: none;
-  stroke-linejoin: bevel;
+h1 img {
+  width: 0.98em;
+  height: auto;
 }
 p {
   margin: 0 0 20px;
@@ -178,6 +225,7 @@ footer {
   font-size: 0.93rem;
 }
 .options button,
+.tabs button,
 .stats button,
 .choices button,
 .scenarios button {
@@ -189,11 +237,11 @@ footer {
   border-bottom: 1px solid #555;
   position: relative;
 }
-:is(.options, .stats, .choices, .scenarios) button[aria-pressed="true"] {
+:is(.options, .stats, .choices, .scenarios, .tabs) button[aria-pressed="true"] {
   color: #fff;
   border-color: transparent;
 }
-:is(.options, .stats, .choices, .scenarios) button[aria-pressed="true"]:after {
+:is(.options, .stats, .choices, .scenarios, .tabs) button[aria-pressed="true"]:after {
   content: "";
   position: absolute;
   inset: auto 0 -2px;
@@ -350,7 +398,7 @@ section:not(.hero) {
   grid-template-columns: 22% 74%;
   justify-content: space-between;
   padding: 70px 0;
-  scroll-margin-top: 10px;
+  scroll-margin-top: 50px;
 }
 section > div {
   min-width: 0;
@@ -538,7 +586,6 @@ footer {
 #graph small {
   color: #aab6c6;
 }
-#graph .flag small,
 #rule,
 .failed,
 #details strong {
@@ -958,7 +1005,7 @@ footer {
 @media (max-width: 800px) {
   .hero {
     display: block;
-    padding: 85px 0 16px;
+    padding: 40px 0 16px;
   }
   .art {
     max-width: 440px;
@@ -1087,7 +1134,67 @@ footer {
   }
 }
 @media (hover: hover) {
-  :is(.options, .stats, .choices, .scenarios) button:hover {
+  :is(.options, .stats, .choices, .scenarios, .tabs) button:hover {
     color: white;
+  }
+}
+/* The same colour for each layer in the site, the app and the report. */
+[data-layer="presentation"] {
+  --layer: #8f80ff;
+}
+[data-layer="domain"] {
+  --layer: #34c6c0;
+}
+[data-layer="data"] {
+  --layer: #f2b04f;
+}
+[data-layer="infrastructure"] {
+  --layer: #5aa2ff;
+}
+#graph small {
+  color: var(--layer);
+}
+#chart button:before {
+  content: "";
+  position: absolute;
+  left: -16px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--layer);
+}
+#chart button {
+  position: relative;
+}
+.view {
+  scroll-margin-top: 110px;
+}
+@media (max-width: 800px) {
+  .site {
+    gap: 10px 18px;
+    flex-wrap: wrap;
+    font-size: 0.86rem;
+  }
+  .site nav {
+    order: 1;
+    width: 100%;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .site a.lang:not(.brand) {
+    margin-left: auto;
+    border: 0;
+  }
+  .rows a {
+    grid-template-columns: 1fr auto;
+  }
+  .rows span {
+    grid-column: 1;
+  }
+  .rows em {
+    grid-area: 1 / 2;
+  }
+  #chart button:before {
+    display: none;
   }
 }

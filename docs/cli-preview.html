@@ -1,21 +1,33 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Autopsia CLI — public fixture</title><style>body{margin:0;padding:28px;background:#101211;color:#e5f1de}pre{font:14px/1.5 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}a{color:#b9f586}</style><a href="index.html">Autopsia · public fixture · local 0.6 preview</a><pre>$ autopsia --version
-0.6.0
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Autopsia in the terminal — sample app</title>
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="autopsia.css">
+<link rel="stylesheet" href="guide.css">
+</head>
+<body class="guide">
+<main class="wrap">
+<p><a href="index.html">Autopsia</a></p>
+<div class="code"><pre>$ autopsia --version
+0.8.0
 
 $ autopsia doctor fixtures/sample-app
 Doctor: fixtures/sample-app
 Configuration: fixtures/sample-app/autopsia.config.json
 TypeScript configuration: fixtures/sample-app/tsconfig.json
-TypeScript: 5.5.2
+TypeScript: 6.0.3
 Files scanned: 8; classified: 8
 Detected structure: presentation: presentation; domain: domain; data: data; infrastructure: infrastructure
 Ready: no readiness or coverage blockers. Run scan to check dependency rules.
 
-$ autopsia scan fixtures/sample-app
-[excerpt — full output linked below]
+$ autopsia fixtures/sample-app
 
   Scanning fixtures/sample-app ...
 
-  🔬 AUTOPSIA — Architecture report
+  AUTOPSIA — Architecture report
   fixtures/sample-app · 8 files analyzed
 
   Evaluated file health
@@ -29,6 +41,10 @@ $ autopsia scan fixtures/sample-app
   Internal dependencies           9 resolved · 0 unresolved
   ✔ COMPLETE ANALYSIS — all included files and dependencies checked
 
-  ✖ dependency-direction — 2 violation(s)
+  Readiness phases &amp; Clean Architecture
   …
-  Total: 5 violations in 3 files</pre><a href="demo-output.txt">Full scan transcript</a> · <a href="demo-doctor.txt">Full doctor transcript</a></html>
+  Total: 5 violations in 3 files</pre></div>
+<p><a href="demo-output.txt">Full check</a> · <a href="demo-doctor.txt">Full doctor</a></p>
+</main>
+</body>
+</html>

@@ -3,10 +3,12 @@ const chart = get("chart");
 const layers = ["domain", "presentation", "data", "infrastructure"];
 const rows = layers.map((layer, index) => {
   const row = append(chart, "button", layer);
+  row.dataset.layer = layer;
   append(append(row, "b", ""), "i", "");
   append(row, "span", "");
   append(row, "em", "");
   row.onclick = () => {
+    showPanel("diagram");
     inspect([5, 0, 2, 4][index]);
     nodes[current].focus({ preventScroll: true });
     get("demo").scrollIntoView();
@@ -173,13 +175,6 @@ function pipeline() {
 }
 document.querySelector(".scenarios").addEventListener("click", pipeline);
 pipeline();
-const menu = document.querySelector("header details");
-document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && menu.open) {
-    menu.open = false;
-    menu.querySelector("summary").focus();
-  }
-});
 document.querySelector(".options").addEventListener("click", () => {
   document
     .querySelector(".cmd")
@@ -234,7 +229,6 @@ sound.onclick = () => {
   }
 };
 document.addEventListener("click", (event) => {
-  if (!event.target.closest("summary")) menu.open = false;
   const target = event.target.closest("button,a,summary");
   if (!target || !enabled || target.id === "cycle3d") return;
   if (target.closest("#graph,.art,#chart,.related")) {

@@ -1,10 +1,8 @@
 # Configuration
 
-> Guide for the local 0.6.0 preparation, not yet published. [Local installation and migration](migration-0.6.md).
-
 English · [Español](configuration.es.md)
 
-`autopsia.config.json` lives in the scanned project root. Generate it with `npx autopsia-rn@0.6.0 init`, then review it against your actual architecture.
+`autopsia.config.json` lives in the scanned project root. `npx autopsia-rn init` creates it with the layers it detects; this page explains each field for when you want to adjust it.
 
 ```json
 {
@@ -81,32 +79,33 @@ In a TypeScript project, JavaScript files are analyzed only when they belong to 
 
 ## Baseline and comparisons
 
-`autopsia-baseline.json` is separate from the configuration. `--update-baseline` records current unsuppressed debt; commit and review it. `--no-baseline` ignores it for one scan.
+`autopsia-baseline.json` is separate from the configuration. `accept` records the current findings in it; commit and review it. `--no-baseline` ignores it for one check.
 
-`--compare before.json` reports new, resolved and persistent occurrences, including tolerated debt, plus classified-file coverage changes. It does not alter CI decisions or update the baseline. Compare the same project and configuration; changing rules or patterns also changes results. Reports without coverage metadata show `N/A`.
+`compare before.json` reports new, resolved and persistent occurrences, including tolerated debt, plus classified-file coverage changes. It does not alter CI decisions or update the baseline. Compare the same project and configuration; changing rules or patterns also changes results. Reports without coverage metadata show `N/A`.
 
-## CLI reference
+## Features
 
-| Flag | Behavior |
+Isolates independent folders such as `src/features/cart` and `src/features/login`:
+
+```json
+"features": {
+  "patterns": ["src/features/*"],
+  "enforcePublicApi": true,
+  "allowedCrossImports": { "checkout": ["auth"] },
+  "isolated": false
+}
+```
+
+| Field | Behavior |
 |---|---|
-| `--lang en\|es` | Terminal and HTML language; English by default. Accepted before or after subcommand. |
-| `-c, --config <file>` | Config path; normally `autopsia.config.json` in the scanned root. |
-| `-o, --output <file>` | Write the complete canonical JSON report. |
-| `--html [file]` | Generate offline HTML; defaults to `autopsia-report.html`. |
-| `--open` | Open HTML in the browser; implies `--html`. |
-| `--ci` | Fail on new errors or incomplete strict analysis. |
-| `--max-warnings <n>` | With `--ci`, also fail when new warnings exceed `n`. |
-| `--format cli\|github\|json` | Output format. `json` prints only the report to stdout. |
-| `--update-baseline` | Record current debt. |
-| `--no-baseline` | Ignore saved baseline. |
-| `--compare <file>` | Compare against a previous JSON report. |
-| `--tsconfig <file>` | Explicit tsconfig for path aliases; defaults to the scanned root's tsconfig. |
+| `patterns` | Where the features live |
+| `enforcePublicApi` | From outside, only their `index.ts` can be imported (on by default) |
+| `allowedCrossImports` | Which features each one may use. Features not listed have no limit |
+| `isolated` | No feature may use another one in the same folder. This is the [Feature-Sliced Design](recipes/feature-sliced.md) rule |
 
-`scan` defaults to the current directory. `init --force` overwrites an existing configuration. Language never changes JSON identity fields or baseline matching. Optional diagnostic metadata is additive; old report text remains displayable.
+## Presets and exact paths
 
-## Reviewable preset and exact paths
-
-`init --preset react-native --dry-run` previews the proposal without writing; omit `--dry-run` to create it. The presets are `react-native`, `expo` and `web`. Without `--preset`, `init` uses `web` when the project's `package.json` is a web one, and the previous detection otherwise. No mode overwrites without `--force`.
+`init --preset react-native --dry-run` previews the proposal without writing; omit `--dry-run` to create it. The presets are `react-native`, `expo`, `web` and [`feature-sliced`](recipes/feature-sliced.md). Without `--preset`, `init` picks one from the project's structure and `package.json`. No mode overwrites without `--force`.
 
 The `web` preset recognizes `src/`, a Next project without `src/`, and Remix's `app/`. If a `domain` layer exists it keeps the layers below. Otherwise it proposes one layer per usual folder:
 
@@ -138,25 +137,8 @@ Only present target layers are included. The preset adds `src/application`, `src
 { "name": "composition", "files": ["App.tsx"], "patterns": ["src/app/*", "src/di/*"], "allowedDependencies": ["presentation", "domain"] }
 ```
 
-`files` is optional: exact paths relative to the root, case-sensitive and using `/`. Absolute paths, wildcards, empty segments, `.` and `..` are rejected. A layer needs at least one entry in `patterns` or `files`; both can be combined. `files: ["App.tsx"]` does not match `src/App.tsx`. Patterns retain their previous semantics. Matches across different layers remain ambiguous, whether exact or pattern-based.
+`files` is optional: exact paths relative to the root, case-sensitive and using `/`. Absolute paths, wildcards, empty segments, `.` and `..` are rejected. A layer needs at least one entry in `patterns` or `files`; both can be combined. `files: ["App.tsx"]` does not match `src/App.tsx`. Matches across different layers remain ambiguous, whether exact or pattern-based.
 
-## verify
+## `doctor` report as JSON
 
-```bash
-npx autopsia-rn verify . --output verify.json
-```
-
-Runs the scan plus the project's own type check, lint and tests, in parallel. Accepts `-c/--config`, `--tsconfig`, `-o/--output`, `--timeout <seconds>` per check (600 by default) and `--lang`. `0`: every check passed; `1`: a check failed or evidence is missing; `2`: invalid arguments.
-
-It executes scripts from `package.json`, so only run it on projects you trust. Scripts with `--fix`, `--write` or `--watch` are never run.
-
-## doctor
-
-```bash
-npx autopsia-rn@0.6.0 doctor . --lang es --output doctor.json
-npx autopsia-rn@0.6.0 doctor . --config autopsia.config.json --tsconfig tsconfig.json
-```
-
-Accepts `[path]`, `-c/--config`, `--tsconfig`, `-o/--output` and `--lang en|es` before or after the subcommand. `0`: ready without blockers; `1`: incomplete readiness/coverage; `2`: invalid arguments, malformed configuration or execution failure.
-
-Stable JSON uses `schemaVersion: 1`, `status` (`ready`, `incomplete`, `error`), configuration paths, `typescriptVersion`, `totalFiles`, `coverage` (null when unavailable), `detected` and `issues`. Each issue contains `code`, canonical message, recommendation, translation metadata and location when available. Ambiguities include `matches` with layer, patterns and exact files. Language changes only terminal presentation, not JSON. Recommendations are never applied automatically.
+`npx autopsia-rn doctor -o doctor.json` stores `schemaVersion`, `status` (`ready`, `incomplete` or `error`), the configuration paths, `coverage`, `detected` and `issues`. Each issue has a code, a message, a recommendation and its location. Ambiguous layers include the patterns that match.

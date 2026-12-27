@@ -12,7 +12,7 @@
     [-0.85, -1.32, -1.05],
     [0.95, -1.32, -1.06],
   ];
-  const colors = ["#ff4965", "#ffaf8d", "#72d8cc", "#99acfd"];
+  const colors = ["#8f80ff", "#34c6c0", "#f2b04f", "#5aa2ff"];
   const depth = [-1.32, -0.43, 0.53, 1.43];
   const order = ["presentation", "domain", "data", "infrastructure"];
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");

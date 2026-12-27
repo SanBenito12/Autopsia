@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Modular Feature-Based Architecture with Autopsia — Autopsia</title>
+<meta name="description" content="Feature-based architecture groups code by business domain (e.g., src/features/auth, src/features/checkout, src/features/profile). The biggest architectural challenge in growing teams is cross-feature ">
+<meta name="theme-color" content="#0c0b0c">
+<meta property="og:title" content="Modular Feature-Based Architecture with Autopsia — Autopsia">
+<meta property="og:image" content="https://sanbenito12.github.io/Autopsia/og.png">
+<link rel="canonical" href="https://sanbenito12.github.io/Autopsia/guide/features.html">
+<link rel="alternate" hreflang="en" href="https://sanbenito12.github.io/Autopsia/guide/features.html">
+<link rel="alternate" hreflang="es" href="https://sanbenito12.github.io/Autopsia/guide/es/features.html">
+<link rel="icon" href="../favicon.svg">
+<link rel="stylesheet" href="../autopsia.css">
+<link rel="stylesheet" href="../guide.css">
+<script src="../guide.js" defer></script>
+</head>
+<body class="guide" data-copied="copied" data-empty="No matches">
+<a class="skip" href="#content">Skip to content</a>
+<header class="site">
+<a class="brand" href="../index.html"><img src="../logo.svg" alt="" width="26" height="26">Autopsia</a>
+<nav aria-label="Main">
+<a href="index.html" aria-current="true">Docs</a>
+<a href="../index.html#demo">Demo</a>
+<a href="../index.html#download">Download</a>
+<a href="https://github.com/SanBenito12/Autopsia">GitHub</a>
+</nav>
+<a class="lang" href="es/features.html" lang="es" aria-label="Español">ES</a>
+</header>
+<div class="shell">
+<div class="side">
+<input id="search" type="search" placeholder="Search the guide" aria-label="Search the guide" autocomplete="off">
+<div id="results" aria-live="polite"></div>
+<button id="contents" type="button" aria-expanded="false" hidden>Contents</button>
+<nav id="pages" aria-label="Guide">
+<h2>Start</h2>
+<ul><li><a href="index.html">Getting started</a></li>
+<li><a href="commands.html">Commands</a></li>
+<li><a href="desktop.html">Desktop app</a></li></ul>
+<h2>Reference</h2>
+<ul><li><a href="configuration.html">Configuration</a></li>
+<li><a href="rules.html">Rules</a></li>
+<li><a href="ci.html">CI</a></li></ul>
+<h2>Recipes</h2>
+<ul><li><a href="feature-sliced.html">Feature-Sliced Design</a></li>
+<li><a href="features.html" aria-current="page">Isolated features</a><ul><li><a href="#feature-structure-convention">Feature Structure Convention</a></li><li><a href="#configuration">Configuration</a></li><li><a href="#allowed-vs-blocked-imports">Allowed vs. Blocked Imports</a></li><li><a href="#immediate-feedback">Immediate Feedback</a></li></ul></li>
+<li><a href="expo-router.html">Expo Router</a></li></ul>
+</nav>
+</div>
+<main id="content">
+<h1>Modular Feature-Based Architecture with Autopsia</h1>
+<p>Feature-based architecture groups code by business domain (e.g., <code>src/features/auth</code>, <code>src/features/checkout</code>, <code>src/features/profile</code>). The biggest architectural challenge in growing teams is <strong>cross-feature leaks</strong>, where one feature imports private internals from another.</p>
+<p>Autopsia enforces strict <strong>Public API boundaries</strong> between features.</p>
+<h2 id="feature-structure-convention"><a href="#feature-structure-convention">Feature Structure Convention</a></h2>
+<p>Each feature should have a public entry point (<code>index.ts</code>):</p>
+<div class="code"><button type="button">copy</button><pre><code>src/features/
+├── auth/
+│   ├── components/
+│   │   └── SecretModal.tsx      &lt;-- Private internal
+│   ├── services/
+│   │   └── authClient.ts        &lt;-- Private internal
+│   └── index.ts                 &lt;-- Public API (only allowed entry)
+└── checkout/
+    ├── screens/
+    │   └── CheckoutScreen.tsx
+    └── index.ts</code></pre></div>
+<h2 id="configuration"><a href="#configuration">Configuration</a></h2>
+<p>Add the <code>features</code> block in <code>autopsia.config.json</code>:</p>
+<div class="code"><button type="button">copy</button><pre><code>{
+  &quot;features&quot;: {
+    &quot;patterns&quot;: [&quot;src/features/*&quot;, &quot;features/*&quot;],
+    &quot;enforcePublicApi&quot;: true,
+    &quot;allowedCrossImports&quot;: {
+      &quot;checkout&quot;: [&quot;auth&quot;, &quot;products&quot;],
+      &quot;auth&quot;: []
+    }
+  }
+}</code></pre></div>
+<ul>
+<li><code>enforcePublicApi: true</code> (default): Only imports targeting <code>features/&lt;name&gt;/index.ts</code> are permitted from outside that feature.</li>
+<li><code>allowedCrossImports</code>: Explicitly declare which features may import other features.</li>
+</ul>
+<h2 id="allowed-vs-blocked-imports"><a href="#allowed-vs-blocked-imports">Allowed vs. Blocked Imports</a></h2>
+<h3 id="-blocked-private-internal-import"><a href="#-blocked-private-internal-import">❌ Blocked (Private Internal Import)</a></h3>
+<div class="code"><button type="button">copy</button><pre><code><i>// In src/features/checkout/screens/CheckoutScreen.tsx</i>
+import { SecretModal } from '../../auth/components/SecretModal';
+<i class="bad">// ✖ Violation: Feature &quot;checkout&quot; cannot import private internals of &quot;auth&quot;</i></code></pre></div>
+<h3 id="-allowed-public-api-contract"><a href="#-allowed-public-api-contract">✅ Allowed (Public API Contract)</a></h3>
+<div class="code"><button type="button">copy</button><pre><code><i>// In src/features/checkout/screens/CheckoutScreen.tsx</i>
+import { useAuth, UserProfile } from '../../auth';
+<i class="good">// ✔ Clean: Consumes through auth/index.ts</i></code></pre></div>
+<h3 id="-allowed-internal-to-same-feature"><a href="#-allowed-internal-to-same-feature">✅ Allowed (Internal to Same Feature)</a></h3>
+<div class="code"><button type="button">copy</button><pre><code><i>// In src/features/auth/screens/LoginScreen.tsx</i>
+import { SecretModal } from '../components/SecretModal';
+<i class="good">// ✔ Clean: Both files belong to the &quot;auth&quot; feature</i></code></pre></div>
+<h2 id="immediate-feedback"><a href="#immediate-feedback">Immediate Feedback</a></h2>
+<p>Verify feature boundaries anytime:</p>
+<div class="code"><button type="button">copy</button><pre><code>npx autopsia-rn scan</code></pre></div>
+<p>Or watch live during development:</p>
+<div class="code"><button type="button">copy</button><pre><code>npx autopsia-rn watch</code></pre></div>
+
+<p class="edit"><a href="https://github.com/SanBenito12/Autopsia/edit/main/docs/recipes/features-architecture.md">Suggest a change to this page</a></p>
+<nav class="next"><a rel="prev" href="feature-sliced.html">Feature-Sliced Design</a><a rel="next" href="expo-router.html">Expo Router</a></nav>
+</main>
+</div>
+</body>
+</html>

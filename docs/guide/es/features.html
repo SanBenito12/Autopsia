@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arquitectura Modular Basada en Features con Autopsia — Autopsia</title>
+<meta name="description" content="La arquitectura basada en features agrupa el código por dominio de negocio (src/features/auth, src/features/checkout, src/features/profile). El principal desafío de diseño en equipos medianos y grande">
+<meta name="theme-color" content="#0c0b0c">
+<meta property="og:title" content="Arquitectura Modular Basada en Features con Autopsia — Autopsia">
+<meta property="og:image" content="https://sanbenito12.github.io/Autopsia/og.png">
+<link rel="canonical" href="https://sanbenito12.github.io/Autopsia/guide/es/features.html">
+<link rel="alternate" hreflang="en" href="https://sanbenito12.github.io/Autopsia/guide/features.html">
+<link rel="alternate" hreflang="es" href="https://sanbenito12.github.io/Autopsia/guide/es/features.html">
+<link rel="icon" href="../../favicon.svg">
+<link rel="stylesheet" href="../../autopsia.css">
+<link rel="stylesheet" href="../../guide.css">
+<script src="../../guide.js" defer></script>
+</head>
+<body class="guide" data-copied="copiado" data-empty="Sin coincidencias">
+<a class="skip" href="#content">Ir al contenido</a>
+<header class="site">
+<a class="brand" href="../../index.es.html"><img src="../../logo.svg" alt="" width="26" height="26">Autopsia</a>
+<nav aria-label="Principal">
+<a href="index.html" aria-current="true">Docs</a>
+<a href="../../index.es.html#demo">Demo</a>
+<a href="../../index.es.html#download">Descargar</a>
+<a href="https://github.com/SanBenito12/Autopsia">GitHub</a>
+</nav>
+<a class="lang" href="../features.html" lang="en" aria-label="English">EN</a>
+</header>
+<div class="shell">
+<div class="side">
+<input id="search" type="search" placeholder="Buscar en la guía" aria-label="Buscar en la guía" autocomplete="off">
+<div id="results" aria-live="polite"></div>
+<button id="contents" type="button" aria-expanded="false" hidden>Contenido</button>
+<nav id="pages" aria-label="Guía">
+<h2>Empezar</h2>
+<ul><li><a href="index.html">Primeros pasos</a></li>
+<li><a href="commands.html">Comandos</a></li>
+<li><a href="desktop.html">App de escritorio</a></li></ul>
+<h2>Referencia</h2>
+<ul><li><a href="configuration.html">Configuración</a></li>
+<li><a href="rules.html">Reglas</a></li>
+<li><a href="ci.html">CI</a></li></ul>
+<h2>Recetas</h2>
+<ul><li><a href="feature-sliced.html">Feature-Sliced Design</a></li>
+<li><a href="features.html" aria-current="page">Features aisladas</a><ul><li><a href="#convención-de-estructura-por-features">Convención de Estructura por Features</a></li><li><a href="#configuración-en-autopsiaconfigjson">Configuración en autopsia.config.json</a></li><li><a href="#ejemplos-de-importaciones">Ejemplos de Importaciones</a></li><li><a href="#feedback-inmediato">Feedback Inmediato</a></li></ul></li>
+<li><a href="expo-router.html">Expo Router</a></li></ul>
+</nav>
+</div>
+<main id="content">
+<h1>Arquitectura Modular Basada en Features con Autopsia</h1>
+<p>La arquitectura basada en features agrupa el código por dominio de negocio (<code>src/features/auth</code>, <code>src/features/checkout</code>, <code>src/features/profile</code>). El principal desafío de diseño en equipos medianos y grandes es el <strong>acoplamiento no controlado entre features</strong>, donde un equipo importa detalles internos y privados de otro.</p>
+<p>Autopsia protege las <strong>fronteras de módulos</strong> imponiendo el uso de <strong>APIs Públicas</strong>.</p>
+<h2 id="convención-de-estructura-por-features"><a href="#convención-de-estructura-por-features">Convención de Estructura por Features</a></h2>
+<p>Cada feature expone un punto de entrada público (<code>index.ts</code>):</p>
+<div class="code"><button type="button">copiar</button><pre><code>src/features/
+├── auth/
+│   ├── components/
+│   │   └── SecretModal.tsx      &lt;-- Archivo privado interno
+│   ├── services/
+│   │   └── authClient.ts        &lt;-- Archivo privado interno
+│   └── index.ts                 &lt;-- API Pública (única entrada permitida)
+└── checkout/
+    ├── screens/
+    │   └── CheckoutScreen.tsx
+    └── index.ts</code></pre></div>
+<h2 id="configuración-en-autopsiaconfigjson"><a href="#configuración-en-autopsiaconfigjson">Configuración en <code>autopsia.config.json</code></a></h2>
+<p>Agrega el bloque <code>features</code>:</p>
+<div class="code"><button type="button">copiar</button><pre><code>{
+  &quot;features&quot;: {
+    &quot;patterns&quot;: [&quot;src/features/*&quot;, &quot;features/*&quot;],
+    &quot;enforcePublicApi&quot;: true,
+    &quot;allowedCrossImports&quot;: {
+      &quot;checkout&quot;: [&quot;auth&quot;, &quot;products&quot;],
+      &quot;auth&quot;: []
+    }
+  }
+}</code></pre></div>
+<ul>
+<li><code>enforcePublicApi: true</code> (por defecto): Sólo se permite importar desde fuera a través del <code>index.ts</code> de la feature.</li>
+<li><code>allowedCrossImports</code>: Define explícitamente qué features tienen permiso de importar a otras features.</li>
+</ul>
+<h2 id="ejemplos-de-importaciones"><a href="#ejemplos-de-importaciones">Ejemplos de Importaciones</a></h2>
+<h3 id="-bloqueado-importación-a-archivo-privado-interno"><a href="#-bloqueado-importación-a-archivo-privado-interno">❌ Bloqueado (Importación a archivo privado interno)</a></h3>
+<div class="code"><button type="button">copiar</button><pre><code><i>// En src/features/checkout/screens/CheckoutScreen.tsx</i>
+import { SecretModal } from '../../auth/components/SecretModal';
+<i class="bad">// ✖ Violación: Feature &quot;checkout&quot; no puede importar archivos privados de &quot;auth&quot;</i></code></pre></div>
+<h3 id="-permitido-consumo-a-través-de-la-api-pública"><a href="#-permitido-consumo-a-través-de-la-api-pública">✅ Permitido (Consumo a través de la API Pública)</a></h3>
+<div class="code"><button type="button">copiar</button><pre><code><i>// En src/features/checkout/screens/CheckoutScreen.tsx</i>
+import { useAuth, UserProfile } from '../../auth';
+<i class="good">// ✔ Válido: Consume mediante auth/index.ts</i></code></pre></div>
+<h3 id="-permitido-interno-a-la-misma-feature"><a href="#-permitido-interno-a-la-misma-feature">✅ Permitido (Interno a la misma feature)</a></h3>
+<div class="code"><button type="button">copiar</button><pre><code><i>// En src/features/auth/screens/LoginScreen.tsx</i>
+import { SecretModal } from '../components/SecretModal';
+<i class="good">// ✔ Válido: Ambos archivos pertenecen a la feature &quot;auth&quot;</i></code></pre></div>
+<h2 id="feedback-inmediato"><a href="#feedback-inmediato">Feedback Inmediato</a></h2>
+<p>Audita el aislamiento en cualquier momento:</p>
+<div class="code"><button type="button">copiar</button><pre><code>npx autopsia-rn scan</code></pre></div>
+<p>O vigila en vivo durante tu jornada de desarrollo:</p>
+<div class="code"><button type="button">copiar</button><pre><code>npx autopsia-rn watch</code></pre></div>
+
+<p class="edit"><a href="https://github.com/SanBenito12/Autopsia/edit/main/docs/recipes/features-architecture.es.md">Proponer un cambio en esta página</a></p>
+<nav class="next"><a rel="prev" href="feature-sliced.html">Feature-Sliced Design</a><a rel="next" href="expo-router.html">Expo Router</a></nav>
+</main>
+</div>
+</body>
+</html>

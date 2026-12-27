@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>App de escritorio — Autopsia</title>
+<meta name="description" content="La misma revisión que en la terminal, en una ventana. Está en español e inglés, y en claro y oscuro según tu sistema.">
+<meta name="theme-color" content="#0c0b0c">
+<meta property="og:title" content="App de escritorio — Autopsia">
+<meta property="og:image" content="https://sanbenito12.github.io/Autopsia/og.png">
+<link rel="canonical" href="https://sanbenito12.github.io/Autopsia/guide/es/desktop.html">
+<link rel="alternate" hreflang="en" href="https://sanbenito12.github.io/Autopsia/guide/desktop.html">
+<link rel="alternate" hreflang="es" href="https://sanbenito12.github.io/Autopsia/guide/es/desktop.html">
+<link rel="icon" href="../../favicon.svg">
+<link rel="stylesheet" href="../../autopsia.css">
+<link rel="stylesheet" href="../../guide.css">
+<script src="../../guide.js" defer></script>
+</head>
+<body class="guide" data-copied="copiado" data-empty="Sin coincidencias">
+<a class="skip" href="#content">Ir al contenido</a>
+<header class="site">
+<a class="brand" href="../../index.es.html"><img src="../../logo.svg" alt="" width="26" height="26">Autopsia</a>
+<nav aria-label="Principal">
+<a href="index.html" aria-current="true">Docs</a>
+<a href="../../index.es.html#demo">Demo</a>
+<a href="../../index.es.html#download">Descargar</a>
+<a href="https://github.com/SanBenito12/Autopsia">GitHub</a>
+</nav>
+<a class="lang" href="../desktop.html" lang="en" aria-label="English">EN</a>
+</header>
+<div class="shell">
+<div class="side">
+<input id="search" type="search" placeholder="Buscar en la guía" aria-label="Buscar en la guía" autocomplete="off">
+<div id="results" aria-live="polite"></div>
+<button id="contents" type="button" aria-expanded="false" hidden>Contenido</button>
+<nav id="pages" aria-label="Guía">
+<h2>Empezar</h2>
+<ul><li><a href="index.html">Primeros pasos</a></li>
+<li><a href="commands.html">Comandos</a></li>
+<li><a href="desktop.html" aria-current="page">App de escritorio</a><ul><li><a href="#descargar">Descargar</a></li><li><a href="#instalar-en-mac">Instalar en Mac</a></li><li><a href="#instalar-en-linux">Instalar en Linux</a></li><li><a href="#usarla">Usarla</a></li></ul></li></ul>
+<h2>Referencia</h2>
+<ul><li><a href="configuration.html">Configuración</a></li>
+<li><a href="rules.html">Reglas</a></li>
+<li><a href="ci.html">CI</a></li></ul>
+<h2>Recetas</h2>
+<ul><li><a href="feature-sliced.html">Feature-Sliced Design</a></li>
+<li><a href="features.html">Features aisladas</a></li>
+<li><a href="expo-router.html">Expo Router</a></li></ul>
+</nav>
+</div>
+<main id="content">
+<h1>App de escritorio</h1>
+<p>La misma revisión que en la terminal, en una ventana. Está en español e inglés, y en claro y oscuro según tu sistema.</p>
+<h2 id="descargar"><a href="#descargar">Descargar</a></h2>
+<div class="table"><table><thead><tr><th>Tu equipo</th><th>Archivo</th></tr></thead><tbody><tr><td>Mac con chip Apple (M1 o posterior)</td><td><code>Autopsia-0.8.0-arm64.dmg</code></td></tr><tr><td>Mac con procesador Intel</td><td><code>Autopsia-0.8.0.dmg</code></td></tr><tr><td>Linux de 64 bits</td><td><code>Autopsia-0.8.0.AppImage</code></td></tr></tbody></table></div>
+<p>Están en la <a href="https://github.com/SanBenito12/Autopsia/releases/latest">última versión publicada en GitHub</a>. Todavía no hay versión para Windows; ahí puedes usar <a href="commands.html">la terminal</a>.</p>
+<p>¿No sabes qué Mac tienes? Menú Apple → <strong>Acerca de esta Mac</strong>.</p>
+<h2 id="instalar-en-mac"><a href="#instalar-en-mac">Instalar en Mac</a></h2>
+<ol>
+<li>Abre el <code>.dmg</code> y arrastra <strong>Autopsia</strong> a <strong>Aplicaciones</strong>.</li>
+<li>La primera vez, haz clic derecho sobre Autopsia → <strong>Abrir</strong>.</li>
+</ol>
+<p>La app aún no está firmada con un certificado de Apple y por eso macOS avisa. Si dice que «está dañada», no lo está: es el bloqueo de archivos descargados. Ejecuta esto y ábrela de nuevo:</p>
+<div class="code"><button type="button">copiar</button><pre><code>xattr -cr /Applications/Autopsia.app</code></pre></div>
+<h2 id="instalar-en-linux"><a href="#instalar-en-linux">Instalar en Linux</a></h2>
+<div class="code"><button type="button">copiar</button><pre><code>chmod +x Autopsia-0.8.0.AppImage
+./Autopsia-0.8.0.AppImage</code></pre></div>
+<p>Si tu distribución no trae FUSE, añade <code>--appimage-extract-and-run</code> al final.</p>
+<h2 id="usarla"><a href="#usarla">Usarla</a></h2>
+<ol>
+<li>Pulsa <strong>Abrir proyecto</strong> o arrastra la carpeta a la ventana.</li>
+<li>Si el proyecto no tiene configuración, la app te propone una y la revisas antes de guardarla.</li>
+<li><strong>Diagnóstico</strong> lista los hallazgos con el código que los causa. Desde ahí abres el archivo en tu editor o copias el contexto para pedirle ayuda a una IA.</li>
+<li><strong>Radiografía</strong> dibuja el grafo por capas.</li>
+<li><strong>Vigilar cambios</strong> repite la revisión cada vez que guardas.</li>
+</ol>
+<p>La app lee tu proyecto en tu equipo. Solo escribe si guardas una configuración, aceptas hallazgos o exportas un reporte.</p>
+
+<p class="edit"><a href="https://github.com/SanBenito12/Autopsia/edit/main/docs/desktop.es.md">Proponer un cambio en esta página</a></p>
+<nav class="next"><a rel="prev" href="commands.html">Comandos</a><a rel="next" href="configuration.html">Configuración</a></nav>
+</main>
+</div>
+</body>
+</html>

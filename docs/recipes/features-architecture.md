@@ -6,9 +6,7 @@ Feature-based architecture groups code by business domain (e.g., `src/features/a
 
 Autopsia enforces strict **Public API boundaries** between features.
 
----
-
-## 1. Feature Structure Convention
+## Feature Structure Convention
 
 Each feature should have a public entry point (`index.ts`):
 
@@ -26,9 +24,7 @@ src/features/
     └── index.ts
 ```
 
----
-
-## 2. Configuration
+## Configuration
 
 Add the `features` block in `autopsia.config.json`:
 
@@ -48,9 +44,7 @@ Add the `features` block in `autopsia.config.json`:
 - `enforcePublicApi: true` (default): Only imports targeting `features/<name>/index.ts` are permitted from outside that feature.
 - `allowedCrossImports`: Explicitly declare which features may import other features.
 
----
-
-## 3. Allowed vs. Blocked Imports
+## Allowed vs. Blocked Imports
 
 ### ❌ Blocked (Private Internal Import)
 ```ts
@@ -73,9 +67,7 @@ import { SecretModal } from '../components/SecretModal';
 // ✔ Clean: Both files belong to the "auth" feature
 ```
 
----
-
-## 4. Immediate Feedback
+## Immediate Feedback
 
 Verify feature boundaries anytime:
 
@@ -86,5 +78,5 @@ npx autopsia-rn scan
 Or watch live during development:
 
 ```bash
-npx autopsia-rn scan --watch
+npx autopsia-rn watch
 ```
