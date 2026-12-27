@@ -19,7 +19,7 @@ Están en la [última versión publicada en GitHub](https://github.com/SanBenito
 ## Instalar en Mac
 
 1. Abre el `.dmg` y arrastra **Autopsia** a **Aplicaciones**.
-2. La primera vez, haz clic derecho sobre Autopsia → **Abrir**.
+2. Ábrela. La primera vez macOS la bloquea: ve a **Ajustes del Sistema → Privacidad y seguridad** y pulsa **Abrir de todos modos**.
 
 La app aún no está firmada con un certificado de Apple y por eso macOS avisa. Si dice que «está dañada», no lo está: es el bloqueo de archivos descargados. Ejecuta esto y ábrela de nuevo:
 

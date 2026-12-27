@@ -19,7 +19,7 @@ Not sure which Mac you have? Apple menu → **About This Mac**.
 ## Install on a Mac
 
 1. Open the `.dmg` and drag **Autopsia** to **Applications**.
-2. The first time, right-click Autopsia → **Open**.
+2. Open it. The first time macOS blocks it: go to **System Settings → Privacy & Security** and click **Open Anyway**.
 
 The app is not signed with an Apple certificate yet, so macOS warns you. If it says the app “is damaged”, it is not: that is how macOS blocks downloaded files. Run this and open it again:
 

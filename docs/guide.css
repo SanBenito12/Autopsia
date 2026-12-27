@@ -123,6 +123,9 @@
   padding-left: 22px;
   margin: 0 0 20px;
 }
+.guide main ol {
+  padding-left: 32px;
+}
 .guide main li {
   margin: 7px 0;
 }
@@ -156,6 +159,10 @@
   font: 0.91rem/1.7 var(--mono);
   color: #e9e2de;
   tab-size: 2;
+}
+.code code {
+  display: inline-block;
+  padding-right: 80px;
 }
 .code button {
   position: absolute;
@@ -244,5 +251,8 @@
   .code pre {
     padding: 42px 14px 14px;
     font-size: 0.84rem;
+  }
+  .code code {
+    padding-right: 14px;
   }
 }
