@@ -147,10 +147,19 @@ const edges = [
   [7, 6, "cycle"],
 ];
 // Each group of tabs shows one panel; links to a hidden panel open it first.
+const captions = {
+  loop: get("graph-caption").textContent,
+  diagram: t("Las flechas rojas indican imports prohibidos.", "Red arrows mark forbidden imports."),
+  xray: t("Arrastra o usa las flechas para girar. Toca un archivo para explorarlo.", "Drag or use the arrow keys to rotate. Pick a file to explore it."),
+  memory: get("practice-caption").textContent,
+  rules: t("Compara el código antes y después de corregirlo.", "Compare the original code with the fix."),
+  playground: t("Edita un ejemplo y comprueba el resultado en tu navegador.", "Edit an example and check the result in your browser."),
+};
 function showPanel(id) {
   const panel = get(id);
   if (!panel?.matches(".view")) return;
   const group = panel.parentElement;
+  group.previousElementSibling.querySelector("p").textContent = captions[id];
   for (const view of group.querySelectorAll(".view"))
     view.hidden = view !== panel;
   for (const tab of group.querySelectorAll(".tabs button"))
@@ -160,6 +169,7 @@ document.addEventListener("click", ({ target }) => {
   const opener = target.closest("[data-panel],a[href^='#']");
   if (opener) showPanel(opener.dataset.panel ?? opener.hash.slice(1));
 });
+window.addEventListener("hashchange", () => showPanel(location.hash.slice(1)));
 if (location.hash) {
   showPanel(location.hash.slice(1));
   get(location.hash.slice(1))?.scrollIntoView();
@@ -167,24 +177,30 @@ if (location.hash) {
 
 let current = 0,
   fixed = false;
+// Keep technical filenames in the inspector and use readable labels on small screens.
+const compactNames = ["Home", "Profile", "Repository", "Event", "Client", "UseCase", "helperA", "helperB"];
+function fileLabel(parent, index, tag) {
+  append(parent, tag, files[index][0], "full-name");
+  append(parent, tag, compactNames[index], "short-name");
+}
 const graph = get("graph");
 const nodes = files.map(([name, layer], i) => {
   const node = append(graph, "button", "");
   node.dataset.layer = layer;
   append(node, "small", layer);
-  append(node, "span", name);
-  node.addEventListener("click", (event) => {
-    inspect(i);
-    if (event.detail && matchMedia("(max-width: 900px)").matches) {
-      get("details").querySelector("h3").scrollIntoView({ block: "nearest" });
-    }
-  });
+  fileLabel(node, i, "span");
+  node.title = name;
+  node.onclick = () => inspect(i);
   return node;
 });
 function connections() {
   return fixed ? edges.slice(0, -1) : edges;
 }
+function fileFindings(i) {
+  return (fixed && i === 6) ? [] : (files[i][2].findings || []);
+}
 function draw() {
+  if (!graph.clientWidth) return;
   const lines = graph.querySelector("g");
   lines.replaceChildren();
   for (const [from, to, type] of connections()) {
@@ -237,28 +253,42 @@ function draw() {
     path.classList.toggle("cycle", type === "cycle" && !fixed);
     path.classList.toggle("active", current === from || current === to);
     lines.append(path);
+    if (current === from || current === to) {
+      const pulse = path.cloneNode();
+      pulse.removeAttribute("marker-end");
+      pulse.classList.add("traveler");
+      pulse.setAttribute("pathLength", "100");
+      lines.append(pulse);
+    }
   }
 }
 function inspect(i) {
   current = i;
-  const [name, layer, example] = files[i];
+  const [name, , example] = files[i];
   const details = get("details");
+  const nearby = new Set(connections().flatMap(([a, b]) =>
+    a === i ? [b] : b === i ? [a] : []));
+
   details.replaceChildren();
   nodes.forEach((node, j) => {
     node.setAttribute("aria-pressed", i === j);
+    node.setAttribute("aria-label", files[j][1] + " / " + files[j][0] +
+      (fileFindings(j).length ? t(", con hallazgos", ", has findings") : ""));
+    node.classList.toggle("neighbor", nearby.has(j));
     node.classList.toggle(
       "flag",
-      !!files[j][2].findings && !(fixed && j === 6),
+      fileFindings(j).length > 0,
     );
   });
-  append(details, "small", layer);
-  append(details, "h3", name);
   append(
     details,
     "code",
     fixed && i === 7 ? "1  export const b = () => 1;" : example.code,
   );
-  const findings = fixed && i === 6 ? [] : example.findings || [];
+  const findings = fileFindings(i);
+  get("graph-selection").textContent = name + " · " + (findings.length
+    ? findings.length + (findings.length === 1 ? t(" hallazgo", " finding") : t(" hallazgos", " findings"))
+    : t("Sin hallazgos", "No findings"));
   for (const [rule, description] of findings) {
     append(details, "strong", rule);
     append(details, "p", description);
@@ -295,6 +325,18 @@ function inspect(i) {
   draw();
 }
 function updateGraph() {
+  captions.loop = fixed
+    ? t("helperB ya no importa helperA. La dependencia ahora va en un solo sentido.", "helperB no longer imports helperA. The dependency now goes one way.")
+    : t("Dos archivos se importan entre sí. Una sola línea cierra el ciclo.", "Two files import each other. One line closes the loop.");
+  if (!get("loop").hidden) get("graph-caption").textContent = captions.loop;
+  get("loop").classList.toggle("severed", fixed);
+  get("cut").textContent = fixed
+    ? t("Restaurar ciclo", "Restore cycle")
+    : t("Romper ciclo", "Break cycle");
+  get("loop-state").textContent = fixed ? "A → B" : "A → B → A";
+  get("return-import").textContent = fixed
+    ? "export const b = () => 1;"
+    : "import { a } from './helperA';";
   get("counts").textContent = t(
     "8 archivos · " +
       connections().length +
@@ -328,6 +370,15 @@ get("fix").onclick = () => {
   updateGraph();
   compare(fixed ? 1 : 0);
 };
+get("cut").onclick = () => get("fix").click();
+for (const file of document.querySelectorAll("[data-file]")) {
+  file.onclick = () => {
+    showPanel("diagram");
+    inspect(Number(file.dataset.file));
+    nodes[current].focus({ preventScroll: true });
+    get("demo").scrollIntoView();
+  };
+}
 new ResizeObserver(draw).observe(graph);
 updateGraph();
 
@@ -435,33 +486,53 @@ function compare(index) {
   document
     .querySelectorAll(".scenarios button")
     .forEach((button, i) => button.setAttribute("aria-pressed", i === index));
-  const verdict = get("verdict");
-  verdict.textContent = failed
+  const diff = get("diff");
+  diff.replaceChildren();
+  const [file, change, caption] = [
+    ["ProfileScreen.tsx", files[1][2].code.slice(3),
+      t("Los cinco hallazgos ya estaban en main.", "All five findings already existed on main.")],
+    ["helperB.ts", "− import { a } from './helperA';",
+      t("Se elimina el ciclo. Quedan cuatro hallazgos conocidos.", "Cycle removed. Four known findings remain.")],
+    ["ProfileScreen.tsx", "+ import axios from 'axios';",
+      t("La pantalla importa Axios directamente. Aparece un sexto hallazgo.", "Direct Axios import in the screen. A sixth finding appears.")],
+  ][index];
+  append(diff, "small", file);
+  append(diff, "code", change, index ? "removed" : "");
+  if (index === 1) {
+    append(diff, "code", "− export const b = () => a() - 1;", "removed");
+    append(diff, "code", "+ export const b = () => 1;", "added");
+  }
+  get("scan-count").textContent = "PR · " + [5, 4, 6][index];
+  get("ci").classList.toggle("blocked", failed);
+  get("verdict").textContent = failed
     ? t("× CI bloqueada", "× CI failed")
     : t("✓ CI aprobada", "✓ CI passed");
-  verdict.className = failed ? "failed" : "clean";
-  const comparison = get("comparison");
-  comparison.replaceChildren();
-  const count = index === 1 ? 4 : 5;
-  const meter = append(comparison, "div", "", "meter");
-  for (let n = 0; n < 5; n++)
-    append(meter, "span", n < count ? "" : "✓", n < count ? "" : "resolved");
-  if (failed) append(meter, "span", "+", "fresh");
-  const captions = [
-    t(
-      "Los cinco hallazgos ya estaban en la referencia. El análisis termina sin errores nuevos.",
-      "All five findings were in the baseline. The scan finishes without new errors.",
-    ),
-    t(
-      "Al romper el ciclo quedan cuatro hallazgos conocidos. Se resolvió uno y no apareció ninguno nuevo.",
-      "Breaking the cycle leaves four known issues. One is resolved and none are new.",
-    ),
-    t(
-      "Simulación de un pull request que añade una llamada a Axios en ProfileScreen. Este sexto hallazgo es nuevo y bloquea el cambio.",
-      "Simulated pull request adding an Axios call to ProfileScreen. This sixth finding is new and blocks the change.",
-    ),
-  ];
-  append(comparison, "p", captions[index]);
+  get("reason-ci").textContent = caption;
 }
 select(".scenarios", (_, i) => compare(i));
-compare(0);
+compare(2);
+
+const system = get("system");
+const installer = get("installer");
+function updateInstaller() {
+  installer.href = system.value;
+  installer.textContent = t("Descargar ", "Download ") +
+    (system.value.endsWith(".dmg") ? ".dmg" : "AppImage") + " ↓";
+}
+system.addEventListener("change", updateInstaller);
+updateInstaller();
+
+// Sorted scan times in ms. The middle observation is the median.
+const batches = [
+  [[3625, 3765, 3771, 4458, 4478], [2995, 3000, 3009, 3108, 3213]],
+  [[2340, 2422, 2578, 3029, 3774], [1804, 1954, 2013, 2515, 2808]],
+];
+batches.forEach((batch, index) => {
+  const measurements = append(get("measurements"), "div", "");
+  append(measurements, "b", t("Tanda ", "Batch ") + (index + 1));
+  batch.forEach((times, row) => {
+    const name = row ? "Zustand" : "Autopsia";
+    append(measurements, "p", name + " · " + times.join(", ") + " ms · " +
+      t("mediana ", "median ") + (times[2] / 1000).toFixed(3) + " s");
+  });
+});

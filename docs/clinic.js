@@ -46,8 +46,24 @@ users.post('/', zValidator('json', userSchema), async (c) => {
   return c.json(await saveUser(user), 201);
 });`,
     ],
+    [
+      `import express from 'express';
+
+const users = express.Router();
+users.post('/', async (req, res) => {
+  const user = req.body;
+  res.status(201).json(await saveUser(user));
+});`,
+      `import express from 'express';
+
+const users = express.Router();
+users.post('/', async (req, res) => {
+  const user = userSchema.parse(req.body);
+  res.status(201).json(await saveUser(user));
+});`,
+    ],
   ];
-  const files = ["presentation / Events.tsx", "presentation / Events.tsx", "presentation / Events.tsx", "routes / users.ts"];
+  const files = ["presentation / Events.tsx", "presentation / Events.tsx", "presentation / Events.tsx", "routes / users.ts", "routes / users.ts"];
   const editor = get("editor"),
     result = get("result");
   let example = 0,
@@ -65,7 +81,7 @@ users.post('/', zValidator('json', userSchema), async (c) => {
         if (child && typeof child === "object") stack.push(child);
     }
   }
-  /** Lee c.req.json() en una ruta sin validador y sin pasarlo por un esquema. */
+  /** Lee c.req.json() o req.body en una ruta sin validador y sin pasarlo por un esquema. */
   function unvalidatedBody(route) {
     if (!["post", "put", "patch"].includes(route.callee?.property?.name)) return;
     const handler = route.arguments.at(-1);
@@ -74,6 +90,12 @@ users.post('/', zValidator('json', userSchema), async (c) => {
     if (!handler?.body || route.arguments.some(isValidator)) return;
     let read;
     walk(handler.body, (n) => {
+      if (
+        n.type === "MemberExpression" &&
+        n.object.name === "req" &&
+        handler.params?.[0]?.name === "req" &&
+        n.property.name === "body"
+      ) read = n;
       if (n.type !== "CallExpression") return;
       const method = n.callee.property?.name;
       if (/^(safeParse|parse)(Async)?$/.test(method)) return false;
@@ -119,10 +141,15 @@ users.post('/', zValidator('json', userSchema), async (c) => {
         flag(
           body,
           "contracts",
-          t(
-            "Valida los datos con zValidator y léelos con c.req.valid('json').",
-            "Validate the data with zValidator and read it with c.req.valid('json').",
-          ),
+          body.type === "MemberExpression"
+            ? t(
+                "Valida req.body con un esquema antes de usar los datos.",
+                "Validate req.body against a schema before using the data.",
+              )
+            : t(
+                "Valida los datos con zValidator y léelos con c.req.valid('json').",
+                "Validate the data with zValidator and read it with c.req.valid('json').",
+              ),
         );
       if (
         node.type !== "CallExpression" ||
@@ -176,6 +203,67 @@ users.post('/', zValidator('json', userSchema), async (c) => {
     });
     return issues.sort((a, b) => a.line - b.line);
   }
+  function checkSnippet(parser, source) {
+    return findings(parser.parse(source, {
+      sourceType: "module",
+      plugins: ["typescript", "jsx"],
+    }));
+  }
+
+  // Time only parsing and the demo rules. Never run code or read editor drafts.
+  const measure = get("measure");
+  const workloads = document.querySelectorAll(".runs button");
+  const pixels = get("pixels");
+  const samples = templates.flat();
+  const summary = get("scan-summary");
+  let count = 100;
+  function prepare() {
+    pixels.style.setProperty("--columns", count === 500 ? 50 : count === 100 ? 25 : 10);
+    pixels.replaceChildren();
+    for (let i = 0; i < count; i++) append(pixels, "i", "");
+    get("elapsed").textContent = "— ms";
+    summary.textContent = t("Un punto por fragmento", "One dot per snippet");
+  }
+  select(".runs", (button) => {
+    count = Number(button.textContent);
+    prepare();
+  });
+  prepare();
+  measure.onclick = async () => {
+    measure.disabled = true;
+    summary.parentElement.setAttribute("aria-busy", "true");
+    workloads.forEach(button => button.disabled = true);
+    prepare();
+    summary.textContent = t("Analizando…", "Scanning…");
+    try {
+      const parser = (await import("./assets/parser.mjs")).default;
+      let elapsed = 0, total = 0;
+      const batch = count / 25;
+      for (let start = 0; start < count; start += batch) {
+        // Yield to input without tying the benchmark to the display frame rate.
+        if (globalThis.scheduler?.yield) await globalThis.scheduler.yield();
+        else await new Promise(resolve => setTimeout(resolve, 0));
+        const results = [];
+        const begin = performance.now();
+        for (let i = start; i < start + batch; i++) {
+          results.push(checkSnippet(parser, samples[i % samples.length]).length);
+        }
+        elapsed += performance.now() - begin;
+        results.forEach((n, j) => {
+          pixels.children[start + j].className = n ? "issue" : "passed";
+          total += n;
+        });
+        get("elapsed").textContent = elapsed.toFixed(1) + " ms";
+      }
+      summary.textContent = total + t(" hallazgos en rojo", " findings in red");
+    } catch {
+      summary.textContent = t("Error del analizador. Vuelve a intentarlo.", "Analyzer error. Try again.");
+    } finally {
+      summary.parentElement.setAttribute("aria-busy", "false");
+      measure.disabled = false;
+      workloads.forEach(button => button.disabled = false);
+    }
+  };
   async function analyze() {
     clearTimeout(pending);
     const id = ++revision;
@@ -199,11 +287,7 @@ users.post('/', zValidator('json', userSchema), async (c) => {
     }
     if (id !== revision) return;
     try {
-      const tree = parser.parse(editor.value, {
-        sourceType: "module",
-        plugins: ["typescript", "jsx"],
-      });
-      const issues = findings(tree);
+      const issues = checkSnippet(parser, editor.value);
       if (!issues.length)
         append(
           result,
@@ -291,6 +375,20 @@ users.post('/', zValidator('json', userSchema), async (c) => {
     trace = get("trace"),
     auto = get("auto");
   let interval;
+  const cleanup = get("cleanup");
+  const leakCaption = captions.memory;
+  let cleaned = false;
+  // One simulated retained interval per cell, up to the slider limit.
+  const cells = Array.from({ length: Number(step.max) }, (_, i) => {
+    const cell = append(get("bloodstream"), "i", "");
+    cell.style.setProperty("--turn", ((i * 47) % 140 - 70) + "deg");
+    cell.style.setProperty("--delay", -i * .71 + "s");
+    return cell;
+  });
+  cleanup.onclick = () => {
+    cleaned = !cleaned;
+    plot();
+  };
   function plot() {
     const n = Number(step.value);
     trace.replaceChildren();
@@ -300,43 +398,43 @@ users.post('/', zValidator('json', userSchema), async (c) => {
       el.textContent = label;
       trace.append(el);
     }
+    const active = cleaned ? 0 : n;
+    cells.forEach((cell, i) => {
+      cell.classList.toggle("retained", i < active);
+      cell.classList.toggle("released", cleaned && i < n);
+    });
+    captions.memory = cleaned
+      ? t("clearInterval detiene el temporizador al salir.", "clearInterval stops the timer on exit.")
+      : leakCaption;
+    if (!get("memory").hidden) get("practice-caption").textContent = captions.memory;
     for (let i = 0; i <= 4; i++) {
-      const y = 180 - 39 * i;
-      shape("path", {
-        d: "M46 " + y + "H598",
-        stroke: "#373034",
-        "stroke-dasharray": "3 5",
-      });
-      shape(
-        "text",
-        { x: 10, y: y + 6, fill: "#afa7aa", "font-size": 18 },
-        i * 10,
-      );
+      shape("path", {d: "M8 " + (92 - i * 20) + "H612", stroke: "#383436", "stroke-dasharray": "2 5"});
     }
-    let d = "M46 180";
-    for (let i = 1; i <= n; i++) d += "h27v-7.8";
-    shape("path", { d: d + "V180Z", fill: "#ff315222" });
-    shape("path", { d, fill: "none", stroke: "#ff3152", "stroke-width": 3 });
-    shape("path", {
-      d: "M46 180h" + 27 * n,
-      stroke: "#8bd6ae",
-      "stroke-width": 3,
-    });
-    shape("circle", {
-      cx: 46 + 27 * n,
-      cy: 180 - n * 7.8,
-      r: 6,
-      fill: "#ff3152",
-    });
-    get("leak").textContent = n * 2 + " MB";
-    get("visits").textContent = n + t(" visitas", " visits");
+    const staircase = "M8 92" + "h30v-4".repeat(n);
+    const line = cleaned ? "M8 92h" + 30 * n : staircase;
+    const color = cleaned ? "#8bd6ae" : "#ff3152";
+    shape("path", {d: staircase + "V92Z", fill: "#ff31521a"});
+    if (cleaned) shape("path", {d: staircase, fill: "none", stroke: "#c05d6f", "stroke-dasharray": "5 4"});
+    shape("path", { d: line, fill: "none", stroke: color, "stroke-width": 3 });
+    shape("circle", { cx: 8 + 30 * n, cy: 92 - active * 4, r: 6, fill: color });
+    get("leak").textContent = active * 2 + " MB";
+    get("timers").textContent = cleaned
+      ? n * 2 + t(" MB liberados", " MB released")
+      : active + (active === 1 ? t(" intervalo activo", " active timer") : t(" intervalos activos", " active timers"));
+    cleanup.setAttribute("aria-pressed", cleaned);
+    cleanup.textContent = cleaned ? t("Restaurar fuga", "Restore leak") : t("Corregir fuga", "Fix leak");
+    get("cleanup-line").textContent = cleaned ? "+ return () => clearInterval(id);" : t("// Falta limpiar el intervalo", "// Missing cleanup");
+    trace.setAttribute("aria-label", active * 2 + t(" MB retenidos", " MB retained"));
+    get("memory").classList.toggle("cleaned", cleaned);
+    get("visits").textContent = n + (n === 1 ? t(" visita", " visit") : t(" visitas", " visits"));
     get("visit").disabled = n === 20;
+    if (!interval) auto.textContent = n === 20 ? t("Repetir", "Replay") : t("Simular", "Simulate");
   }
   function stop() {
     clearInterval(interval);
     interval = null;
     auto.setAttribute("aria-pressed", false);
-    auto.textContent = t("Simular", "Simulate");
+    auto.textContent = step.value === step.max ? t("Repetir", "Replay") : t("Simular", "Simulate");
   }
   function next() {
     step.stepUp();
@@ -348,8 +446,8 @@ users.post('/', zValidator('json', userSchema), async (c) => {
     next();
   };
   get("clear").onclick = () => {
-    stop();
     step.value = 0;
+    stop();
     plot();
   };
   step.oninput = () => {
@@ -372,5 +470,7 @@ users.post('/', zValidator('json', userSchema), async (c) => {
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) stop();
   });
+  new MutationObserver(() => { if (get("memory").hidden) stop(); })
+    .observe(get("memory"), { attributes: true, attributeFilter: ["hidden"] });
   plot();
 })();

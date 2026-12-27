@@ -1,57 +1,86 @@
 // The chart, graph and baseline comparison share the sample project's state.
 const chart = get("chart");
-const layers = ["domain", "presentation", "data", "infrastructure"];
-const rows = layers.map((layer, index) => {
-  const row = append(chart, "button", layer);
-  row.dataset.layer = layer;
-  append(append(row, "b", ""), "i", "");
-  append(row, "span", "");
-  append(row, "em", "");
-  row.onclick = () => {
-    showPanel("diagram");
-    inspect([5, 0, 2, 4][index]);
-    nodes[current].focus({ preventScroll: true });
-    get("demo").scrollIntoView();
+const layers = ["presentation", "domain", "data", "infrastructure"];
+const layerNames = es
+  ? ["Presentación", "Dominio", "Datos", "Infraestructura"]
+  : ["Presentation", "Domain", "Data", "Infrastructure"];
+let selectedFile = 6;
+const arcs = files.map((_, i) => {
+  const arc = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+  for (const [name, value] of Object.entries({
+    cx: 100, cy: 100, r: 91, pathLength: 360,
+    "stroke-dasharray": "41 319", transform: "rotate(" + (i * 45 - 88) + " 100 100)",
+  })) arc.setAttribute(name, value);
+  get("segments").append(arc);
+  return arc;
+});
+const fileButtons = files.map(([name], i) => {
+  const button = append(get("layer-files"), "button", "");
+  button.title = name;
+  button.onclick = () => {
+    selectedFile = i;
+    health();
   };
-  return row;
+  return button;
+});
+const rows = layers.map((layer, index) => {
+  const row = append(chart, "button", "");
+  append(row, "span", layerNames[index]);
+  const meter = append(append(row, "i", ""), "i", "");
+  const fraction = append(row, "b", "");
+  const group = files.flatMap(([, group], i) => group === layer ? [i] : []);
+  row.onclick = () => {
+    selectedFile = group.find(i => fileFindings(i).length) ?? group[0];
+    health();
+  };
+  return { row, fraction, meter, group };
 });
 function health() {
-  rows.forEach((row, index) => {
-    const group = files.filter(([, layer]) => layer === layers[index]);
-    const passed = group.filter(
-      ([name, , info]) => !info.findings || (fixed && name === "helperA.ts"),
-    ).length;
-    const value = (100 * passed) / group.length;
-    row.querySelector("i").style.width = value + "%";
-    row.querySelector("span").textContent = passed + "/" + group.length;
-    row.querySelector("em").textContent = value + "%";
+  const passed = files.map((_, i) => !fileFindings(i).length);
+  const [name, layer] = files[selectedFile];
+  fileButtons.forEach((button, i) => {
+    const [filename, group] = files[i];
+    button.hidden = group !== layer;
+    button.textContent = (passed[i] ? "✓ " : "× ") + filename;
+    button.classList.toggle("issue", !passed[i]);
+    button.setAttribute("aria-pressed", i === selectedFile);
+    arcs[i].classList.toggle("issue", !passed[i]);
+    arcs[i].classList.toggle("selected", i === selectedFile);
   });
-  document
-    .querySelectorAll(".stats button")
-    .forEach((button, i) =>
-      button.setAttribute("aria-pressed", i === Number(fixed)),
-    );
-  get("diagnosis").textContent = fixed
-    ? t(
-        "Al quitar el ciclo, 3 de 4 archivos de presentación pasan las reglas. Quedan 4 hallazgos.",
-        "Without the cycle, 3 of 4 presentation files pass. Four findings remain.",
-      )
-    : t(
-        "5 de 8 archivos pasan las reglas. Elige una capa para explorar el grafo.",
-        "5 of 8 files pass. Pick a layer to explore the graph.",
-      );
+  rows.forEach(({ row, fraction, meter, group }, index) => {
+    const count = group.filter(i => passed[i]).length;
+    const percent = 100 * count / group.length;
+    meter.style.width = percent + "%";
+    fraction.textContent = count + "/" + group.length + " · " + percent + "%";
+    row.setAttribute("aria-pressed", layer === layers[index]);
+  });
+  get("passing").textContent = passed.filter(Boolean).length + "/" + files.length;
+  document.querySelectorAll(".stats button").forEach((button, i) =>
+    button.setAttribute("aria-pressed", i === Number(fixed)),
+  );
+  const notes = {
+    "HomeScreen.tsx": t("Acceso directo a Axios y al repositorio", "Direct Axios and repository access"),
+    "GetEventsUseCase.ts": t("El dominio importa Axios y el repositorio", "Domain imports Axios and the repository"),
+    "helperA.ts": fixed
+      ? t("Ciclo resuelto · Presentación 50 % → 75 %", "Cycle fixed · Presentation 50% → 75%")
+      : t("Ciclo con helperB.ts", "Cycle with helperB.ts"),
+    "helperB.ts": !fixed && t("Ciclo registrado en helperA.ts", "Cycle counted under helperA.ts"),
+  };
+  get("diagnosis").textContent = notes[name] || t("Sin hallazgos", "No findings");
+  get("locate").setAttribute("aria-label", t("Ver en el grafo ", "Show in graph ") + name);
 }
+get("locate").onclick = () => inspect(selectedFile);
 select(".stats", (_, index) => {
   fixed = !!index;
-  current = fixed ? 7 : 0;
+  selectedFile = 6;
+  current = 6;
   updateGraph();
   health();
   compare(index);
-  pipeline();
 });
 get("fix").addEventListener("click", () => {
+  selectedFile = 6;
   health();
-  pipeline();
 });
 health();
 
@@ -90,7 +119,12 @@ select(".art", (_, index) => {
       "data · The repository fetches events from the API.",
     ),
   ][index];
-  inspect([5, 0, 2][index]);
+  const file = [5, 0, 2][index];
+  const link = organ.querySelector(".inspect");
+  link.hidden = false;
+  link.textContent = files[file][0] + " ↓";
+  link.onclick = () => inspect(file);
+  inspect(file);
 });
 function illustrate() {
   const scene = get("scene");
@@ -127,54 +161,6 @@ document
   .forEach((button) => button.addEventListener("click", illustrate));
 illustrate();
 
-function pipeline() {
-  const state = [...document.querySelectorAll(".scenarios button")].findIndex(
-    (b) => b.getAttribute("aria-pressed") === "true",
-  );
-  const accent = state === 2 ? "#ff3152" : "#8bd6ae";
-  const diagram = get("pipeline");
-  diagram.replaceChildren();
-  function svg(tag, attrs, value = "") {
-    const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
-    for (const [key, v] of Object.entries(attrs)) node.setAttribute(key, v);
-    node.textContent = value;
-    diagram.append(node);
-  }
-  svg("path", {
-    d: "M64 34H210C263 34 246 65 309 65H415C475 65 470 34 527 34H596",
-    stroke: accent,
-    fill: "none",
-    "stroke-width": 2,
-    "stroke-dasharray": "7 5",
-  });
-  for (const [x, y, caption] of [
-    [64, 34, "baseline · 5"],
-    [330, 65, "scan · " + [5, 4, 6][state]],
-    [596, 34, state === 2 ? "CI ×" : "CI ✓"],
-  ]) {
-    svg("circle", {
-      cx: x,
-      cy: y,
-      r: 9,
-      stroke: accent,
-      fill: "#111",
-      "stroke-width": 3,
-    });
-    svg(
-      "text",
-      {
-        x,
-        y: y + 34,
-        fill: "#ece8e6",
-        "font-size": 17,
-        "text-anchor": "middle",
-      },
-      caption,
-    );
-  }
-}
-document.querySelector(".scenarios").addEventListener("click", pipeline);
-pipeline();
 document.querySelector(".options").addEventListener("click", () => {
   document
     .querySelector(".cmd")
@@ -245,9 +231,46 @@ document.addEventListener("click", (event) => {
         );
       });
   } else if (target.closest(".scenarios,#fix,.stats")) {
-    const fail = get("verdict").classList.contains("failed");
+    const fail = get("ci").classList.contains("blocked");
     signal(fail ? 220 : 670, 0, 0.19, fail);
     signal(fail ? 162 : 900, 0.09, 0.17, fail);
   } else
     signal(target === sound ? 720 : 520, 0, target === sound ? 0.17 : 0.08);
 });
+
+// Draw the two modules as branching neurons. Keep the same silhouette on reload.
+function drawNeurons() {
+  let seed = 19;
+  const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const paths = Array.from({length: 5}, () => []);
+  function branch(x, y, angle, length, depth) {
+    let path = "M" + x.toFixed(1) + " " + y.toFixed(1);
+    for (let i = 0; i < 6; i++) {
+      angle += (random() - .5) * .68;
+      x += Math.cos(angle) * length / 6;
+      y += Math.sin(angle) * length / 6;
+      path += "L" + x.toFixed(1) + " " + y.toFixed(1);
+      if (depth && i === 2) branch(x, y, angle - .8, length * .54, depth - 1);
+    }
+    paths[depth].push(path);
+    if (depth) {
+      branch(x, y, angle + .52, length * .68, depth - 1);
+      branch(x, y, angle - .28, length * .73, depth - 1);
+    }
+  }
+  for (const x of [165, 555]) {
+    for (let i = 0; i < 13; i++) branch(x, 105, i * Math.PI * 2 / 13, 26 + random() * 24, 4);
+  }
+  function svg(tag, attrs) {
+    const element = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [name, value] of Object.entries(attrs)) element.setAttribute(name, value);
+    get("neurons").append(element);
+  }
+  paths.forEach((parts, i) => {
+    if (parts.length) svg("path", { d: parts.join(""), "stroke-width": [.55,.8,1.1,1.9,3][i], opacity: .38 + i * .13 });
+  });
+  for (const cx of [165, 555]) {
+    for (const r of [17, 11, 6]) svg("circle", {cx, cy: 105, r, fill: r === 6 ? "var(--red)" : "#101010"});
+  }
+}
+drawNeurons();

@@ -17,21 +17,22 @@
     <link rel="alternate" hreflang="es" href="https://sanbenito12.github.io/Autopsia/index.es.html" />
     <link rel="icon" href="favicon.svg" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
-    <link rel="stylesheet" href="autopsia.css" />
-    <link rel="stylesheet" href="clinic.css" />
-    <script src="autopsia.js" defer></script>
-    <script src="monitor.js" defer></script>
-    <script src="xray.js" defer></script>
-    <script src="clinic.js" defer></script>
+    <link rel="stylesheet" href="autopsia.css?v=080-7" />
+    <link rel="stylesheet" href="clinic.css?v=080-7" />
+    <link rel="stylesheet" href="landing.css?v=080-7" />
+    <script src="autopsia.js?v=080-7" defer></script>
+    <script src="monitor.js?v=080-7" defer></script>
+    <script src="xray.js?v=080-7" defer></script>
+    <script src="clinic.js?v=080-8" defer></script>
   </head>
   <body id="top">
     <header class="site">
       <a class="brand" href="#top"><img src="logo.svg" alt="" width="32" height="32" />Autopsia</a>
       <nav aria-label="Main">
-        <a href="guide/">Docs</a>
         <a href="#demo">Demo</a>
         <a href="#download">Download</a>
-        <a href="https://github.com/SanBenito12/Autopsia">GitHub</a>
+        <a href="guide/">Docs</a>
+        <a href="https://github.com/SanBenito12/Autopsia">GitHub ↗</a>
       </nav>
       <a class="lang" href="index.es.html" lang="es" aria-label="Español">ES</a>
       <button id="sound" aria-label="Sound" aria-pressed="true">
@@ -45,22 +46,11 @@
     <main class="wrap">
       <section class="hero">
         <div class="intro">
+          <div class="release"><a href="https://github.com/SanBenito12/Autopsia/releases/tag/v0.8.0">v0.8.0</a> / Local static analysis</div>
           <h1>Autopsia</h1>
-          <p class="motto">Find out what’s killing your code.</p>
-          <p class="lead">
-            Static analysis for React Native apps, websites and Hono or Express backends. <br />Catch
-            <a href="#demo">forbidden imports</a>,
-            <a href="#rules">memory leaks</a>,
-            <a href="guide/hono.html">unvalidated routes</a> and
-            <a href="guide/rules.html#test-quality">tests that check nothing</a>. <br />Check
-            <a href="#health">layer health</a> and
-            <a href="#ci">block new errors</a> in CI.
-          </p>
-          <p class="release">
-            <a href="https://github.com/SanBenito12/Autopsia">v0.8.0</a> ·
-            Runs locally. Offline HTML reports.
-          </p>
-          <div class="options">
+          <p class="motto">Find what’s killing your code.</p>
+          <p class="lead">React Native <span>·</span> Web <span>·</span> Hono <span>·</span> Express</p>
+          <div id="start" class="options">
             <button aria-pressed="true" data-cmd="">Terminal</button
             ><button data-cmd="agent" aria-pressed="false">Agent</button
             ><button data-cmd="view" aria-pressed="false">
@@ -72,10 +62,15 @@
             ><button>copy</button><output></output>
           </div>
           <div class="actions">
-            <a href="guide/">Documentation</a>
-            <a href="#download">Desktop app</a>
-            <a href="#playground">Playground</a>
+            <a href="#demo"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3v14l11-7z"/></svg>Try demo</a>
+            <a href="#download">Download ↓</a>
+            <a href="guide/commands.html">Commands ↗</a>
           </div>
+          <details class="quick">
+            <summary>Quick start · Node.js 18+</summary>
+            <p>Run the command in your project. With npm 12, use <code>npx --allow-git=all</code> instead of <code>npx</code>.</p>
+            <p><code>accept</code> saves current findings and <code>setup-ci</code> sets up GitHub Actions.</p>
+          </details>
         </div>
         <div class="art">
           <img src="heart.webp" alt="" />
@@ -92,46 +87,46 @@
           ><button data-layer="1"><i></i>presentation</button
           ><button data-layer="2"><i></i>data</button>
           <div id="organ" aria-live="polite">Select a layer</div>
+          <a class="inspect" href="#diagram" hidden></a>
         </div>
       </section>
-            <section id="start">
+      <section id="demo" class="case">
         <aside>
-          <h2>Quick start</h2>
-          <p>You need Node.js 18 or later. Run these from your app’s folder; there is nothing to install. With npm 12, type <code>npx --allow-git=all</code> instead of <code>npx</code>.</p>
-          <a href="guide/commands.html">Every command</a>
-        </aside>
-        <div>
-          <dl>
-            <dt>npx github:SanBenito12/Autopsia</dt>
-            <dd>Checks the project. If it has no configuration, it detects your layers and offers to save them.</dd>
-            <dt>npx github:SanBenito12/Autopsia view</dt>
-            <dd>Opens the graph in your browser. Red lines are the imports that break a rule.</dd>
-            <dt>npx github:SanBenito12/Autopsia accept</dt>
-            <dd>Accepts today’s findings, so only new ones fail.</dd>
-            <dt>npx github:SanBenito12/Autopsia setup-ci</dt>
-            <dd>Creates the GitHub Actions workflow that checks every pull request.</dd>
-          </dl>
-        </div>
-      </section>
-      <section id="demo">
-        <aside>
-          <h2>Demo</h2>
-          <p>A sample app with eight files and five findings. See the same project as a graph, in 3D or by layer health.</p>
+          <h2>X-ray</h2>
+          <p id="graph-caption">Two files import each other. One line closes the loop.</p>
+          <a href="#health">Layer health ↗</a>
         </aside>
         <div>
           <div class="tabs">
-            <button data-panel="diagram" aria-pressed="true">Graph</button>
+            <button data-panel="loop" aria-pressed="true">Cycle</button>
+            <button data-panel="diagram" aria-pressed="false">Full graph</button>
             <button data-panel="xray" aria-pressed="false">3D</button>
-            <button data-panel="health" aria-pressed="false">Health</button>
           </div>
-          <div class="view" id="diagram">
-          <p class="hint">Choose a file to explore its imports. Red lines show which dependencies break your architecture rules.</p>
+          <div class="view" id="loop">
+            <p class="cue"><button id="cut"></button></p>
+            <div class="synapses">
+              <svg viewBox="0 0 720 210" aria-hidden="true">
+                <g id="neurons"></g>
+                <path class="axon" d="M185 95 Q360 -15 535 95l-8 -16m8 16-19 1"/>
+                <path class="axon back" d="M535 115 Q360 225 185 115l8 16m-8-16 19-1"/>
+                <path class="signal" pathLength="100" d="M185 95 Q360 -15 535 95"/>
+                <path class="signal back" pathLength="100" d="M535 115 Q360 225 185 115"/>
+              </svg>
+              <strong id="loop-state" aria-live="polite"></strong>
+            </div>
+            <div class="source-pair">
+              <div><button data-file="6">helperA.ts ↗</button><code><em>import</em> { b } from './helperB';</code></div>
+              <div><button data-file="7">helperB.ts ↗</button><code id="return-import"></code></div>
+            </div>
+          </div>
+          <div class="view" id="diagram" hidden>
           <div class="panel">
             <div class="bar">
-              <span>sample-app</span
+              <span>Select a file</span
               ><span id="counts" aria-live="polite"></span>
             </div>
             <div class="workspace">
+              <p id="graph-selection" aria-live="polite"></p>
               <div class="diagram">
                 <div id="graph" role="group" aria-label="Sample files">
                   <svg aria-hidden="true" fill="none">
@@ -164,31 +159,22 @@
                   <span>Import</span><span>Violation</span><span>Cycle</span>
                 </div>
               </div>
-              <div id="details" aria-live="polite"></div>
+              <div id="details"></div>
             </div>
             <div class="bar experiment">
               <span id="change"></span
               ><button id="fix" aria-pressed="false">Break cycle</button>
             </div>
           </div>
-        
+
           </div>
           <div class="view" id="xray" hidden>
-          <p class="hint">Each dot is a file and each plane is a layer. Drag to rotate or use the arrow keys. Select a dot to trace its connections.</p>
           <div class="instrument">
-            <div class="tools">
-              <button id="spin"></button><button id="cycle3d"></button
-              ><button id="reset3d">Center</button
-              ><label
-                >Zoom
-                <input
-                  id="zoom"
-                  type="range"
-                  min=".65"
-                  max="1.6"
-                  value="1"
-                  step=".05"
-              /></label>
+            <div class="tools orbit">
+              <button id="spin" aria-pressed="false"></button>
+              <button id="isolate" aria-pressed="false">Direct links only</button>
+              <button id="reset3d">Recenter</button>
+              <label>Zoom <input id="zoom" type="range" min=".65" max="1.6" step=".05" value="1" /></label>
             </div>
             <canvas
               id="scan3d"
@@ -196,48 +182,39 @@
               aria-label="3D graph. Use the arrow keys to rotate."
             ></canvas>
             <div class="planes">
-              <span>presentation</span><span>domain</span><span>data</span
-              ><span>infrastructure</span>
+              <span>Presentation</span><span>Domain</span>
+              <span>Data</span><span>Infrastructure</span>
             </div>
           </div>
-          <div class="tools">
-            <select id="scan-file" aria-label="Select a file"></select
-            ><a href="#diagram">View diagnosis</a>
+          <div class="tools scan-actions">
+            <select id="scan-file" aria-label="Select a file"></select>
+            <a href="#diagram">View code ↗</a>
+            <button id="cycle3d"></button>
           </div>
           <div id="scan-readout" aria-live="polite"></div>
-        
-          </div>
-          <div class="view" id="health" hidden>
-          <p class="hint">Where to start? Compare how many files pass the rules in each layer. This sample has eight files and five findings.</p>
-          <div class="stats">
-            <button aria-pressed="true">Original</button
-            ><button aria-pressed="false">Cycle fixed</button>
-          </div>
-          <div id="chart"></div>
-          <p id="diagnosis" aria-live="polite"></p>
-          <a href="report.html">See the full HTML report</a>
-        
+
           </div>
         </div>
       </section>
-      <section id="practice">
+      <section id="practice" class="case">
         <aside>
-          <h2>Try it</h2>
-          <p>Three common React Native problems and one from Hono. Edit the code, compare the fix or watch memory grow.</p>
+          <h2>Diagnostics</h2>
+          <p id="practice-caption">Each visit leaves a timer running and holds 2 simulated MB.</p>
+          <a href="guide/rules.html">See rules ↗</a>
         </aside>
         <div>
           <div class="tabs">
-            <button data-panel="playground" aria-pressed="true">Editor</button>
+            <button data-panel="memory" aria-pressed="true">Memory leak</button>
             <button data-panel="rules" aria-pressed="false">Fixes</button>
-            <button data-panel="memory" aria-pressed="false">Memory leak</button>
+            <button data-panel="playground" aria-pressed="false">Editor</button>
           </div>
-          <div class="view" id="playground">
-          <p class="hint">Edit the snippet to see line-by-line findings. This local demo uses Babel to illustrate four rules. The full CLI checks relationships across files.</p>
+          <div class="view" id="playground" hidden>
           <div class="tools samples">
             <button aria-pressed="true">Timer</button
             ><button aria-pressed="false">Axios</button
             ><button aria-pressed="false">FlatList</button
-            ><button aria-pressed="false">Hono</button>
+            ><button aria-pressed="false">Hono</button
+            ><button aria-pressed="false">Express</button>
           </div>
           <div class="instrument">
             <div class="bar">
@@ -263,16 +240,15 @@
             <p>
               The demo checks direct axios imports, FlatList without
               keyExtractor, intervals without clearInterval in the useEffect
-              cleanup and Hono routes that read the body with no validator or
+              cleanup and Hono or Express routes that read the body with no validator or
               schema. It assumes conventional names and inline cleanup. It does
               not resolve aliases, types or external helpers. Code stays in this
               tab and never runs.
             </p>
           </details>
-        
+
           </div>
           <div class="view" id="rules" hidden>
-          <p class="hint">Change the code to see what happens on screen. These simulations illustrate risks flagged by static analysis.</p>
           <div class="lab">
             <div>
               <div class="choices">
@@ -291,151 +267,148 @@
               <pre id="snippet"></pre>
             </div>
           </div>
-        
+
           </div>
-          <div class="view" id="memory" hidden>
-          <p class="hint">Open and close the same screen. Each visit creates a timer holding a simulated 2 MB. Compare unmounting with and without cleanup.</p>
-          <div class="tools">
-            <button id="visit">Open and close</button
-            ><button id="auto" aria-pressed="false">Simulate</button
-            ><button id="clear">Reset</button>
-          </div>
-          <div class="instrument">
-            <div class="bar">
-              <span>Simulation · MB</span><span id="visits"></span>
+          <div class="view" id="memory">
+            <div class="memory-head">
+              <div aria-live="polite"><strong id="leak"></strong> <span id="timers"></span></div>
+              <button id="cleanup" aria-pressed="false"></button>
             </div>
-            <svg
-              id="trace"
-              viewBox="0 0 620 208"
-              role="img"
-              aria-label="Retained memory after each visit"
-            ></svg>
-            <div class="tools">
-              <span class="failed">No cleanup <b id="leak"></b></span
-              ><span class="clean">clearInterval · 0 MB</span>
+            <div id="vessel" aria-hidden="true">
+              <div id="bloodstream"></div>
             </div>
-          </div>
-          <label class="scrub"
-            >Visits<input type="range" id="step" min="0" max="20" value="6"
-          /></label>
-          <p>
-            Teaching model. Autopsia detects the pattern in source code. Use a
-            profiler to measure actual RAM.
-          </p>
-        
+            <svg id="trace" viewBox="0 0 620 105" preserveAspectRatio="none" role="img" aria-label="Retained memory"></svg>
+            <label class="scrub"><span id="visits"></span>
+              <input aria-label="Visits" type="range" id="step" min="0" max="20" value="6" />
+            </label>
+            <div class="transport">
+              <button id="visit">+ One visit</button>
+              <button id="auto" aria-pressed="false">Simulate</button>
+              <button id="clear">Reset</button>
+            </div>
+            <div class="patch">
+              <code>const id = setInterval(loadEvents, 5000);</code>
+              <code id="cleanup-line"></code>
+            </div>
           </div>
         </div>
       </section>
-      <section id="ci">
+      <section id="health" class="case">
         <aside>
-          <h2>CI prognosis</h2>
-          <p>
-            Save accepted findings in a <b>baseline</b> file. On each pull
-            request, Autopsia compares its scan with that file. Existing issues
-            stay visible and new errors block the merge.
-          </p>
+          <h2>Layer health</h2>
+          <p>Files with no findings per layer.</p>
+          <a href="report.html">Original report ↗</a>
         </aside>
         <div>
-          <div class="panel ci">
-            <div class="bar">
-              <span>npx github:SanBenito12/Autopsia ci</span><span id="verdict"></span>
-            </div>
-            <div class="scenarios">
-              <button aria-pressed="true">Unchanged</button
-              ><button aria-pressed="false">Cycle fixed</button
-              ><button aria-pressed="false">New error</button>
-            </div>
-            <svg id="pipeline" viewBox="0 0 660 109" aria-hidden="true"></svg>
-            <div id="comparison" aria-live="polite"></div>
+          <div class="stats">
+            <button aria-pressed="true">Original</button>
+            <button aria-pressed="false">Cycle fixed</button>
           </div>
-        
+          <div class="health-overview">
+            <div class="dial">
+              <img loading="lazy" src="heart.webp" alt=""/>
+              <svg viewBox="0 0 200 200" aria-hidden="true" id="segments"></svg>
+              <strong id="passing" aria-live="polite"></strong>
+            </div>
+            <div id="chart"></div>
+          </div>
+          <div id="layer-files"></div>
+          <div class="file-note">
+            <span id="diagnosis" aria-live="polite"></span>
+            <a href="#diagram" id="locate">Show in graph ↗</a>
+          </div>
         </div>
       </section>
       <section id="download">
         <aside>
-          <h2>Desktop app</h2>
-          <p>The same check in a window: findings with their code, the graph and a watch mode. In English and Spanish.</p>
-          <p>Not on Windows yet. <a href="guide/desktop.html">How to install it</a></p>
+          <h2>Autopsia Desktop</h2>
+          <p>Explore the graph and review changes in real time.</p>
         </aside>
         <div>
-          <ul class="rows">
-            <li><a href="https://github.com/SanBenito12/Autopsia/releases/latest"><b>macOS · Apple silicon</b><span>M1 or later</span><em>Download</em></a></li>
-            <li><a href="https://github.com/SanBenito12/Autopsia/releases/latest"><b>macOS · Intel</b><span>Older Macs</span><em>Download</em></a></li>
-            <li><a href="https://github.com/SanBenito12/Autopsia/releases/latest"><b>Linux</b><span>64-bit AppImage</span><em>Download</em></a></li>
-          </ul>
-          <img class="shot" src="app.webp" alt="The app showing a finding next to its code" width="1280" height="800" loading="lazy" />
+          <div class="desktop">
+            <img class="shot" src="app.webp" alt="The app showing a finding next to its code" width="1280" height="800" loading="lazy" />
+            <div class="platform">
+              <label for="system">Choose your device</label>
+              <select id="system">
+                <option value="https://github.com/SanBenito12/Autopsia/releases/download/v0.8.0/Autopsia-0.8.0-arm64.dmg">macOS · Apple Silicon</option>
+                <option value="https://github.com/SanBenito12/Autopsia/releases/download/v0.8.0/Autopsia-0.8.0.dmg">macOS · Intel</option>
+                <option value="https://github.com/SanBenito12/Autopsia/releases/download/v0.8.0/Autopsia-0.8.0.AppImage">Linux · x86_64</option>
+              </select>
+              <a id="installer" href="https://github.com/SanBenito12/Autopsia/releases/tag/v0.8.0">Download ↓</a>
+              <a href="guide/desktop.html">Installation guide ↗</a>
+              <a href="https://github.com/SanBenito12/Autopsia/releases/tag/v0.8.0">All downloads ↗</a>
+              <p>Windows · <a href="#start">Use the CLI</a></p>
+            </div>
+          </div>
         </div>
       </section>
-      <section id="manual">
+      <section id="ci" class="case">
         <aside>
-          <h2>Documentation</h2>
-          <p>The whole guide, in this same style and with search.</p>
-        </aside>
-        <ul class="rows">
-          <li><a href="guide/"><b>Getting started</b><span>From the first check to a protected pull request</span></a></li>
-          <li><a href="guide/commands.html"><b>Commands</b><span>The short ones and every option</span></a></li>
-          <li><a href="guide/configuration.html"><b>Configuration</b><span>Layers, limits and severity</span></a></li>
-          <li><a href="guide/rules.html"><b>Rules</b><span>What each one detects and how to fix it</span></a></li>
-          <li><a href="guide/ci.html"><b>CI</b><span>GitHub Actions, baseline and SARIF</span></a></li>
-          <li><a href="guide/hono.html"><b>Hono and Express</b><span>Contracts for your routes and tests that do check</span></a></li>
-          <li><a href="guide/feature-sliced.html"><b>Recipes</b><span>Feature-Sliced Design, Expo Router and features</span></a></li>
-        </ul>
-      </section>
-      <section id="bench">
-        <aside>
-          <h2>Benchmarks</h2>
-          <p>
-            Time to scan two public repositories with autopsia-rn 0.6.0. Each
-            bar shows the median of five separate runs, including Node startup.
-          </p>
+          <h2>CI checks</h2>
+          <p>Only new findings block the pull request.</p>
+          <a href="guide/ci.html">Set up CI ↗</a>
         </aside>
         <div>
-          <div class="bench">
-            <a
-              href="https://github.com/SanBenito12/Autopsia/tree/c6ed76e6626b8d0f4dc4f1bd1df7d0f8acfb9d06"
-              >Autopsia</a
-            ><span>99 files · 305 imports</span><b>3.771 s</b><i></i>
-            <a
-              href="https://github.com/pmndrs/zustand/tree/6fd8b3920fcfeab8d3b977db40e548ff66e5264b"
-              >Zustand</a
-            ><span>15 files · 23 imports</span><b>3.009 s</b><i></i>
+          <div class="scenarios">
+            <button aria-pressed="true">Unchanged</button>
+            <button aria-pressed="false">Cycle fixed</button>
+            <button aria-pressed="false">New error</button>
+          </div>
+          <div id="diff" class="patch"></div>
+          <div class="git-flow">
+            <span>main · 5</span>
+            <svg viewBox="0 0 300 68" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0 12H300M20 12C80 12 48 56 110 56H195C250 56 220 12 280 12"/>
+              <path id="pipeline" d="M20 12C80 12 48 56 110 56H195C250 56 220 12 280 12"/>
+              <circle cx="20" cy="12" r="5"/><circle cx="150" cy="56" r="6"/><circle cx="280" cy="12" r="5"/>
+            </svg>
+            <span id="scan-count"></span>
+          </div>
+          <div id="comparison" aria-live="polite"><mark id="verdict"></mark> <span id="reason-ci"></span></div>
+        </div>
+      </section>
+      <section id="bench" class="case">
+        <aside>
+          <h2>Performance</h2>
+          <p>Time the demo analyzer in your browser.</p>
+        </aside>
+        <div>
+          <div class="bench-controls">
+            <div class="runs" role="group" aria-label="Sample count">
+              <button aria-pressed="false">50</button>
+              <button aria-pressed="true">100</button>
+              <button aria-pressed="false">500</button>
+            </div>
+            <span>snippets</span>
+            <button id="measure">Run →</button>
+          </div>
+          <div id="pixels" aria-hidden="true"></div>
+          <div class="bench-result" role="status">
+            <strong id="elapsed">— ms</strong>
+            <span id="scan-summary"></span>
           </div>
           <details>
-            <summary>Method and measurements</summary>
-            <p>Linux · Intel Core i3-1005G1 · Node 26.13.1 · 6.9 GiB RAM</p>
-            <p>
-              One warm-up and five timed scans per repository, run sequentially.
-              Single src layer configuration, without installing project
-              dependencies. Results depend on hardware and load.
-            </p>
-            <p>
-              Autopsia · 3625, 3765, 3771, 4458, 4478 ms<br />Zustand · 2995,
-              3000, 3009, 3108, 3213 ms
-            </p>
-            <p>
-              Second run with the downloadable script · Autopsia 2340, 2422,
-              2578, 3029, 3774 ms · Zustand 1804, 1954, 2013, 2515, 2808 ms
-            </p>
-            <p>
-              Download the script and run <code>node benchmark.cjs</code> with
-              Node, npm and Git installed. It downloads both repositories and
-              the CLI into a temporary directory.
-            </p>
-            <a href="benchmark.cjs" download>Download reproducible benchmark</a>
+            <summary>What is measured</summary>
+            <p>Parsing and checking the five editor examples and their fixes in batches. Excludes loading the parser and drawing. The CLI also resolves dependencies between files.</p>
           </details>
-        
+          <details>
+            <summary>CLI benchmarks · v0.6.0</summary>
+            <p><a href="https://github.com/SanBenito12/Autopsia/tree/c6ed76e6626b8d0f4dc4f1bd1df7d0f8acfb9d06">Autopsia ↗</a> · 99 files · 305 imports<br/>
+            <a href="https://github.com/pmndrs/zustand/tree/6fd8b3920fcfeab8d3b977db40e548ff66e5264b">Zustand ↗</a> · 15 files · 23 imports</p>
+            <p>Two batches of five scans per project after warmup. One src layer, without installing project dependencies.</p>
+            <div id="measurements"></div>
+            <p>Linux · Intel Core i3-1005G1 · Node 26.13.1 · 6.9 GiB RAM</p>
+            <a href="benchmark.cjs" download>Download script ↓</a>
+          </details>
         </div>
       </section>
       <section id="compare">
         <aside>
           <h2>Comparison</h2>
-          <p>
-            Already running checks in CI? Pick your tool to see how to combine
-            it with local Autopsia scans.
-          </p>
+          <p>How Autopsia fits with your tools.</p>
         </aside>
         <div>
-          <details name="tools" open>
+          <details name="tools">
             <summary>ESLint</summary>
             <p>Code rules and automated fixes in your editor.</p>
             <p>
@@ -478,17 +451,70 @@
               >Official documentation</a
             >
           </details>
-        
+
         </div>
+      </section>
+      <section id="manual">
+        <aside>
+          <h2>Documentation</h2>
+          <p><a href="guide/">Search the guide ↗</a></p>
+        </aside>
+        <ul class="rows">
+          <li><a href="guide/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3l14 9-14 9z"/></svg><b>Getting started</b></a></li>
+          <li><a href="guide/commands.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6l6 6-6 6m9 0h9"/></svg><b>Commands</b></a></li>
+          <li><a href="guide/configuration.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h7m4 0h7M3 17h12m4 0h2M10 4v6h4V4zM15 14v6h4v-6z"/></svg><b>Configuration</b></a></li>
+          <li><a href="guide/rules.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8 12l3 3 5-6"/></svg><b>Rules</b></a></li>
+          <li><a href="guide/ci.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg><b>CI</b></a></li>
+          <li><a href="guide/hono.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5l-6 7 6 7m8-14 6 7-6 7"/></svg><b>Hono and Express</b></a></li>
+          <li><a href="guide/feature-sliced.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg><b>Feature-Sliced Design</b></a></li>
+          <li><a href="guide/expo-router.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19L12 5l7 14-7-4z"/></svg><b>Expo Router</b></a></li>
+        </ul>
       </section>
     </main>
     <footer class="wrap">
-      <a href="https://github.com/SanBenito12/Autopsia">autopsia v0.8.0</a
-      ><a href="https://github.com/SanBenito12/Autopsia/blob/main/LICENSE"
-        >MIT</a
-      ><a href="https://github.com/SanBenito12/Autopsia/issues"
-        >Report an issue</a
-      >
-    </footer>
+        <div class="signature">
+          <div class="footer-type">Autopsia</div>
+          <img src="heart.webp" loading="lazy" width="400" height="400" alt="" />
+          <svg class="pulse" viewBox="0 0 920 80" preserveAspectRatio="none" aria-hidden="true">
+            <defs><path id="rhythm" d="M0 44H94l10-7 9 7h28l9 11 9-48 11 66 10-29h21q16-21 32 0h161l10-7 9 7h28l9 11 9-48 11 66 10-29h21q16-21 32 0h161l10-7 9 7h28l9 11 9-48 11 66 10-29h21q16-21 32 0H920"/></defs>
+            <use class="baseline" href="#rhythm"/>
+            <use class="spark" href="#rhythm"/>
+          </svg>
+        </div>
+        <div class="directory">
+          <div class="signoff">
+            <p>Find what’s killing your code.</p>
+            <a href="#start">Scan my project ↑</a>
+          </div>
+          <nav aria-label="Product">
+            <strong>Product</strong>
+            <a href="#demo">X-ray</a>
+            <a href="#health">Layer health</a>
+            <a href="#download">Desktop</a>
+            <a href="#playground">Playground</a>
+            <a href="#bench">Performance</a>
+          </nav>
+          <nav aria-label="Resources">
+            <strong>Resources</strong>
+            <a href="guide/">Docs</a>
+            <a href="guide/commands.html">Commands</a>
+            <a href="guide/configuration.html">Configuration</a>
+            <a href="guide/ci.html">CI</a>
+          </nav>
+          <nav aria-label="Project">
+            <strong>Project</strong>
+            <a href="https://github.com/SanBenito12/Autopsia">GitHub</a>
+            <a href="https://github.com/SanBenito12/Autopsia/blob/main/CHANGELOG.md">Changelog</a>
+            <a href="https://github.com/SanBenito12/Autopsia/pulls">Contribute</a>
+            <a href="https://github.com/SanBenito12/Autopsia/issues">Report an issue</a>
+          </nav>
+        </div>
+        <div class="credits">
+          <span>© 2026 Autopsia</span>
+          <a href="https://github.com/SanBenito12/Autopsia/blob/main/LICENSE">MIT</a>
+          <a href="index.es.html" lang="es">Español</a>
+          <a href="#top">Top ↑</a>
+        </div>
+      </footer>
   </body>
 </html>

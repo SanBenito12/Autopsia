@@ -19,7 +19,8 @@
   let yaw = 0.49,
     pitch = 0.44,
     zoom = 1,
-    rotate = !reduced.matches,
+    rotate = false,
+    isolate = false,
     visible = false,
     frame,
     last = 0,
@@ -28,7 +29,7 @@
   const choose = get("scan-file");
   files.forEach(
     ([name, layer], i) =>
-      (append(choose, "option", layer + " / " + name).value = i),
+      (append(choose, "option", layerNames[order.indexOf(layer)] + " / " + name).value = i),
   );
   const play = get("spin");
   function spinning(value) {
@@ -96,14 +97,30 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
     points = positions.map(project);
+    const edges = connections().filter(([from, to]) =>
+      !isolate || from === current || to === current);
+    const shown = new Set(edges.flatMap(([from, to]) => [from, to]));
+    shown.add(current);
+    const selectedLayer = order.indexOf(files[current][1]);
     depth.forEach((y, i) => {
       const p = (x, z) => project([x, y, z]);
+      const corners = [p(-1.62,-1.32), p(1.62,-1.32), p(1.62,1.32), p(-1.62,1.32)];
+      const tint = colors[i];
+      ctx.beginPath();
+      for (const [x, v] of corners) ctx.lineTo(x, v);
+      ctx.closePath();
+      ctx.fillStyle = tint + (i === selectedLayer ? "20" : "09");
+      ctx.fill();
+      ctx.strokeStyle = tint + (i === selectedLayer ? "cf" : "63");
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      corners.forEach(([x,v]) => circle(x, v, 2, tint));
       for (let k = -6; k <= 6; k++) {
         line(p(k * 0.27, -1.32), p(k * 0.27, 1.32), colors[i] + "27");
         line(p(-1.62, k * 0.22), p(1.62, k * 0.22), colors[i] + "27");
       }
     });
-    for (const [from, to, type] of connections()) {
+    for (const [from, to, type] of edges) {
       const a = points[from],
         b = points[to],
         active = from === current || to === current;
@@ -115,9 +132,17 @@
             : "#758694";
       const offset = type === "cycle" && !fixed ? (from === 6 ? -11 : 11) : 0;
       const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + offset];
-      line(a, mid, color, active ? 2 : 1);
+      ctx.globalAlpha = active ? 1 : .58;
+      line(a, mid, color, active ? 2.4 : 1);
       line(mid, b, color, active ? 2 : 1);
-      const f = rotate ? (time / 1500 + from * 0.17) % 1 : 0.65;
+      const angle = Math.atan2(b[1] - mid[1], b[0] - mid[0]);
+      const tip = [mid[0] + (b[0] - mid[0]) * .36, mid[1] + (b[1] - mid[1]) * .36];
+      for (const side of [-.55, .55]) {
+        line(tip, [tip[0] - 7 * Math.cos(angle + side), tip[1] - 7 * Math.sin(angle + side)], color, 1.8);
+      }
+      ctx.globalAlpha = 1;
+      if (!rotate) continue;
+      const f = (time / 1500 + from * 0.17) % 1;
       const l = f < 0.5 ? a : mid,
         r = f < 0.5 ? mid : b;
       circle(
@@ -132,6 +157,10 @@
       .sort((a, b) => points[a][2] - points[b][2]);
     const labels = [];
     for (const i of sorted) {
+      if (!shown.has(i)) {
+        circle(points[i][0], points[i][1], 3, "#625e62");
+        continue;
+      }
       const [x, y, , s] = points[i],
         color = colors[order.indexOf(files[i][1])];
       const r = 7 * s;
@@ -142,6 +171,10 @@
       circle(x, y, r, "#090b0d");
       circle(x, y, r, color, false);
       circle(x, y, 3, color);
+      if (fileFindings(i).length) {
+        circle(x + r, y - r, 5, "#ff3152");
+        circle(x + r, y - r, 5, "#100e10", false);
+      }
       if (i === current) {
         circle(x, y, r + 6, "white", false);
         circle(x, y, r + 10, color, false);
@@ -150,20 +183,15 @@
     ctx.font = "13px monospace";
     for (const i of [current, ...sorted.filter((i) => i !== current)]) {
       const [x, y] = points[i];
-      if (w < 500 && i !== current) continue;
+      if (!shown.has(i) || (w < 440 && !isolate && i !== current)) continue;
       const name = files[i][0].split(".")[0],
         width = ctx.measureText(name).width + 10;
       const left = Math.max(2, Math.min(w - width - 2, x - width / 2));
-      const top = y > h - 40 ? y - 36 : y + 16;
-      if (
-        top < 0 ||
-        top > h - 20 ||
-        labels.some(
-          ([a, b, c]) =>
-            Math.abs(top - b) < 20 && left < a + c && left + width > a,
-        )
-      )
-        continue;
+      const top = [y + 20, y - 39, y + 40].find((v) =>
+        v > 0 && v < h - 20 &&
+        !points.some(([a,b]) => a >= left - 9 && a <= left + width + 9 && b > v - 11 && b < v + 30) &&
+        !labels.some(([a,b,c]) => Math.abs(v - b) < 21 && left < a + c && left + width > a));
+      if (top === undefined) continue;
       labels.push([left, top, width]);
       ctx.fillStyle = "#0b0a0beb";
       ctx.fillRect(left, top, width, 19);
@@ -178,26 +206,41 @@
   }
   function refresh() {
     choose.value = current;
+    document.querySelectorAll(".planes span").forEach((item, index) => {
+      item.classList.toggle("selected", order[index] === files[current][1]);
+    });
     get("cycle3d").textContent = fixed
       ? t("Restaurar ciclo", "Restore cycle")
       : t("Romper ciclo", "Break cycle");
-    const outgoing = connections()
-      .filter((e) => e[0] === current)
-      .map((e) => files[e[1]][0]);
-    const incoming = connections()
-      .filter((e) => e[1] === current)
-      .map((e) => files[e[0]][0]);
-    get("scan-readout").textContent =
-      t("Importa ", "Imports ") +
-      (outgoing.join(", ") || "—") +
-      t("  ·  Lo usan ", "  ·  Used by ") +
-      (incoming.join(", ") || "—");
+    const readout = get("scan-readout");
+    readout.replaceChildren();
+    const issues = fileFindings(current);
+    append(readout, "strong", issues.length ? issues[0][1] : t("Sin hallazgos en este archivo.", "No findings in this file."), issues.length ? "failed" : "clean");
+    for (const [direction,label] of [[0,t("Importa", "Imports")], [1,t("Lo usan", "Used by")]]) {
+      const links = connections().filter(edge => edge[direction] === current);
+      if (!links.length) continue;
+      const row = append(readout, "div", "", "related");
+      append(row, "small", label);
+      for (const edge of links) {
+        const i = edge[1-direction];
+        append(row, "button", files[i][0]).onclick = () => {
+          pick(i);
+          choose.focus({preventScroll: true});
+        };
+      }
+    }
     request();
   }
   function pick(i) {
+    spinning(false);
     inspect(i);
     signal(300 + 70 * i);
   }
+  get("isolate").onclick = () => {
+    isolate = !isolate;
+    get("isolate").setAttribute("aria-pressed", isolate);
+    request();
+  };
   get("cycle3d").onclick = () => get("fix").click();
   choose.onchange = () => pick(Number(choose.value));
   play.onclick = () => spinning(!rotate);
@@ -220,10 +263,9 @@
   canvas.onpointermove = (e) => {
     if (!drag) return;
     yaw = drag[2] + (e.clientX - drag[0]) * 0.009;
-    pitch = Math.max(
-      -1.3,
-      Math.min(1.3, drag[3] + (e.clientY - drag[1]) * 0.008),
-    );
+    if (e.pointerType !== "touch") {
+      pitch = Math.max(-1.3, Math.min(1.3, drag[3] + (e.clientY - drag[1]) * 0.008));
+    }
     request();
   };
   canvas.onpointerup = (e) => {

@@ -164,25 +164,6 @@ main details p {
 .scrub input {
   flex: 1;
 }
-.bench {
-  display: grid;
-  grid-template-columns: 1fr 2fr auto;
-  gap: 10px;
-  align-items: center;
-  font-size: 0.93rem;
-}
-.bench i {
-  grid-column: 1/-1;
-  height: 13px;
-  background: var(--red);
-  margin-bottom: 25px;
-}
-#pipeline {
-  overflow: visible;
-}
-.bench i:last-child {
-  width: 79.79%;
-}
 @media (max-width: 620px) {
   .tools label {
     margin: 0;
@@ -192,25 +173,8 @@ main details p {
     gap: 8px 14px;
   }
   .tools,
-  .bench,
   #scan-file {
     font-size: 0.83rem;
-  }
-  .bench {
-    grid-template-columns: 1fr auto;
-  }
-  .bench span {
-    grid-column: 1/-1;
-    grid-row: auto;
-  }
-  .bench b {
-    grid-column: 2;
-  }
-  .bench b:first-of-type {
-    grid-row: 1;
-  }
-  .bench b:last-of-type {
-    grid-row: 4;
   }
   #editor {
     padding: 12px;
