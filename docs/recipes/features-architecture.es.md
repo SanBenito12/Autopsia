@@ -72,11 +72,11 @@ import { SecretModal } from '../components/SecretModal';
 Audita el aislamiento en cualquier momento:
 
 ```bash
-npx autopsia-rn scan
+npx autopsia scan
 ```
 
 O vigila en vivo durante tu jornada de desarrollo:
 
 ```bash
-npx autopsia-rn watch
+npx autopsia watch
 ```

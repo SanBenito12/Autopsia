@@ -173,9 +173,6 @@ code, .mono { font-family: var(--mono); font-size: 12px; letter-spacing: 0; }
   display: flex; align-items: center; gap: .14em; font: 400 9.5cqw/1.17 Anton, sans-serif;
   text-transform: uppercase; color: var(--brand); letter-spacing: -.02em;
 }
-.welcome h1 .logo { width: .98em; }
-.logo-scalpel { fill: var(--ink); }
-.logo-grip { stroke: var(--surface); stroke-width: 1.2; }
 .welcome h2 { font-size: clamp(21px, 2.9cqw, 36px); line-height: 1.12; letter-spacing: -.026em; margin: 26px 0 16px; max-width: 23ch; text-wrap: balance; }
 .welcome p { font-size: clamp(15px, 1.7cqw, 20px); line-height: 1.6; color: var(--ink-2); max-width: 42ch; }
 .dropzone { margin-top: 32px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; color: var(--muted); }
@@ -599,7 +596,7 @@ code, .mono { font-family: var(--mono); font-size: 12px; letter-spacing: 0; }
 .wordmark { display: flex; align-items: center; gap: 9px; text-transform: uppercase; font: 26px Anton, sans-serif; margin: 0 10px 30px; }
 .wordmark:disabled { cursor: default; }
 .wordmark:enabled:hover { color: var(--hematoxylin); }
-.wordmark .logo { width: 32px; color: var(--brand); }
+.wordmark .logo { width: 34px; }
 .sidebar h2 { font: 12px/1.5 var(--mono); letter-spacing: .065em; text-transform: uppercase; color: var(--muted); }
 .case h1 { font-size: 24px; }
 .case .path { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }

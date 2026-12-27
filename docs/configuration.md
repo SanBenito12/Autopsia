@@ -2,7 +2,7 @@
 
 English · [Español](configuration.es.md)
 
-`autopsia.config.json` lives in the scanned project root. `npx autopsia-rn init` creates it with the layers it detects; this page explains each field for when you want to adjust it.
+`autopsia.config.json` lives in the scanned project root. `npx autopsia init` creates it with the layers it detects; this page explains each field for when you want to adjust it.
 
 ```json
 {
@@ -141,4 +141,4 @@ Only present target layers are included. The preset adds `src/application`, `src
 
 ## `doctor` report as JSON
 
-`npx autopsia-rn doctor -o doctor.json` stores `schemaVersion`, `status` (`ready`, `incomplete` or `error`), the configuration paths, `coverage`, `detected` and `issues`. Each issue has a code, a message, a recommendation and its location. Ambiguous layers include the patterns that match.
+`npx autopsia doctor -o doctor.json` stores `schemaVersion`, `status` (`ready`, `incomplete` or `error`), the configuration paths, `coverage`, `detected` and `issues`. Each issue has a code, a message, a recommendation and its location. Ambiguous layers include the patterns that match.

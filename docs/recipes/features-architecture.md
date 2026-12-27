@@ -72,11 +72,11 @@ import { SecretModal } from '../components/SecretModal';
 Verify feature boundaries anytime:
 
 ```bash
-npx autopsia-rn scan
+npx autopsia scan
 ```
 
 Or watch live during development:
 
 ```bash
-npx autopsia-rn watch
+npx autopsia watch
 ```

@@ -28,7 +28,7 @@ jobs:
         run: npm ci || npm install
 
       - name: Run Autopsia Architecture Check
-        run: npx autopsia-rn ci --format github --html autopsia-report.html
+        run: npx autopsia ci --format github --html autopsia-report.html
 
       - name: Upload Architecture Report
         if: always()

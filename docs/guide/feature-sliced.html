@@ -19,7 +19,7 @@
 <body class="guide" data-copied="copied" data-empty="No matches">
 <a class="skip" href="#content">Skip to content</a>
 <header class="site">
-<a class="brand" href="../index.html"><img src="../logo.svg" alt="" width="26" height="26">Autopsia</a>
+<a class="brand" href="../index.html"><img src="../logo.svg" alt="" width="32" height="32">Autopsia</a>
 <nav aria-label="Main">
 <a href="index.html" aria-current="true">Docs</a>
 <a href="../index.html#demo">Demo</a>
@@ -54,7 +54,7 @@
 <div class="code"><button type="button">copy</button><pre><code>app → pages → widgets → features → entities → shared</code></pre></div>
 <p>Inside a layer there are independent folders called slices: <code>features/cart</code>, <code>features/login</code>. A slice cannot use another slice of its own layer, and from outside you only enter through its <code>index.ts</code>.</p>
 <h2 id="set-it-up"><a href="#set-it-up">Set it up</a></h2>
-<div class="code"><button type="button">copy</button><pre><code>npx autopsia-rn init --preset feature-sliced</code></pre></div>
+<div class="code"><button type="button">copy</button><pre><code>npx autopsia init --preset feature-sliced</code></pre></div>
 <p>If your project has <code>src/entities</code> and <code>src/shared</code> next to <code>features</code>, <code>widgets</code> or <code>pages</code>, you do not need the preset: Autopsia recognises it. The configuration includes only the layers that exist:</p>
 <div class="code"><button type="button">copy</button><pre><code>{
   &quot;layers&quot;: [

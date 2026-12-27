@@ -3,7 +3,8 @@
 ## [0.8.0] - Unreleased
 
 ### Added
-- **Short commands**: `npx autopsia-rn` checks the folder even without a configuration and offers to save one. `watch`, `accept`, `compare` and `ci` replace the longest `scan` options, which still work. A mistyped command suggests the closest one.
+- **Shorter name**: the package is now `autopsia`, so the command is `npx autopsia`. `autopsia-rn` keeps working and gets the same versions.
+- **Short commands**: `npx autopsia` checks the folder even without a configuration and offers to save one. `watch`, `accept`, `compare` and `ci` replace the longest `scan` options, which still work. A mistyped command suggests the closest one.
 - **Feature-Sliced Design**: `init --preset feature-sliced`, detected automatically, and `features.isolated` to keep slices from using each other.
 - **Unused exports (`unused-export`)** and **derived state** in effects (reported under `render-bottleneck`), both as warnings.
 - **SARIF output** (`--format sarif`) for GitHub's Security tab.

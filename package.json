@@ -1,7 +1,7 @@
 {
-  "name": "autopsia-rn",
+  "name": "autopsia",
   "version": "0.8.0",
-  "description": "Stop new architecture violations in React Native / TypeScript. Configurable dependency rules, legacy baselines, CI checks and offline visual reports.",
+  "description": "Find out what is killing your React Native and TypeScript code: architecture rules, import cycles, memory leaks and an offline dependency graph.",
   "bin": {
     "autopsia": "dist/index.js"
   },

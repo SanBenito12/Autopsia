@@ -63,7 +63,7 @@ function printScanError({ code, message, issues = [] }: ScanError, scanPath: str
   if (code !== 'missing-config') return;
   const target = scanPath === '.' ? '' : ` ${scanPath}`;
   console.error(chalk.gray(t('cli.initHint')));
-  console.error(chalk.bold(`    npx autopsia-rn${target}`));
+  console.error(chalk.bold(`    npx autopsia${target}`));
 }
 
 function updateBaseline(root: string, violations: Violation[]): void {

@@ -7,7 +7,7 @@ En cada pull request, Autopsia compara tu proyecto con lo que ya aceptaste. Si a
 ## Lo más rápido
 
 ```bash
-npx autopsia-rn setup-ci
+npx autopsia setup-ci
 ```
 
 Crea `.github/workflows/autopsia.yml`. Con `--dry-run` lo enseña sin escribirlo.
@@ -29,7 +29,7 @@ jobs:
         with:
           node-version: 22
       - name: Revisar arquitectura
-        run: npx --yes autopsia-rn@0.8.0 ci --lang es --html autopsia-report.html
+        run: npx --yes autopsia@0.8.0 ci --lang es --html autopsia-report.html
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -44,8 +44,8 @@ Fijar la versión (`@0.8.0`) evita que una actualización cambie el resultado si
 1. En tu equipo, una sola vez, crea la configuración y acepta lo que hay:
 
    ```bash
-   npx autopsia-rn init
-   npx autopsia-rn accept
+   npx autopsia init
+   npx autopsia accept
    ```
 
 2. Sube `autopsia.config.json` y `autopsia-baseline.json`.
@@ -63,7 +63,7 @@ permissions:
   security-events: write
 steps:
   - uses: actions/checkout@v4
-  - run: npx --yes autopsia-rn@0.8.0 ci --format sarif > autopsia.sarif
+  - run: npx --yes autopsia@0.8.0 ci --format sarif > autopsia.sarif
   - uses: github/codeql-action/upload-sarif@v4
     if: always()
     with:

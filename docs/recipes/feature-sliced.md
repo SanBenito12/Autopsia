@@ -13,7 +13,7 @@ Inside a layer there are independent folders called slices: `features/cart`, `fe
 ## Set it up
 
 ```bash
-npx autopsia-rn init --preset feature-sliced
+npx autopsia init --preset feature-sliced
 ```
 
 If your project has `src/entities` and `src/shared` next to `features`, `widgets` or `pages`, you do not need the preset: Autopsia recognises it. The configuration includes only the layers that exist:

@@ -19,7 +19,7 @@
 <body class="guide" data-copied="copiado" data-empty="Sin coincidencias">
 <a class="skip" href="#content">Ir al contenido</a>
 <header class="site">
-<a class="brand" href="../../index.es.html"><img src="../../logo.svg" alt="" width="26" height="26">Autopsia</a>
+<a class="brand" href="../../index.es.html"><img src="../../logo.svg" alt="" width="32" height="32">Autopsia</a>
 <nav aria-label="Principal">
 <a href="index.html" aria-current="true">Docs</a>
 <a href="../../index.es.html#demo">Demo</a>
@@ -54,25 +54,25 @@
 <p>Necesitas Node 18 o superior. No hay que instalar nada.</p>
 <h2 id="1-revisa-tu-proyecto"><a href="#1-revisa-tu-proyecto">1. Revisa tu proyecto</a></h2>
 <p>Desde la carpeta de tu app:</p>
-<div class="code"><button type="button">copiar</button><pre><code>npx autopsia-rn</code></pre></div>
+<div class="code"><button type="button">copiar</button><pre><code>npx autopsia</code></pre></div>
 <p>Si no tienes configuración, Autopsia reconoce tus capas por el nombre de las carpetas y te ofrece guardarlas en <code>autopsia.config.json</code>. Acéptalas si encajan con tu proyecto.</p>
 <p>El resultado muestra qué parte del proyecto pudo comprobar, los hallazgos con su archivo y línea, y qué arreglar primero.</p>
 <h2 id="2-míralo-como-grafo"><a href="#2-míralo-como-grafo">2. Míralo como grafo</a></h2>
-<div class="code"><button type="button">copiar</button><pre><code>npx autopsia-rn view</code></pre></div>
+<div class="code"><button type="button">copiar</button><pre><code>npx autopsia view</code></pre></div>
 <p>Abre en el navegador un archivo HTML con todos tus archivos agrupados por capa. Las líneas rojas son los imports que rompen una regla. El archivo funciona sin conexión y puedes compartirlo; antes revisa que sus rutas no digan nada privado. <a href="https://sanbenito12.github.io/Autopsia/report.es.html">Mira un ejemplo</a>.</p>
 <p>¿Prefieres una ventana en vez de la terminal? Usa la <a href="desktop.html">app de escritorio</a>.</p>
 <p><a id="adopting-autopsia-in-a-legacy-project"></a></p>
 <h2 id="3-acepta-lo-de-hoy-y-bloquea-lo-nuevo"><a href="#3-acepta-lo-de-hoy-y-bloquea-lo-nuevo">3. Acepta lo de hoy y bloquea lo nuevo</a></h2>
 <p>No hace falta arreglar todo antes de empezar. Acepta los hallazgos actuales una vez:</p>
-<div class="code"><button type="button">copiar</button><pre><code>npx autopsia-rn accept</code></pre></div>
+<div class="code"><button type="button">copiar</button><pre><code>npx autopsia accept</code></pre></div>
 <p>Eso crea <code>autopsia-baseline.json</code>. Guárdalo en Git junto a <code>autopsia.config.json</code>. A partir de ahí solo falla lo nuevo; lo aceptado sigue a la vista en cada revisión.</p>
 <p>Cuando arregles algo, ejecuta <code>accept</code> otra vez y sube el archivo en el mismo cambio. No lo automatices en CI: aceptaría también los errores nuevos.</p>
 <h2 id="4-protege-tus-pull-requests"><a href="#4-protege-tus-pull-requests">4. Protege tus pull requests</a></h2>
-<div class="code"><button type="button">copiar</button><pre><code>npx autopsia-rn setup-ci</code></pre></div>
+<div class="code"><button type="button">copiar</button><pre><code>npx autopsia setup-ci</code></pre></div>
 <p>Crea el workflow de GitHub Actions. Cada pull request recibe los errores nuevos sobre la línea que los causa. Más detalles en <a href="ci.html">CI</a>.</p>
 <h2 id="qué-significan-los-resultados"><a href="#qué-significan-los-resultados">Qué significan los resultados</a></h2>
 <ul>
-<li><strong>Cobertura.</strong> Porcentaje de archivos que pertenecen a una capa. Un archivo sin capa no se compara con las reglas de dependencias, así que una cobertura baja significa que falta ajustar la configuración. <code>npx autopsia-rn doctor</code> dice qué archivos faltan.</li>
+<li><strong>Cobertura.</strong> Porcentaje de archivos que pertenecen a una capa. Un archivo sin capa no se compara con las reglas de dependencias, así que una cobertura baja significa que falta ajustar la configuración. <code>npx autopsia doctor</code> dice qué archivos faltan.</li>
 <li><strong>Salud por capa.</strong> Porcentaje de archivos sin hallazgos, incluidos los aceptados. No es una nota general de calidad.</li>
 <li><strong>Análisis completo.</strong> Todos los archivos tienen una sola capa y todos los imports internos se encontraron. Con <code>strict: true</code>, un análisis incompleto también falla en CI.</li>
 </ul>
@@ -85,7 +85,7 @@
 <p>La interfaz usa los casos de uso del dominio. Datos e infraestructura cumplen los contratos que el dominio define. El dominio no conoce React ni la red. Así puedes cambiar de API sin tocar pantallas y probar la lógica sin montar la app.</p>
 <p>Autopsia comprueba las capas que tú definas; no exige estos nombres ni esta forma.</p>
 <h2 id="hasta-dónde-llega"><a href="#hasta-dónde-llega">Hasta dónde llega</a></h2>
-<p>Es análisis estático: encuentra patrones conocidos leyendo el código, sin ejecutarlo. No demuestra que tu app no tenga bugs ni sustituye a TypeScript, ESLint o tus pruebas. Para reunir todo eso en un solo resultado usa <code>npx autopsia-rn verify</code>.</p>
+<p>Es análisis estático: encuentra patrones conocidos leyendo el código, sin ejecutarlo. No demuestra que tu app no tenga bugs ni sustituye a TypeScript, ESLint o tus pruebas. Para reunir todo eso en un solo resultado usa <code>npx autopsia verify</code>.</p>
 <h2 id="sigue-por-aquí"><a href="#sigue-por-aquí">Sigue por aquí</a></h2>
 <ul>
 <li><a href="commands.html">Todos los comandos</a></li>

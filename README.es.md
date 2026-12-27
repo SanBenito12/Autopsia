@@ -1,19 +1,19 @@
-<p align="center"><img src="https://raw.githubusercontent.com/SanBenito12/Autopsia/main/docs/apple-touch-icon.png" alt="" width="96" height="96"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/SanBenito12/Autopsia/main/docs/logo.png" alt="" width="96" height="96"></p>
 <h1 align="center">Autopsia</h1>
 <p align="center">Detecta lo que está matando tu código React Native y TypeScript.</p>
 <p align="center"><a href="README.md">English</a> · Español · <a href="https://sanbenito12.github.io/Autopsia/index.es.html">Web</a> · <a href="https://sanbenito12.github.io/Autopsia/guide/es/">Documentación</a> · <a href="https://sanbenito12.github.io/Autopsia/report.es.html">Informe de ejemplo</a></p>
 
 [![CI](https://github.com/SanBenito12/Autopsia/actions/workflows/ci.yml/badge.svg)](https://github.com/SanBenito12/Autopsia/actions/workflows/ci.yml)
-[![npm](https://img.shields.io/npm/v/autopsia-rn)](https://www.npmjs.com/package/autopsia-rn)
+[![npm](https://img.shields.io/npm/v/autopsia)](https://www.npmjs.com/package/autopsia)
 [![MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 Autopsia lee tu proyecto y te enseña qué imports rompen tu arquitectura, dónde se fuga memoria y qué patrones suelen acabar en un bug. Acepta los hallazgos de hoy y, desde ese momento, solo falla lo nuevo. Corre en tu equipo y nunca sube código.
 
 ```bash
-npx autopsia-rn
+npx autopsia
 ```
 
-Necesitas Node 18 o superior. Si el proyecto no tiene configuración, Autopsia detecta tus capas y ofrece guardarlas.
+Necesitas Node 18 o superior. Antes el paquete se llamaba `autopsia-rn`; ese nombre sigue funcionando y recibe las mismas versiones. Si el proyecto no tiene configuración, Autopsia detecta tus capas y ofrece guardarlas.
 
 ![Revisión de la app de ejemplo desde la terminal](https://raw.githubusercontent.com/SanBenito12/Autopsia/main/docs/demo.png)
 
@@ -21,15 +21,15 @@ Necesitas Node 18 o superior. Si el proyecto no tiene configuración, Autopsia d
 
 | Comando | Qué hace |
 |---|---|
-| `npx autopsia-rn` | Revisa la carpeta actual |
-| `npx autopsia-rn view` | Abre el grafo interactivo en el navegador |
-| `npx autopsia-rn watch` | Revisa de nuevo cada vez que guardas |
-| `npx autopsia-rn accept` | Acepta los hallazgos de hoy, para que solo falle lo nuevo |
-| `npx autopsia-rn compare antes.json` | Enseña qué mejoró y qué empeoró |
-| `npx autopsia-rn ci` | Para CI: falla si hay errores nuevos |
-| `npx autopsia-rn setup-ci` | Crea el workflow de GitHub Actions |
-| `npx autopsia-rn doctor` | Explica qué falta para un análisis completo |
-| `npx autopsia-rn verify` | Ejecuta también tus tipos, lint y pruebas, y da un solo veredicto |
+| `npx autopsia` | Revisa la carpeta actual |
+| `npx autopsia view` | Abre el grafo interactivo en el navegador |
+| `npx autopsia watch` | Revisa de nuevo cada vez que guardas |
+| `npx autopsia accept` | Acepta los hallazgos de hoy, para que solo falle lo nuevo |
+| `npx autopsia compare antes.json` | Enseña qué mejoró y qué empeoró |
+| `npx autopsia ci` | Para CI: falla si hay errores nuevos |
+| `npx autopsia setup-ci` | Crea el workflow de GitHub Actions |
+| `npx autopsia doctor` | Explica qué falta para un análisis completo |
+| `npx autopsia verify` | Ejecuta también tus tipos, lint y pruebas, y da un solo veredicto |
 
 Todas las opciones están en la [guía de comandos](https://sanbenito12.github.io/Autopsia/guide/es/commands.html). Los anteriores `scan --ci`, `scan --watch` y `scan --update-baseline` siguen funcionando. La terminal usa el idioma de tu sistema; `--lang en` o `--lang es` lo cambia.
 
@@ -77,7 +77,7 @@ macOS pide un paso más la primera vez, porque la app todavía no está firmada 
 - uses: actions/checkout@v4
 - uses: actions/setup-node@v4
   with: { node-version: 22 }
-- run: npx --yes autopsia-rn@0.8.0 ci --lang es
+- run: npx --yes autopsia@0.8.0 ci --lang es
 ```
 
 Antes, sube `autopsia.config.json` y `autopsia-baseline.json`. La [guía de CI](https://sanbenito12.github.io/Autopsia/guide/es/ci.html) explica también el informe HTML y la pestaña Security de GitHub.

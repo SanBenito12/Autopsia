@@ -38,7 +38,7 @@ describe('comandos cortos', { timeout: 60_000 }, () => {
     expect(short.stderr).toContain('se usaron las capas detectadas (presentation, domain, data, infrastructure)');
     expect(fs.existsSync(config)).toBe(false);
     expect(long.status).toBe(2);
-    expect(long.stderr).toContain('npx autopsia-rn');
+    expect(long.stderr).toContain('npx autopsia');
     fs.writeFileSync(config, saved);
   });
 

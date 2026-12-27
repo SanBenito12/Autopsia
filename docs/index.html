@@ -26,7 +26,7 @@
   </head>
   <body id="top">
     <header class="site">
-      <a class="brand" href="#top"><img src="logo.svg" alt="" width="26" height="26" />Autopsia</a>
+      <a class="brand" href="#top"><img src="logo.svg" alt="" width="32" height="32" />Autopsia</a>
       <nav aria-label="Main">
         <a href="guide/">Docs</a>
         <a href="#demo">Demo</a>
@@ -45,9 +45,7 @@
     <main class="wrap">
       <section class="hero">
         <div class="intro">
-          <h1>
-            <img src="logo.svg" alt="" width="64" height="64" />Autopsia
-          </h1>
+          <h1>Autopsia</h1>
           <p class="motto">Find out what’s killing your code.</p>
           <p class="lead">
             Static analysis for React Native and TypeScript. <br />Catch
@@ -57,7 +55,7 @@
             <a href="#ci">block new errors</a> in CI.
           </p>
           <p class="release">
-            <a href="https://www.npmjs.com/package/autopsia-rn">v0.8.0</a> ·
+            <a href="https://www.npmjs.com/package/autopsia">v0.8.0</a> ·
             Runs locally. Offline HTML reports.
           </p>
           <div class="options">
@@ -68,7 +66,7 @@
             </button>
           </div>
           <div class="cmd">
-            <code aria-live="polite">npx autopsia-rn</code
+            <code aria-live="polite">npx autopsia</code
             ><button>copy</button><output></output>
           </div>
           <div class="actions">
@@ -102,13 +100,13 @@
         </aside>
         <div>
           <dl>
-            <dt>npx autopsia-rn</dt>
+            <dt>npx autopsia</dt>
             <dd>Checks the project. If it has no configuration, it detects your layers and offers to save them.</dd>
-            <dt>npx autopsia-rn view</dt>
+            <dt>npx autopsia view</dt>
             <dd>Opens the graph in your browser. Red lines are the imports that break a rule.</dd>
-            <dt>npx autopsia-rn accept</dt>
+            <dt>npx autopsia accept</dt>
             <dd>Accepts today’s findings, so only new ones fail.</dd>
-            <dt>npx autopsia-rn setup-ci</dt>
+            <dt>npx autopsia setup-ci</dt>
             <dd>Creates the GitHub Actions workflow that checks every pull request.</dd>
           </dl>
         </div>
@@ -336,7 +334,7 @@
         <div>
           <div class="panel ci">
             <div class="bar">
-              <span>npx autopsia-rn ci</span><span id="verdict"></span>
+              <span>npx autopsia ci</span><span id="verdict"></span>
             </div>
             <div class="scenarios">
               <button aria-pressed="true">Unchanged</button
@@ -480,7 +478,7 @@
       </section>
     </main>
     <footer class="wrap">
-      <a href="https://www.npmjs.com/package/autopsia-rn">autopsia-rn v0.8.0</a
+      <a href="https://www.npmjs.com/package/autopsia">autopsia v0.8.0</a
       ><a href="https://github.com/SanBenito12/Autopsia/blob/main/LICENSE"
         >MIT</a
       ><a href="https://github.com/SanBenito12/Autopsia/issues"

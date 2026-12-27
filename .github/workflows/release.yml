@@ -1,8 +1,10 @@
 name: Release
 
 # Al publicar un release en GitHub (etiqueta vX.Y.Z), sube el paquete a npm y adjunta la app.
-# npm usa "trusted publishing": no hay tokens guardados. Hay que autorizar una vez este
-# repositorio y este archivo en npmjs.com → autopsia-rn → Settings → Trusted publisher.
+# npm usa "trusted publishing": no hay tokens guardados. En npmjs.com, en cada paquete
+# (autopsia y autopsia-rn), Settings → Trusted publisher → este repositorio y release.yml.
+# npm solo deja configurarlo en paquetes que ya existen: la primera versión de `autopsia`
+# se publica a mano con `npm publish`, y este workflow se la salta porque ya está.
 on:
   release:
     types: [published]
@@ -27,8 +29,19 @@ jobs:
           test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
           test "v$(node -p "require('./desktop/package.json').version")" = "$GITHUB_REF_NAME"
       - run: npm ci
+      # El mismo contenido con los dos nombres: autopsia-rn sigue vivo para quien ya lo usa.
       # prepublishOnly compila, prueba y comprueba el paquete instalado.
-      - run: npm publish
+      - name: Publish
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          for name in autopsia autopsia-rn; do
+            if npm view "$name@$version" version >/dev/null 2>&1; then
+              echo "$name@$version ya está publicado"
+              continue
+            fi
+            npm pkg set name="$name"
+            npm publish
+          done
 
   desktop:
     strategy:

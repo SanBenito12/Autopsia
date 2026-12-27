@@ -2,7 +2,7 @@
 
 [English](commands.md) · Español
 
-Todos se ejecutan desde la carpeta de tu proyecto con `npx autopsia-rn`. Si quieres revisar otra carpeta, escríbela al final: `npx autopsia-rn view apps/mobile`.
+Todos se ejecutan desde la carpeta de tu proyecto con `npx autopsia`. Si quieres revisar otra carpeta, escríbela al final: `npx autopsia view apps/mobile`.
 
 ## Para el día a día
 
@@ -17,9 +17,9 @@ Todos se ejecutan desde la carpeta de tu proyecto con `npx autopsia-rn`. Si quie
 Para comparar, guarda primero un reporte:
 
 ```bash
-npx autopsia-rn -o antes.json
+npx autopsia -o antes.json
 # …haces tus cambios…
-npx autopsia-rn compare antes.json
+npx autopsia compare antes.json
 ```
 
 `compare` incluye los hallazgos aceptados y no cambia lo que falla en CI.

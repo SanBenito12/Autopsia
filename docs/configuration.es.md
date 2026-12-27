@@ -2,7 +2,7 @@
 
 [English](configuration.md) · Español
 
-Todo vive en `autopsia.config.json`, en la raíz de tu proyecto. `npx autopsia-rn init` lo crea con las capas que detecta; esta página explica cada campo para cuando quieras ajustarlo.
+Todo vive en `autopsia.config.json`, en la raíz de tu proyecto. `npx autopsia init` lo crea con las capas que detecta; esta página explica cada campo para cuando quieras ajustarlo.
 
 `init` reconoce capas bajo `src/` y dentro de cada feature (`src/features/<feature>/`). Si clasifica menos del 80 % de los archivos te avisa y muestra algunos ejemplos: ajusta `patterns` antes de confiar en el resultado.
 
@@ -159,7 +159,7 @@ No es parte del config: es un archivo aparte que genera `accept` con las violaci
 Si tu proyecto importa con aliases (`import { X } from '@/domain/...'`), Autopsia los resuelve usando el `tsconfig.json` de la raíz escaneada automáticamente. Si tu tsconfig con `paths` es otro:
 
 ```bash
-npx autopsia-rn --tsconfig ./tsconfig.app.json
+npx autopsia --tsconfig ./tsconfig.app.json
 ```
 
 ## `features`
@@ -220,4 +220,4 @@ Solo se incluyen destinos presentes. El preset añade `src/application`, `src/fe
 
 ## Reporte de `doctor` en JSON
 
-`npx autopsia-rn doctor -o doctor.json` guarda `schemaVersion`, `status` (`ready`, `incomplete` o `error`), las rutas de configuración, `coverage`, `detected` e `issues`. Cada problema trae su código, un mensaje, una recomendación y su ubicación. Las capas ambiguas incluyen qué patrones coinciden.
+`npx autopsia doctor -o doctor.json` guarda `schemaVersion`, `status` (`ready`, `incomplete` o `error`), las rutas de configuración, `coverage`, `detected` e `issues`. Cada problema trae su código, un mensaje, una recomendación y su ubicación. Las capas ambiguas incluyen qué patrones coinciden.

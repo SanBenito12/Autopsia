@@ -1,23 +1,23 @@
 # Autopsia
 
-> Static analyzer for React Native, React and TypeScript projects. It checks architecture rules between layers, import cycles, memory leaks, common bugs and security patterns. It runs locally with `npx autopsia-rn` and never uploads code.
+> Static analyzer for React Native, React and TypeScript projects. It checks architecture rules between layers, import cycles, memory leaks, common bugs and security patterns. It runs locally with `npx autopsia` and never uploads code.
 
 Common commands, run from the project's folder:
 
-- `npx autopsia-rn`: check the project; works without a configuration
-- `npx autopsia-rn view`: open the dependency graph in the browser
-- `npx autopsia-rn accept`: accept current findings so only new ones fail
-- `npx autopsia-rn ci`: exit with 1 when there are new errors
-- `npx autopsia-rn scan --format json`: full report on stdout, for other programs
+- `npx autopsia`: check the project; works without a configuration
+- `npx autopsia view`: open the dependency graph in the browser
+- `npx autopsia accept`: accept current findings so only new ones fail
+- `npx autopsia ci`: exit with 1 when there are new errors
+- `npx autopsia scan --format json`: full report on stdout, for other programs
 
 Findings are matched against `autopsia.config.json`. Do not run `accept` to silence a finding unless the user asks for it: fix the code instead.
 
 ## Docs
 
 - [Getting started](https://raw.githubusercontent.com/SanBenito12/Autopsia/main/docs/getting-started.md): Autopsia reads your React Native, React or TypeScript project and tells you which dependencies break your architecture, where memory leaks and which patterns tend to become bugs. Everything runs on your machine: your code is never uploaded.
-- [Commands](https://raw.githubusercontent.com/SanBenito12/Autopsia/main/docs/commands.md): Run them all from your project's folder with npx autopsia-rn. To check another folder, add it at the end: npx autopsia-rn view apps/mobile.
+- [Commands](https://raw.githubusercontent.com/SanBenito12/Autopsia/main/docs/commands.md): Run them all from your project's folder with npx autopsia. To check another folder, add it at the end: npx autopsia view apps/mobile.
 - [Desktop app](https://raw.githubusercontent.com/SanBenito12/Autopsia/main/docs/desktop.md): The same check as in the terminal, in a window. It comes in English and Spanish, and follows your system's light or dark theme.
-- [Configuration](https://raw.githubusercontent.com/SanBenito12/Autopsia/main/docs/configuration.md): autopsia.config.json lives in the scanned project root. npx autopsia-rn init creates it with the layers it detects; this page explains each field for when you want to adjust it.
+- [Configuration](https://raw.githubusercontent.com/SanBenito12/Autopsia/main/docs/configuration.md): autopsia.config.json lives in the scanned project root. npx autopsia init creates it with the layers it detects; this page explains each field for when you want to adjust it.
 - [Rules](https://raw.githubusercontent.com/SanBenito12/Autopsia/main/docs/rules.md): Autopsia checks architecture, bug, security and clean-code rules. Configure each as error, warning or off. Type-only imports are excluded from dependency rules, except in domain-purity, because types also create design coupling. Re-exports form graph edges and are checked too.
 - [CI with GitHub Actions](https://raw.githubusercontent.com/SanBenito12/Autopsia/main/docs/ci.md): On every pull request, Autopsia compares your project with what you already accepted. If a new error appears, the check fails and points at its line. Accepted findings stay visible without getting in the way.
 - [Feature-Sliced Design](https://raw.githubusercontent.com/SanBenito12/Autopsia/main/docs/recipes/feature-sliced.md): Feature-Sliced Design (FSD) organises a frontend into ordered layers. Each one may only use the layers below it:

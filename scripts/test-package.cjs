@@ -19,7 +19,7 @@ try {
   const packOutput = parseJson(npm(['pack', '--ignore-scripts', '--json', '--pack-destination', temp], root), 'npm pack');
   const packed = Array.isArray(packOutput) ? packOutput[0] : Object.values(packOutput)[0];
   npm(['install', '--ignore-scripts', '--no-audit', '--no-fund', '--prefer-offline', '--prefix', temp, path.join(temp, packed.filename)], temp);
-  const installed = path.join(temp, 'node_modules', 'autopsia-rn');
+  const installed = path.join(temp, 'node_modules', require('../package.json').name);
   const cli = path.join(installed, 'dist', 'index.js');
   const run = (args) => spawnSync(process.execPath, [cli, ...args], { cwd: temp, encoding: 'utf8' });
   assert.equal(run(['--version']).stdout.trim(), require('../package.json').version);

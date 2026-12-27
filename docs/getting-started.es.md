@@ -11,7 +11,7 @@ Necesitas Node 18 o superior. No hay que instalar nada.
 Desde la carpeta de tu app:
 
 ```bash
-npx autopsia-rn
+npx autopsia
 ```
 
 Si no tienes configuración, Autopsia reconoce tus capas por el nombre de las carpetas y te ofrece guardarlas en `autopsia.config.json`. Acéptalas si encajan con tu proyecto.
@@ -21,7 +21,7 @@ El resultado muestra qué parte del proyecto pudo comprobar, los hallazgos con s
 ## 2. Míralo como grafo
 
 ```bash
-npx autopsia-rn view
+npx autopsia view
 ```
 
 Abre en el navegador un archivo HTML con todos tus archivos agrupados por capa. Las líneas rojas son los imports que rompen una regla. El archivo funciona sin conexión y puedes compartirlo; antes revisa que sus rutas no digan nada privado. [Mira un ejemplo](https://sanbenito12.github.io/Autopsia/report.es.html).
@@ -34,7 +34,7 @@ Abre en el navegador un archivo HTML con todos tus archivos agrupados por capa. 
 No hace falta arreglar todo antes de empezar. Acepta los hallazgos actuales una vez:
 
 ```bash
-npx autopsia-rn accept
+npx autopsia accept
 ```
 
 Eso crea `autopsia-baseline.json`. Guárdalo en Git junto a `autopsia.config.json`. A partir de ahí solo falla lo nuevo; lo aceptado sigue a la vista en cada revisión.
@@ -44,14 +44,14 @@ Cuando arregles algo, ejecuta `accept` otra vez y sube el archivo en el mismo ca
 ## 4. Protege tus pull requests
 
 ```bash
-npx autopsia-rn setup-ci
+npx autopsia setup-ci
 ```
 
 Crea el workflow de GitHub Actions. Cada pull request recibe los errores nuevos sobre la línea que los causa. Más detalles en [CI](ci.es.md).
 
 ## Qué significan los resultados
 
-- **Cobertura.** Porcentaje de archivos que pertenecen a una capa. Un archivo sin capa no se compara con las reglas de dependencias, así que una cobertura baja significa que falta ajustar la configuración. `npx autopsia-rn doctor` dice qué archivos faltan.
+- **Cobertura.** Porcentaje de archivos que pertenecen a una capa. Un archivo sin capa no se compara con las reglas de dependencias, así que una cobertura baja significa que falta ajustar la configuración. `npx autopsia doctor` dice qué archivos faltan.
 - **Salud por capa.** Porcentaje de archivos sin hallazgos, incluidos los aceptados. No es una nota general de calidad.
 - **Análisis completo.** Todos los archivos tienen una sola capa y todos los imports internos se encontraron. Con `strict: true`, un análisis incompleto también falla en CI.
 
@@ -72,7 +72,7 @@ Autopsia comprueba las capas que tú definas; no exige estos nombres ni esta for
 
 ## Hasta dónde llega
 
-Es análisis estático: encuentra patrones conocidos leyendo el código, sin ejecutarlo. No demuestra que tu app no tenga bugs ni sustituye a TypeScript, ESLint o tus pruebas. Para reunir todo eso en un solo resultado usa `npx autopsia-rn verify`.
+Es análisis estático: encuentra patrones conocidos leyendo el código, sin ejecutarlo. No demuestra que tu app no tenga bugs ni sustituye a TypeScript, ESLint o tus pruebas. Para reunir todo eso en un solo resultado usa `npx autopsia verify`.
 
 ## Sigue por aquí
 

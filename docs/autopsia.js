@@ -19,9 +19,9 @@ select(".options", (button) => {
   command.textContent =
     button.dataset.cmd === "agent"
       ? es
-        ? "Analiza este proyecto con autopsia-rn. Revisa la configuración, genera el informe HTML y explica los hallazgos sin cambiar el código."
-        : "Analyze this project with autopsia-rn. Review the configuration, generate the HTML report and explain the findings without changing the code."
-      : ("npx autopsia-rn " + button.dataset.cmd).trim();
+        ? "Analiza este proyecto con autopsia. Revisa la configuración, genera el informe HTML y explica los hallazgos sin cambiar el código."
+        : "Analyze this project with autopsia. Review the configuration, generate the HTML report and explain the findings without changing the code."
+      : ("npx autopsia " + button.dataset.cmd).trim();
   statusText.textContent = "";
 });
 

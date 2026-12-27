@@ -141,7 +141,7 @@ function layout(pages, page, lang) {
 <body class="guide" data-copied="${text.copied}" data-empty="${text.empty}">
 <a class="skip" href="#content">${text.skip}</a>
 <header class="site">
-<a class="brand" href="${root}${text.home}"><img src="${root}logo.svg" alt="" width="26" height="26">Autopsia</a>
+<a class="brand" href="${root}${text.home}"><img src="${root}logo.svg" alt="" width="32" height="32">Autopsia</a>
 <nav aria-label="${text.main}">
 <a href="index.html" aria-current="true">${text.menu[0]}</a>
 <a href="${root}${text.home}#demo">${text.menu[1]}</a>
@@ -189,15 +189,15 @@ function llmsText(pages) {
   const links = pages.map(({ source, title, intro }) => `- [${title}](${RAW}/${source}.md): ${intro}`).join('\n');
   return `# Autopsia
 
-> Static analyzer for React Native, React and TypeScript projects. It checks architecture rules between layers, import cycles, memory leaks, common bugs and security patterns. It runs locally with \`npx autopsia-rn\` and never uploads code.
+> Static analyzer for React Native, React and TypeScript projects. It checks architecture rules between layers, import cycles, memory leaks, common bugs and security patterns. It runs locally with \`npx autopsia\` and never uploads code.
 
 Common commands, run from the project's folder:
 
-- \`npx autopsia-rn\`: check the project; works without a configuration
-- \`npx autopsia-rn view\`: open the dependency graph in the browser
-- \`npx autopsia-rn accept\`: accept current findings so only new ones fail
-- \`npx autopsia-rn ci\`: exit with 1 when there are new errors
-- \`npx autopsia-rn scan --format json\`: full report on stdout, for other programs
+- \`npx autopsia\`: check the project; works without a configuration
+- \`npx autopsia view\`: open the dependency graph in the browser
+- \`npx autopsia accept\`: accept current findings so only new ones fail
+- \`npx autopsia ci\`: exit with 1 when there are new errors
+- \`npx autopsia scan --format json\`: full report on stdout, for other programs
 
 Findings are matched against \`autopsia.config.json\`. Do not run \`accept\` to silence a finding unless the user asks for it: fix the code instead.
 
