@@ -6,6 +6,7 @@ export interface Occurrence {
   /** Ruta resuelta (interno) o especificador (externo) */
   target: string;
   line?: number;
+  describesOnly?: boolean;
   isSuppressed: (rule: string) => boolean;
 }
 
@@ -13,6 +14,7 @@ function withEvidence(dependencies: Dependency[], targetOf: (d: Dependency) => s
   return dependencies.map((dependency) => ({
     target: targetOf(dependency),
     line: dependency.line,
+    describesOnly: dependency.describesOnly,
     isSuppressed: (rule) => dependencySuppressed(dependency, rule),
   }));
 }

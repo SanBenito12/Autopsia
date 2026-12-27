@@ -118,6 +118,7 @@ export function astroFacts(sources: Source[]): Map<string, Fact[]> {
   return new Map(sources.filter(({ astro }) => astro).map((entry) => [entry.path, [
     ...deadIslands(entry, texts), ...eagerIslands(entry),
     ...(entry.astro?.rawHtml ?? []).filter(({ value }) => !isOwnText(entry.source, value)).map(({ line, value }): Fact => ({ kind: 'unsafe-html', line, params: { p0: value } })),
+    ...(entry.astro?.scriptEnv ?? []).filter(({ name }) => !INLINED_ENV.test(name)).map(({ line, name }): Fact => ({ kind: 'server-env-in-client', line, params: { p0: name } })),
   ]]));
 }
 

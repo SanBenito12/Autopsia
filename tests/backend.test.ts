@@ -52,6 +52,28 @@ describe('preset backend', () => {
     expect(found('direct-data-access')).toEqual(['src/routes/users.ts:1 Acceso directo a datos/red ("pg") en capa "routes"']);
   });
 
+  it('traer solo enumeraciones, tipos o errores no es pedir datos', () => {
+    install('hono', 'axios', '@prisma/client');
+    write({
+      'src/index.ts': '', 'src/services/users.ts': 'export const list = 1;',
+      'src/routes/state.ts': "import { Prisma, TaskStatus } from '@prisma/client';\nexport const states = [TaskStatus.DONE, Prisma.sql];\n",
+      'src/routes/errors.ts': "import { isAxiosError } from 'axios';\nexport const isNetwork = (error: unknown) => isAxiosError(error);\n",
+      'src/routes/direct.ts': "import { PrismaClient, TaskStatus } from '@prisma/client';\nexport const all = new PrismaClient().task.findMany({ where: { status: TaskStatus.DONE } });\n",
+      'src/routes/whole.ts': "import axios, { isAxiosError } from 'axios';\nexport const get = () => axios.get('https://example.com').catch(isAxiosError);\n",
+    });
+    expect(found('direct-data-access')).toEqual([
+      'src/routes/direct.ts:1 Acceso directo a datos/red ("@prisma/client") en capa "routes"',
+      'src/routes/whole.ts:1 Acceso directo a datos/red ("axios") en capa "routes"',
+    ]);
+  });
+
+  it('un token de ejemplo en la documentación no es un secreto; una clave de servicio, sí', () => {
+    install('@nestjs/core', '@nestjs/swagger');
+    const token = ['eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9', 'eyJlbWFpbCI6ImFuYUBleGFtcGxlLmNvbSJ9', 'c2lnbmF0dXJlLXNpbi12YWxvcg'].join('.');
+    write({ 'src/reset.dto.ts': `import { ApiProperty } from '@nestjs/swagger';\nexport class Reset {\n  @ApiProperty({ example: '${token}' })\n  token: string;\n  @ApiProperty({ example: '${['sk', 'live'].join('_')}_51H8abcdefGHIJKLmnopQRST' })\n  key: string;\n}\nexport const session = '${token}';\n` });
+    expect(scan().violations.filter(({ diagnostic }) => diagnostic?.message.code === 'rule.hardcodedSecret').map(({ line }) => line)).toEqual([5, 8]);
+  });
+
   it('en un proyecto por módulos lee la capa en el nombre del archivo', () => {
     install('@nestjs/core');
     write({

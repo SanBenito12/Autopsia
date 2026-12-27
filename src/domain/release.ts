@@ -1,4 +1,5 @@
 import { DiagnosticMessage, MessageKey, MessageParams } from '../shared/i18n';
+import { RUN } from '../shared/i18n/command';
 import { blocks } from './confidence';
 import { publishedRoutes } from './rules/contracts';
 import { FileNode, Violation } from './types';
@@ -161,7 +162,7 @@ function publishSteps({ from, to, web }: ReleaseEvidence): ReleaseStep[] {
   const [work, live] = [quoted(from.name), quoted(to.name)];
   const params = { p0: from.name, p1: to.name };
   return [
-    step('release.step.ready', params, [`git switch ${work}`, 'autopsia ready']),
+    step('release.step.ready', params, [`git switch ${work}`, `${RUN} ready`]),
     from.remote
       ? step('release.step.publish', params, [`gh pr create --base ${live} --head ${work}`], pullRequest(web, to.name, from.name))
       : step('release.step.merge', params, [`git switch ${live}`, `git merge ${work}`]),

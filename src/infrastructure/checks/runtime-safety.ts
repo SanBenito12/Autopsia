@@ -102,13 +102,17 @@ function silentRejections(call: CallExpression, callee: string): Fact[] {
   return isTidying(access.getExpression()) ? [] : [factAt('silent-catch', call, '.catch(() => {})')];
 }
 
+/** `example: 'eyJ…'` en la documentación de una API enseña la forma del token; una clave de servicio ahí sí sería un descuido. */
+const isDocumentedToken = (literal: Node): boolean =>
+  /^['"`]eyJ/.test(literal.getText()) && /^examples?$/.test(literal.getParentIfKind(SyntaxKind.PropertyAssignment)?.getName() ?? '');
+
 /** URLs http:// sin SSL (bloqueadas por iOS ATS / Android 9+) y credenciales en duro. */
 function riskyLiterals(sf: SourceFile): Fact[] {
   const literals = [...nodesOf(sf, SyntaxKind.StringLiteral), ...nodesOf(sf, SyntaxKind.NoSubstitutionTemplateLiteral)];
   return literals.flatMap((literal) => {
     const value = literal.getLiteralValue();
     if (CLEARTEXT_URL.test(value)) return [factAt('cleartext-http', literal, shorten(value))];
-    return HARDCODED_SECRET.test(value) ? [factAt('hardcoded-secret', literal, `${value.slice(0, 12)}…`)] : [];
+    return HARDCODED_SECRET.test(value) && !isDocumentedToken(literal) ? [factAt('hardcoded-secret', literal, `${value.slice(0, 12)}…`)] : [];
   });
 }
 

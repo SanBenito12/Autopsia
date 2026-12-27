@@ -113,6 +113,8 @@ export interface Dependency {
   typeOnly: boolean;
   /** En un ciclo: el archivo lo usa nada más cargarse, no dentro de una función. */
   usedAtLoad?: boolean;
+  /** De un paquete de datos solo trae enumeraciones, tipos o errores: no pide nada. */
+  describesOnly?: boolean;
   external: boolean;
   /** Ruta relativa al proyecto para dependencias internas resueltas. */
   resolvedPath?: string;

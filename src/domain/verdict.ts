@@ -92,7 +92,8 @@ const quickProofs = (result: Pick<ScanResult, 'analysis' | 'configWarnings'>): P
 
 /**
  * ¿Se puede publicar? Sin `proofs` es la revisión rápida, que puede decir que
- * algo falla, pero nunca que todo está listo.
+ * algo falla, pero nunca que todo está listo. Con código sin leer tampoco,
+ * digan lo que digan las pruebas.
  */
 export function judge(result: Pick<ScanResult, 'violations' | 'tolerated' | 'analysis' | 'configWarnings'>, proofs: Proof[] = quickProofs(result)): Verdict {
   const groups = groupFindings(publishingFindings(result));
@@ -100,7 +101,7 @@ export function judge(result: Pick<ScanResult, 'violations' | 'tolerated' | 'ana
   const counts = { blocks: count('blocks'), review: count('review'), later: count('later') };
   const having = (status: ProofStatus) => proofs.filter((proof) => proof.status === status).map(({ id }) => id);
   const failed = having('failed');
-  const missing = having('missing');
+  const missing = [...new Set<ProofId>([...(blindSpotsOf(result).length > 0 ? ['scan' as const] : []), ...having('missing')])];
   const isUnproven = missing.length > 0 || counts.review > 0;
   const state = counts.blocks > 0 || failed.length > 0 ? 'not-ready' : isUnproven ? 'unchecked' : 'ready';
   return { state, groups, counts, failed, missing };

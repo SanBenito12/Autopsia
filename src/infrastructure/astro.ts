@@ -27,6 +27,8 @@ export interface AstroPage {
   tags: AstroTag[];
   /** Líneas con `set:html` y un valor que no es un texto fijo. */
   rawHtml: { line: number; value: string }[];
+  /** Variables que lee un `<script>`, que se ejecuta en el navegador. */
+  scriptEnv: { line: number; name: string }[];
 }
 
 /** Líneas entre los `---`; sin ellos, todo es plantilla. `bodyStart` cuenta las líneas anteriores a la plantilla. */
@@ -59,6 +61,16 @@ function usesOf(front: string, template: string): string {
   return [...new Set(imported)].filter((name) => written.has(name) && !/^(type|as|from)$/.test(name)).map((name) => `void ${name};`).join(' ');
 }
 
+/** El primer uso de cada variable dentro de un `<script>`, sin contar comentarios. Sus atributos (`define:vars`) corren en el servidor. */
+function envOfScripts(body: string, lineAt: (index: number) => number): AstroPage['scriptEnv'] {
+  const used = [...body.matchAll(/<script\b[\s\S]*?<\/script>/gi)].flatMap((block) => {
+    const start = tagEnd(block[0], 0);
+    const code = `${' '.repeat(start)}${block[0].slice(start)}`.replace(/\/\*[\s\S]*?\*\/|(?<![:'"`])\/\/.*/g, (comment) => comment.replace(/[^\n]/g, ' '));
+    return [...code.matchAll(/\b(?:import\.meta|process)\.env\.(\w+)/g)].map((match) => ({ name: match[1], line: lineAt(block.index + match.index) }));
+  });
+  return used.filter(({ name }, index) => used.findIndex((other) => other.name === name) === index);
+}
+
 export function parseAstro(text: string): AstroPage {
   const { front, body, bodyStart } = split(text);
   const template = withoutNoise(body.join('\n'));
@@ -70,5 +82,6 @@ export function parseAstro(text: string): AstroPage {
   });
   const rawHtml = [...template.matchAll(/\bset:html=\{([^}]*)\}/g)].filter((match) => !/^\s*(['"`])[^$]*\1\s*$/.test(match[1]))
     .map((match) => ({ line: lineAt(match.index), value: match[1].trim() }));
-  return { code: `${'\n'.repeat(bodyStart - front.length)}${front.join('\n')}\n${usesOf(front.join('\n'), template)}\nexport {};\n`, tags, rawHtml };
+  const scriptEnv = envOfScripts(body.join('\n').replace(/<!--[\s\S]*?-->/g, (block) => block.replace(/[^\n]/g, ' ')), lineAt);
+  return { code: `${'\n'.repeat(bodyStart - front.length)}${front.join('\n')}\n${usesOf(front.join('\n'), template)}\nexport {};\n`, tags, rawHtml, scriptEnv };
 }

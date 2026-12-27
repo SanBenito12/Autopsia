@@ -1,4 +1,4 @@
-import { CallExpression, Node, SourceFile, SyntaxKind, ts } from 'ts-morph';
+import { CallExpression, ImportDeclaration, Node, SourceFile, SyntaxKind, ts } from 'ts-morph';
 import { DependencyKind } from '../../domain/types';
 import { nodesOf } from '../checks/ast';
 import { exportIsTypeOnly, importIsTypeOnly } from './type-only';
@@ -13,9 +13,14 @@ export interface Reference {
   directiveLine: number;
   /** Archivo al que TypeScript resolvió el módulo */
   target?: SourceFile;
+  /** Lo que se trae por su nombre. Ausente si puede llegar el módulo entero. */
+  names?: string[];
   /** `import(variable)`: el módulo solo se conoce al ejecutar. */
   isComputed?: boolean;
 }
+
+const namesOf = (declaration: ImportDeclaration): string[] | undefined =>
+  declaration.getDefaultImport() || declaration.getNamespaceImport() ? undefined : declaration.getNamedImports().map((item) => item.getName());
 
 const importReferences = (sf: SourceFile): Reference[] => sf.getImportDeclarations().map((declaration) => ({
   specifier: declaration.getModuleSpecifierValue(),
@@ -24,6 +29,7 @@ const importReferences = (sf: SourceFile): Reference[] => sf.getImportDeclaratio
   at: declaration.getModuleSpecifier(),
   directiveLine: declaration.getStartLineNumber(),
   target: declaration.getModuleSpecifierSourceFile(),
+  names: namesOf(declaration),
 }));
 
 /**

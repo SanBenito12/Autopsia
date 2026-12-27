@@ -66,8 +66,8 @@ function scanStep(outcome: ScanOutcome): VerifyStep {
   const params = { p0: blocking, p1: found.length - blocking };
   if (blocking > 0) return { id: 'scan', status: 'failed', detail: t('verify.scanDetail', params) };
   return blindSpotsOf(result).length > 0
-    ? { id: 'scan', status: 'missing', detail: t('verify.scanIncomplete', params) }
-    : { id: 'scan', status: 'passed', detail: found.length === 0 ? t('verify.scanClean') : t('verify.scanDetail', params) };
+    ? { id: 'scan', status: 'missing', detail: t('verify.scanIncomplete') }
+    : { id: 'scan', status: 'passed', detail: found.length === 0 ? t('verify.scanClean') : t('verify.scanLater', { p0: found.length }) };
 }
 
 const HOLLOW = new Set(['rule.testNoAssert', 'rule.testTautology', 'rule.testWeak', 'rule.testSwallowed', 'rule.testConditional', 'rule.testAssertsMock']);

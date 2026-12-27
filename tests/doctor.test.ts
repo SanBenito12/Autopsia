@@ -81,7 +81,7 @@ describe('doctor and tsconfig readiness', () => {
       const output = path.join(root, `${lang}.json`);
       const result = run(['--lang', lang, 'doctor', root, '-o', output]);
       expect(result.status, result.stderr).toBe(0);
-      expect(result.stdout).toContain(lang === 'en' ? 'Ready:' : 'Listo:');
+      expect(result.stdout).toContain(lang === 'en' ? 'Nothing is missing' : 'No falta nada');
     }
     expect(fs.readFileSync(path.join(root, 'en.json'), 'utf8')).toBe(fs.readFileSync(path.join(root, 'es.json'), 'utf8'));
     write('tsconfig.json', { extends: './missing.json' });

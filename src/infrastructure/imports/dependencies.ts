@@ -1,6 +1,7 @@
 import { Project, SourceFile } from 'ts-morph';
 import * as fs from 'fs';
 import * as path from 'path';
+import { onlyDescribesData } from '../../domain/data-packages';
 import { rulesAtLine, parseIgnoreDirectives } from '../../domain/ignores';
 import { Dependency, FileNode, FileSuppressions } from '../../domain/types';
 import { writtenPath } from '../astro';
@@ -69,7 +70,7 @@ interface Located {
 }
 
 function toDependency(reference: Reference, target: Target, suppressedRules: string[]): Dependency {
-  const { specifier, kind, typeOnly, at } = reference;
+  const { specifier, kind, typeOnly, at, names } = reference;
   const position = at.getSourceFile().getLineAndColumnAtPos(at.getStart());
   if (reference.isComputed) return { specifier, kind, ...position, typeOnly, external: false, resolved: false, unanalyzable: true };
   const isInternal = target.origin === 'project' || target.origin === 'broken';
@@ -80,6 +81,7 @@ function toDependency(reference: Reference, target: Target, suppressedRules: str
     suppressedRules,
     typeOnly,
     external: !isInternal,
+    ...(!isInternal && onlyDescribesData(specifier, names) && { describesOnly: true }),
     ...(target.origin === 'project' && { resolvedPath: target.file }),
     resolved: target.origin !== 'broken',
   };

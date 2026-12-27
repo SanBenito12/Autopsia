@@ -93,6 +93,21 @@ describe('Astro', () => {
     expect(found().filter((entry) => /unsafeHtml|serverEnv/.test(entry))).toHaveLength(2);
   });
 
+  it('un <script> corre en el navegador: allí no llegan las variables privadas', () => {
+    page([
+      '<Counter client:load /><Title /><Card /><p>{today()}</p>',
+      '<!-- <script>import.meta.env.OLD_KEY</script> -->',
+      '<script define:vars={{ from: import.meta.env.SERVER_SIDE }}>',
+      '  // import.meta.env.COMMENTED',
+      '  fetch("https://example.com/" + import.meta.env.PUBLIC_SITE);',
+      '  const key = import.meta.env.API_KEY;',
+      '  send(import.meta.env.API_KEY);',
+      '</script>',
+    ].join('\n'));
+    expect(found()).toEqual(expect.arrayContaining(['serverEnvInClient src/pages/index.astro:12']));
+    expect(found().filter((entry) => entry.startsWith('serverEnv'))).toHaveLength(1);
+  });
+
   it('un HTML que sale de los iconos del proyecto no es de un visitante', () => {
     write({ 'src/lib/icons.ts': 'export const icons: Record<string, string> = {};\n' });
     page('<g set:html={icon} />\n<g set:html={icons.cart} />\n<p set:html={post.body} />\n<p>{today()}</p>', "import { icons } from '../lib/icons';\nconst icon = icons[Astro.props.name];\nconst post = await load();\n");
