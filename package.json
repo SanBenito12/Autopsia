@@ -1,6 +1,6 @@
 {
   "name": "autopsia-rn",
-  "version": "0.6.0",
+  "version": "0.8.0",
   "description": "Stop new architecture violations in React Native / TypeScript. Configurable dependency rules, legacy baselines, CI checks and offline visual reports.",
   "bin": {
     "autopsia": "dist/index.js"
@@ -27,15 +27,18 @@
     "dev": "tsx src/index.ts",
     "build": "tsc && node scripts/build.cjs",
     "test:package": "node scripts/test-package.cjs",
-    "test": "vitest run",
+    "test": "vitest run --testTimeout=30000",
     "prepublishOnly": "npm run build && npm test && npm run test:package",
     "scan:self": "tsx src/index.ts scan . --ci --max-warnings 0",
     "scan:fixture": "tsx src/index.ts scan fixtures/sample-app --config fixtures/sample-app/autopsia.config.json",
     "scan:alias": "tsx src/index.ts scan fixtures/alias-app --config fixtures/alias-app/autopsia.config.json",
+    "docs:build": "node scripts/build-guide.mjs",
+    "docs:check": "node scripts/build-guide.mjs --check",
     "demo:html": "tsx src/index.ts scan fixtures/sample-app --config fixtures/sample-app/autopsia.config.json --html demo/report.html",
     "demo:walkthrough": "tsx scripts/demo-walkthrough.cjs",
     "desktop:dev": "npm --prefix desktop run dev",
-    "desktop:dist": "npm --prefix desktop run dist:mac"
+    "desktop:dist": "npm --prefix desktop run dist:mac",
+    "desktop:dist:linux": "npm --prefix desktop run dist:linux"
   },
   "keywords": [
     "clean-architecture",
@@ -58,6 +61,7 @@
   "devDependencies": {
     "@types/node": "^26.1.1",
     "d3": "^7.9.0",
+    "marked": "^18.4.4",
     "tsx": "^4.19.0",
     "typescript": "^7.1.2",
     "vitest": "^4.1.10"

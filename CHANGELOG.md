@@ -1,8 +1,14 @@
 # Changelog
 
-## [Unreleased]
+## [0.8.0] - Unreleased
 
 ### Added
+- **Short commands**: `npx autopsia-rn` checks the folder even without a configuration and offers to save one. `watch`, `accept`, `compare` and `ci` replace the longest `scan` options, which still work. A mistyped command suggests the closest one.
+- **Feature-Sliced Design**: `init --preset feature-sliced`, detected automatically, and `features.isolated` to keep slices from using each other.
+- **Unused exports (`unused-export`)** and **derived state** in effects (reported under `render-bottleneck`), both as warnings.
+- **SARIF output** (`--format sarif`) for GitHub's Security tab.
+- **Web guide** with search, in English and Spanish, and `llms.txt` for AI assistants.
+- Desktop app for Linux (AppImage).
 - **Clean code rule (`clean-code`)**: cognitive complexity, function and file size, nesting, parameter count, explicit `any`, TypeScript suppressions and copied functions, with configurable `limits` and a Clean Code verdict in the report.
 - **Bug, hook and security rules (`bug-risk`, `react-hooks`, `security`)**: unhandled promises, async iterators, missing keys, mutated state, conditional hooks, endless effects, unsanitized HTML, browser-stored tokens, public secrets and more.
 - **Domain purity rule (`domain-purity`)**: runtime globals, JSX and outer-layer types inside the domain.
@@ -12,6 +18,10 @@
 - Autopsia audits itself: `npm run scan:self` checks the CLI and the desktop app against `autopsia.config.json` in CI, with no exceptions or baseline.
 
 ### Changed
+- New logo in the website, the desktop app, the HTML report and the README.
+- The HTML report and the desktop app share the website's style. The graph no longer overlaps file names.
+- The terminal uses the system's language. In CI and when the output is piped it stays in English unless you pass `--lang`.
+- `watch` and `view --watch` reuse the previous analysis, so they answer faster after each change.
 - The engine is split into domain, application, infrastructure and presentation layers connected in `src/api.ts`. Rules, messages, report formats and baselines are unchanged.
 - Scans of large projects are faster: each file's syntax tree is walked once and shared by all checks.
 - The engine uses ts-morph 29 with TypeScript 6.0 (previously 5.5), which scans large projects about 40% faster and understands newer `tsconfig.json` options. Findings are unchanged.
@@ -31,7 +41,8 @@
 - Desktop: a failed scan no longer leaves the window loading forever, failed actions show an error, and code previews can no longer read sibling folders of the project.
 
 ### Upgrade notes
-- `domain-purity`, `react-hooks` and `security` default to `error`, `direct-data-access` now includes browser storage, and JavaScript files count. A CI that passed may fail. Review the findings, then use `scan --update-baseline` for existing debt or set the level in `rules`.
+- `domain-purity`, `react-hooks` and `security` default to `error`, `direct-data-access` now includes browser storage, and JavaScript files count. A CI that passed may fail. Review the findings, then use `autopsia accept` for existing debt or set the level in `rules`.
+- `unused-export` and derived state are warnings: they do not fail CI by themselves, but they count toward `--max-warnings`. Run `autopsia accept` or set `"unused-export": "off"` if you need more time.
 
 ## [0.6.0] - 2026-10-16
 

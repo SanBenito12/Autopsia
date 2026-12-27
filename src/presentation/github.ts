@@ -66,7 +66,7 @@ function violationTable(violations: Violation[]): string[] {
 /** Resumen en Markdown para la página del job de GitHub Actions. */
 export function githubSummary(result: ScanResult): string {
   return [
-    '## 🔬 Autopsia Architecture Report',
+    '## Autopsia Architecture Report',
     '',
     '| Metric | Value |',
     '| :--- | :--- |',

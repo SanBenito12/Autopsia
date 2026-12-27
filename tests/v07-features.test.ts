@@ -95,7 +95,7 @@ describe('Funcionalidades v0.6.0', () => {
 
       expect(fs.existsSync(summaryFile)).toBe(true);
       const content = fs.readFileSync(summaryFile, 'utf-8');
-      expect(content).toContain('🔬 Autopsia Architecture Report');
+      expect(content).toContain('Autopsia Architecture Report');
       expect(content).toContain('`presentation` | 100%');
       expect(content).toContain('`domain` | 80%');
       expect(content).toContain('circular-deps');

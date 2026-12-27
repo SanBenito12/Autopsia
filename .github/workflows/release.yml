@@ -1,0 +1,60 @@
+name: Release
+
+# Al publicar un release en GitHub (etiqueta vX.Y.Z), sube el paquete a npm y adjunta la app.
+# npm usa "trusted publishing": no hay tokens guardados. Hay que autorizar una vez este
+# repositorio y este archivo en npmjs.com → autopsia-rn → Settings → Trusted publisher.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  npm:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: The tag matches both versions
+        run: |
+          test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+          test "v$(node -p "require('./desktop/package.json').version")" = "$GITHUB_REF_NAME"
+      - run: npm ci
+      # prepublishOnly compila, prueba y comprueba el paquete instalado.
+      - run: npm publish
+
+  desktop:
+    strategy:
+      matrix:
+        include:
+          - os: macos-latest
+            target: mac
+            files: desktop/release/*.dmg
+          - os: ubuntu-latest
+            target: linux
+            files: desktop/release/*.AppImage
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm ci
+        working-directory: desktop
+      - run: npm run build
+        working-directory: desktop
+      - run: npx electron-builder --${{ matrix.target }} --publish never
+        working-directory: desktop
+      - run: gh release upload "$GITHUB_REF_NAME" ${{ matrix.files }}
+        env:
+          GH_TOKEN: ${{ github.token }}

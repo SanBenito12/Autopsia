@@ -21,14 +21,14 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - name: Install dependencies
         run: npm ci || npm install
 
       - name: Run Autopsia Architecture Check
-        run: npx autopsia-rn scan --ci --format github --html autopsia-report.html
+        run: npx autopsia-rn ci --format github --html autopsia-report.html
 
       - name: Upload Architecture Report
         if: always()
