@@ -17,6 +17,18 @@ Todas se configuran por proyecto en la sección `"rules"` del config:
 
 Los imports `import type { … }` **no cuentan** para las reglas de dependencias, porque solo existen en tiempo de compilación. La excepción es [`domain-purity`](#domain-purity): en el dominio, un tipo ajeno también acopla el diseño. Los barrels (`index.ts`) se resuelven al archivo real, así que re-exportar una violación no la "lava".
 
+## Cuánta certeza tiene cada hallazgo
+
+No todos los avisos pesan igual, así que cada uno lleva su certeza:
+
+| Certeza | Ejemplo | Efecto |
+|---|---|---|
+| Confirmado | Un botón sin acción, un hook después de un `return` | Impide publicar |
+| Probable | Un `fetch` que no comprueba `res.ok` | Puede esperar; si es de seguridad, míralo antes de publicar |
+| Sugerencia | Una función demasiado larga | Puede esperar |
+
+Aunque pongas una regla en `"error"`, solo falla con lo confirmado: lo dudoso baja a aviso. Las excepciones son las reglas de estilo, como `clean-code` o `component-size`, y los ciclos cuando declaraste capas: ahí manda tu configuración.
+
 ## dependency-direction
 
 **Qué detecta:** una capa importando de una capa que no está en su lista `allowedDependencies`. El caso clásico: la UI saltándose el dominio para hablar directo con la capa de datos.
@@ -120,6 +132,8 @@ La trampa a evitar es la cuarta opción silenciosa: apagar la regla entera porqu
 ## direct-data-access
 
 **Qué detecta:** archivos de las capas listadas en `noDirectDataAccessIn` (típicamente `presentation`) importando módulos de red/datos (`dataAccessModules`: axios, Supabase, AsyncStorage…) o usando directamente `fetch`, `XMLHttpRequest`, `WebSocket`, `localStorage`, `sessionStorage` o `indexedDB`.
+
+Traer solo enumeraciones, tipos o errores no cuenta: `TaskStatus` de `@prisma/client` o `isAxiosError` no piden nada.
 
 **Malo** — la pantalla hace la petición ella misma:
 
@@ -427,6 +441,12 @@ Nivel por defecto: `error`. Compila y se ve bien, pero al usarlo no funciona. Es
 | `process.env.API_URL` en React Native, o sin `EXPO_PUBLIC_` en Expo | En el teléfono vale `undefined` |
 | `app.get('/:id')` escrita antes que `app.get('/me')` | `/me` nunca se ejecuta |
 | `c.json(findUser(id))` sin `await` | Quien llama recibe `{}` |
+| Un controlador de NestJS que ningún módulo registra | Sus rutas responden 404 |
+| Un campo de un DTO sin ninguna regla | Nest lo descarta, lo rechaza o deja pasar cualquier valor |
+| Un DTO dentro de otro sin `@ValidateNested()` | Sus campos no se validan |
+| Código o variables del servidor en un componente de cliente de Next.js | La página falla o el valor es `undefined` |
+| `export default async function` en un componente con `'use client'` | React no puede mostrarlo |
+| Un componente con `onClick` en Astro sin `client:*` | Se ve, pero no responde |
 
 Las pantallas se siguen entre archivos, también con la API estática de React Navigation. Si algún nombre solo se conoce al ejecutar, la regla calla en lugar de adivinar. Con Expo Router no revisa direcciones.
 
@@ -463,9 +483,11 @@ Nivel por defecto: `warning`. Vale mientras desarrollas, pero no para publicar:
 
 - Una dirección como `http://localhost:3000` o `10.0.2.2` en el código de la app, sin comprobar `__DEV__`.
 - La versión `release` de Android firmada con `signingConfigs.debug`.
-- Rutas que cambian datos sin comprobar quién llama. Si ninguna ruta pide sesión, se avisa una sola vez.
+- Una versión `release` de Android con `debuggable true`.
+- Rutas y acciones de servidor que cambian datos sin comprobar quién llama. Si ninguna ruta pide sesión, se avisa una sola vez.
+- Una app de iOS sin `PrivacyInfo.xcprivacy`.
 
-`autopsia ready` no da la app por lista mientras quede alguno de estos avisos o de los de `unfinished`, aunque estén aceptados.
+Al publicar, aceptar un hallazgo no basta: los confirmados de esta regla, de `unfinished` y de `security` siguen contando en [`autopsia ready`](publish.es.md).
 
 <a id="memory-leak"></a><a id="render-bottleneck"></a><a id="runtime-safety"></a><a id="scrollview-map"></a><a id="flatlist-performance"></a><a id="component-size"></a>
 
@@ -476,10 +498,10 @@ Todas son `warning` por defecto. Las propias de React Native no se ejecutan en p
 | Regla | Detecta |
 |---|---|
 | `memory-leak` | Temporizadores, suscripciones o `Animated.loop()` en un `useEffect` que no se limpian al desmontar |
-| `render-bottleneck` | `value={{…}}` en un Provider sin `useMemo`, `.filter().map()` dentro del JSX, animaciones sin `useNativeDriver`, `console.log` en producción y [estado derivado](#estado-derivado) |
+| `render-bottleneck` | `value={{…}}` en un Provider sin `useMemo`, `.filter().map()` dentro del JSX, animaciones sin `useNativeDriver`, `console.log` en producción, páginas de Astro que cargan todas sus islas con `client:load` y [estado derivado](#estado-derivado) |
 | `runtime-safety` | `JSON.parse()` sin `try/catch`, `catch {}` y `.catch(() => {})` vacíos, `fetch` sin comprobar `res.ok`, respuestas viejas que pisan a las nuevas, cargas que no terminan, `.sort()` sobre el estado y tokens en `AsyncStorage` |
 | `scrollview-map` | Listas dinámicas con `.map()` dentro de un `ScrollView` |
-| `flatlist-performance` | `FlatList` sin `keyExtractor` o con `renderItem` creado en línea |
+| `flatlist-performance` | `FlatList` sin `keyExtractor`, con `renderItem` creado en línea o dentro de un `ScrollView` |
 | `component-size` | Componentes o hooks que pasan del límite de líneas |
 
 <a id="estado-derivado"></a>

@@ -2,22 +2,44 @@
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-27
+
+Autopsia now answers one question: is this project ready for production?
+
 ### Added
-- **Broken flows (`broken-flow`)**: navigating to a screen nobody registers, text outside `<Text>`, packages that are neither declared nor installed, native permissions missing from `AndroidManifest.xml` or `Info.plist`, `process.env` in a mobile app, routes hidden by an earlier one and promises sent in a response.
-- **App and backend together (`api-calls`)**: reports calls to a route your Hono, Express, Next or Expo Router backend does not have, or with the wrong method. Set `backend` in the configuration when the API is another project.
+- **One answer, everywhere**: *Ready for production*, *Not ready* or *Not checked*, with the reason and what to fix first. The terminal, the desktop app, GitHub and the web report say the same.
+- **`autopsia ready`** checks the code, types, lint, tests and build, and only says "Ready" if everything passed on that exact commit. The plan and the flows that walk through the app (Maestro or your own script) are added when they exist.
+- **`autopsia release`** compares your branch with the one you publish: missing changes, conflicts, new problems, environment variables, migrations and routes that would disappear, with the steps in order. It only reads.
+- **Certainty**: each finding is confirmed, probable or a suggestion. Only confirmed ones, and the layers you declared, stop a release.
+- **Your stack by name**: recognizes React Native, Expo, Next.js, Astro, NestJS, Hono and other common frameworks and libraries, and shows what you already do well, with the evidence.
+- **Astro**: `.astro` files are analyzed, including components without `client:*` and pages that load every island at once.
+- **NestJS**: guards, modules, DTOs, global prefix and versions. Reports open routes, unvalidated bodies, controllers nobody registers and hidden routes.
+- **Next.js**: server code and variables in the browser, async client components and server actions without a session check.
+- **React Native**: lists inside a `ScrollView`, Bluetooth and other permissions, debuggable builds and a missing iOS privacy manifest.
+- **Broken flows (`broken-flow`)**: navigating to a screen nobody registers, text outside `<Text>`, packages that are neither declared nor installed, missing native permissions, `process.env` in a mobile app, routes hidden by an earlier one and promises sent in a response.
+- **App and backend together (`api-calls`)**: calls to a route your backend does not have, or with the wrong method, also through your own `fetch` or axios helpers. Set `backend` when the API is another project.
 - **Unfinished controls (`unfinished`)**: buttons with an empty handler, one that only logs, or no action at all.
-- **Before release (`release-ready`)**: development addresses in the app, Android release builds signed with the debug key and routes that change data without checking who is calling.
-- **`autopsia progress`**: how much of your plan is proven by the code. A piece counts only if it exists, has no errors or unfinished parts, and has a test. Reads `autopsia.plan.json` and SpecKit's `specs/*/tasks.md`.
-- **`autopsia ready`**: one verdict before publishing. Adds the plan, unfinished parts, the release build and end-to-end flows (Maestro or your own script) to `verify`.
-- `security` reports passwords included in a response.
-- `runtime-safety` reports `fetch` responses read without checking `res.ok` and empty `.catch(() => {})`.
+- **Before release (`release-ready`)**: development addresses, Android builds signed with the debug key and routes that change data without checking who is calling.
+- **`autopsia progress`**: how much of your plan is proven by the code. Reads `autopsia.plan.json` and SpecKit's `specs/*/tasks.md`.
+- `security` reports passwords included in a response, and `runtime-safety`, `fetch` responses read without checking `res.ok`.
+- `--all` shows every finding and the technical detail.
 
 ### Changed
-- Race conditions and loading states that never end are also detected in `.then()` chains, not only with `await`.
+- **Desktop app redesigned**: Summary, Findings, Release, Map and Settings. It keeps your projects at hand, runs the complete check, works with the keyboard and can be zoomed.
+- **Pull requests only count what they add**: `ci` compares with the target branch. `setup-ci` detects your branches, package manager and Node version.
+- **No architecture required**: without layers, or with layers you have not saved, Autopsia checks bugs, security and cycles, and shows layer problems as suggestions.
+- With a rule set to `error`, only confirmed findings fail. Style rules and cycles keep following your configuration.
+- Accepting a finding does not hide it from a release: secrets, unfinished controls and debug signing still count in `ready`.
+- Race conditions and loading states that never end are also detected in `.then()` chains.
+
+### Fixed
+- Many false alarms, checked by hand against real projects. For example, importing only enums, types or errors from `@prisma/client` or `axios` is not data access, and an example token in API documentation is not a secret.
+- `--fix` scripts, test commands that pass without tests and files that could not be read no longer count as evidence.
 
 ### Upgrade notes
 - `broken-flow` and `api-calls` default to `error`: a CI that passed may fail. Review the findings, then use `autopsia accept` for existing debt or set the level in `rules`.
-- `unfinished` and `release-ready` are warnings. They do not fail CI by themselves, but they count toward `--max-warnings`.
+- In CI, use `fetch-depth: 0` in the checkout step so pull requests can be compared with their target branch. Running `setup-ci` in a project without the workflow already writes it.
+- `unfinished` and `release-ready` are warnings: they do not fail `ci` by themselves, but count toward `--max-warnings`.
 
 ## [0.8.0] - 2026-12-27
 
@@ -222,6 +244,7 @@ Versión inicial, publicada en npm como [`autopsia-rn`](https://www.npmjs.com/pa
 - Modo CI (`--ci`): exit code 1 si hay violaciones de severidad error.
 - Suite de tests (Vitest) y CI en GitHub Actions.
 
+[0.9.0]: https://github.com/SanBenito12/Autopsia/releases/tag/v0.9.0
 [0.8.0]: https://github.com/SanBenito12/Autopsia/releases/tag/v0.8.0
 [0.4.0]: https://github.com/SanBenito12/Autopsia/releases/tag/v0.4.0
 [0.3.1]: https://github.com/SanBenito12/Autopsia/releases/tag/v0.3.1

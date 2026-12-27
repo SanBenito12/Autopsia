@@ -4,6 +4,18 @@ English · [Español](rules.es.md)
 
 Autopsia checks architecture, bug, security and clean-code rules. Configure each as `error`, `warning` or `off`. Type-only imports are excluded from dependency rules, except in [`domain-purity`](#domain-purity), because types also create design coupling. Re-exports form graph edges and are checked too.
 
+## How certain each finding is
+
+Not every warning weighs the same, so each one carries its certainty:
+
+| Certainty | Example | Effect |
+|---|---|---|
+| Confirmed | A button with no action, a hook after a `return` | Stops the release |
+| Probable | A `fetch` that does not check `res.ok` | Can wait; if it is about security, look at it before publishing |
+| Suggestion | A function that is too long | Can wait |
+
+Even with a rule set to `"error"`, only confirmed findings fail: doubtful ones become warnings. The exceptions are style rules, such as `clean-code` or `component-size`, and cycles once you declared layers: there your configuration decides.
+
 ## dependency-direction
 
 Detects imports to another layer outside `allowedDependencies`.
@@ -30,7 +42,7 @@ import { logger } from '../../infrastructure/logger';
 
 ## direct-data-access
 
-Detects imports of `dataAccessModules`, and direct use of `fetch`, `XMLHttpRequest`, `WebSocket`, `localStorage`, `sessionStorage` or `indexedDB`, in layers listed in `noDirectDataAccessIn`.
+Detects imports of `dataAccessModules`, and direct use of `fetch`, `XMLHttpRequest`, `WebSocket`, `localStorage`, `sessionStorage` or `indexedDB`, in layers listed in `noDirectDataAccessIn`. Importing only enums, types or errors does not count: `TaskStatus` from `@prisma/client` or `isAxiosError` request nothing.
 
 ```ts
 // Bad in presentation: this import is the evidence
@@ -288,6 +300,12 @@ Default level: `error`. It compiles and looks fine, but does not work when used.
 | `process.env.API_URL` in React Native, or without `EXPO_PUBLIC_` in Expo | It is `undefined` on the phone |
 | `app.get('/:id')` written before `app.get('/me')` | `/me` never runs |
 | `c.json(findUser(id))` without `await` | The caller receives `{}` |
+| A NestJS controller no module registers | Its routes answer 404 |
+| A DTO field without any rule | Nest drops it, rejects it or lets any value through |
+| A DTO inside another without `@ValidateNested()` | Its fields are not validated |
+| Server code or variables in a Next.js client component | The page fails or the value is `undefined` |
+| `export default async function` in a component with `'use client'` | React cannot show it |
+| A component with `onClick` in Astro without `client:*` | It is shown but does not respond |
 
 Screens are followed across files, including React Navigation's static API. If any name is only known at run time, the rule stays silent instead of guessing. It does not check addresses with Expo Router.
 
@@ -324,9 +342,11 @@ Default level: `warning`. Fine while you develop, but not for release:
 
 - An address such as `http://localhost:3000` or `10.0.2.2` in the app code, without checking `__DEV__`.
 - The Android `release` build signed with `signingConfigs.debug`.
-- Routes that change data without checking who is calling. If no route requires a session, it is reported once.
+- An Android `release` build with `debuggable true`.
+- Routes and server actions that change data without checking who is calling. If no route requires a session, it is reported once.
+- An iOS app without `PrivacyInfo.xcprivacy`.
 
-`autopsia ready` does not consider the app ready while any of these or the `unfinished` warnings remain, even if they are accepted.
+When publishing, accepting a finding is not enough: confirmed ones from this rule, `unfinished` and `security` still count in [`autopsia ready`](publish.md).
 
 <a id="memory-leak"></a><a id="render-bottleneck"></a><a id="runtime-safety"></a><a id="scrollview-map"></a><a id="flatlist-performance"></a><a id="component-size"></a>
 
@@ -337,10 +357,10 @@ They all default to `warning`. Checks specific to React Native do not run on web
 | Rule | Detects |
 |---|---|
 | `memory-leak` | Timers, subscriptions or `Animated.loop()` in a `useEffect` without cleanup on unmount |
-| `render-bottleneck` | `value={{…}}` in a Provider without `useMemo`, `.filter().map()` inside JSX, animations without `useNativeDriver`, `console.log` in production and [derived state](#derived-state) |
+| `render-bottleneck` | `value={{…}}` in a Provider without `useMemo`, `.filter().map()` inside JSX, animations without `useNativeDriver`, `console.log` in production, Astro pages that load every island with `client:load` and [derived state](#derived-state) |
 | `runtime-safety` | `JSON.parse()` without `try/catch`, empty `catch {}` and `.catch(() => {})`, `fetch` without checking `res.ok`, old responses overwriting new ones, loading states that never end, `.sort()` on state and tokens in `AsyncStorage` |
 | `scrollview-map` | Dynamic lists built with `.map()` inside a `ScrollView` |
-| `flatlist-performance` | `FlatList` without `keyExtractor` or with an inline `renderItem` |
+| `flatlist-performance` | `FlatList` without `keyExtractor`, with an inline `renderItem` or inside a `ScrollView` |
 | `component-size` | Components or hooks over the line limit |
 
 <a id="derived-state"></a>

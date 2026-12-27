@@ -2,7 +2,7 @@
 
 [English](ci.md) · Español
 
-En cada pull request, Autopsia compara tu proyecto con lo que ya aceptaste. Si aparece un error nuevo, la revisión falla y lo señala en su línea. Lo aceptado sigue a la vista, pero no molesta.
+En cada pull request, Autopsia compara tu rama con la de destino y solo cuenta lo que tú añades. Si aparece un error nuevo, la revisión falla y lo señala en su línea. Lo que ya estaba sigue a la vista, pero no molesta.
 
 ## Lo más rápido
 
@@ -10,12 +10,12 @@ En cada pull request, Autopsia compara tu proyecto con lo que ya aceptaste. Si a
 npx github:SanBenito12/Autopsia setup-ci
 ```
 
-Crea `.github/workflows/autopsia.yml`. Con `--dry-run` lo enseña sin escribirlo.
+Crea `.github/workflows/autopsia.yml` con tus ramas (`development`, `staging`, `main`…), tu instalador (npm, pnpm, yarn o Bun) y tu versión de Node. Con `--dry-run` lo enseña sin escribirlo.
 
 ## Escribirlo a mano
 
 ```yaml
-name: Arquitectura
+name: Autopsia
 on:
   pull_request:
   push:
@@ -24,20 +24,24 @@ jobs:
   autopsia:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
         with:
-          node-version: 22
-      - name: Revisar arquitectura
-        run: npx --yes github:SanBenito12/Autopsia ci --lang es --html autopsia-report.html
-      - uses: actions/upload-artifact@v4
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Revisar el proyecto
+        run: npx --yes github:SanBenito12/Autopsia ci --format github --lang es --html autopsia-report.html
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: autopsia-report
           path: autopsia-report.html
 ```
 
-Para que una actualización no cambie el resultado sin avisar, fija un commit: `github:SanBenito12/Autopsia#` seguido de su identificador. `if: always()` guarda el grafo también cuando la revisión falla, que es cuando más lo quieres ver. Si tu tsconfig hereda de un paquete, instala las dependencias antes.
+`fetch-depth: 0` trae la historia completa: sin ella no se puede comparar con la rama de destino y se cuentan todos los problemas. Fuera de un pull request, indica la rama con `--base main`.
+
+Para que una actualización no cambie el resultado sin avisar, fija un commit: `github:SanBenito12/Autopsia#` seguido de su identificador. `if: always()` guarda el informe también cuando la revisión falla, que es cuando más lo quieres ver. Si tu tsconfig hereda de un paquete, instala las dependencias antes.
 
 ## Proyectos con deuda
 
@@ -69,6 +73,17 @@ steps:
     with:
       sarif_file: autopsia.sarif
 ```
+
+## Antes de publicar
+
+`ci` responde si un cambio empeora el proyecto. Para saber si la versión está lista, con tus tests y tu compilación, usa `ready` en la rama que publicas:
+
+```yaml
+- run: npm ci
+- run: npx --yes github:SanBenito12/Autopsia ready --lang es
+```
+
+Y en tu equipo, [`autopsia release`](publish.es.md#release) te dice qué falta para pasar de una rama a otra.
 
 ## Qué hace fallar la revisión
 

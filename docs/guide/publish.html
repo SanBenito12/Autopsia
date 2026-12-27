@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ready for production? — Autopsia</title>
+<meta name="description" content="Autopsia answers one question: can you publish? There are three answers.">
+<meta name="theme-color" content="#0c0b0c">
+<meta property="og:title" content="Ready for production? — Autopsia">
+<meta property="og:image" content="https://sanbenito12.github.io/Autopsia/og.png">
+<link rel="canonical" href="https://sanbenito12.github.io/Autopsia/guide/publish.html">
+<link rel="alternate" hreflang="en" href="https://sanbenito12.github.io/Autopsia/guide/publish.html">
+<link rel="alternate" hreflang="es" href="https://sanbenito12.github.io/Autopsia/guide/es/publish.html">
+<link rel="icon" href="../favicon.svg">
+<link rel="stylesheet" href="../autopsia.css">
+<link rel="stylesheet" href="../guide.css">
+<script src="../guide.js" defer></script>
+</head>
+<body class="guide" data-copied="copied" data-empty="No matches">
+<a class="skip" href="#content">Skip to content</a>
+<header class="site">
+<a class="brand" href="../index.html"><img src="../logo.svg" alt="" width="32" height="32">Autopsia</a>
+<nav aria-label="Main">
+<a href="index.html" aria-current="true">Docs</a>
+<a href="../index.html#demo">Demo</a>
+<a href="../index.html#download">Download</a>
+<a href="https://github.com/SanBenito12/Autopsia">GitHub</a>
+</nav>
+<a class="lang" href="es/publish.html" lang="es" aria-label="Español">ES</a>
+</header>
+<div class="shell">
+<div class="side">
+<input id="search" type="search" placeholder="Search the guide" aria-label="Search the guide" autocomplete="off">
+<div id="results" aria-live="polite"></div>
+<button id="contents" type="button" aria-expanded="false" hidden>Contents</button>
+<nav id="pages" aria-label="Guide">
+<h2>Start</h2>
+<ul><li><a href="index.html">Getting started</a></li>
+<li><a href="publish.html" aria-current="page">Ready for production?</a><ul><li><a href="#quick-or-complete">Quick or complete</a></li><li><a href="#what-stops-a-release">What stops a release</a></li><li><a href="#from-development-to-production-autopsia-release">From development to production: autopsia release</a></li><li><a href="#what-it-does-not-do">What it does not do</a></li></ul></li>
+<li><a href="commands.html">Commands</a></li>
+<li><a href="desktop.html">Desktop app</a></li></ul>
+<h2>Reference</h2>
+<ul><li><a href="stack.html">Your stack</a></li>
+<li><a href="configuration.html">Configuration</a></li>
+<li><a href="rules.html">Rules</a></li>
+<li><a href="ci.html">CI</a></li></ul>
+<h2>Recipes</h2>
+<ul><li><a href="hono.html">Hono and Express</a></li>
+<li><a href="feature-sliced.html">Feature-Sliced Design</a></li>
+<li><a href="features.html">Isolated features</a></li>
+<li><a href="expo-router.html">Expo Router</a></li></ul>
+</nav>
+</div>
+<main id="content">
+<h1>Ready for production?</h1>
+<p>Autopsia answers one question: can you publish? There are three answers.</p>
+<div class="table"><table><thead><tr><th>Answer</th><th>What it means</th></tr></thead><tbody><tr><td><strong>Ready for production</strong></td><td>Everything on the list passed on that exact commit</td></tr><tr><td><strong>Not ready</strong></td><td>Something fails. What to fix first is at the top</td></tr><tr><td><strong>Not checked</strong></td><td>Nothing fails, but part of it is unproven: the tests have not run, some code could not be read, or a security warning is waiting for you</td></tr></tbody></table></div>
+<p>&quot;Ready&quot; does not mean there are no bugs: no tool can promise that.</p>
+<h2 id="quick-or-complete"><a href="#quick-or-complete">Quick or complete</a></h2>
+<p>The quick check reads your code and takes seconds. It can say that something fails, but never that it is ready:</p>
+<div class="code"><button type="button">copy</button><pre><code>npx github:SanBenito12/Autopsia</code></pre></div>
+<p>The complete one also runs the scripts in your <code>package.json</code>. It is the only one that can say &quot;Ready&quot;, and the command exits with 0 only then:</p>
+<div class="code"><button type="button">copy</button><pre><code>npx github:SanBenito12/Autopsia ready</code></pre></div>
+<div class="code"><button type="button">copy</button><pre><code>  READY FOR PRODUCTION
+  Everything passed on commit 532ab7363e.
+  Hono 4
+  Branch development, commit 532ab7363e
+
+  ✔ Code             1 warning can wait
+  ✔ Types            npm run typecheck · 1.2s
+  ✔ Lint             npm run lint · 1.1s
+  ✔ Tests            npm run test · 1.9s · tests found: 1
+  ✔ Build            npm run build · 0.9s</code></pre></div>
+<div class="table"><table><thead><tr><th>Check</th><th>What it uses</th></tr></thead><tbody><tr><td>Code</td><td>Autopsia&#39;s <a href="rules.html">rules</a></td></tr><tr><td>Types, lint and tests</td><td>Your scripts. A test command that passes with no tests, or with tests that check nothing, does not count</td></tr><tr><td>Build</td><td><code>android/gradlew assembleRelease</code> or your <code>build</code> script. Only once nothing before it fails</td></tr><tr><td>Screens (optional)</td><td>Your <code>test:e2e</code> script, or <a href="https://maestro.dev">Maestro</a> if there is a <code>.maestro</code> folder and an open emulator</td></tr><tr><td>Plan (optional)</td><td><a href="commands.html#how-much-is-left-autopsia-progress"><code>autopsia.plan.json</code></a>, at 100%</td></tr></tbody></table></div>
+<p>An API in TypeScript may not need a build; an app with screens does. Anything that could not be checked is reported as pending, never as passed. It runs code from your project: use it only on projects you trust.</p>
+<h2 id="what-stops-a-release"><a href="#what-stops-a-release">What stops a release</a></h2>
+<p>Each finding says how certain it is:</p>
+<div class="table"><table><thead><tr><th>Certainty</th><th>What happens</th></tr></thead><tbody><tr><td>Confirmed</td><td>It fails for sure or exposes something. <strong>It stops the release</strong></td></tr><tr><td>Probable</td><td>Usually a bug. If it is about security, you must look at it before publishing; otherwise it can wait</td></tr><tr><td>Suggestion</td><td>It works, but could be better. It can wait</td></tr></tbody></table></div>
+<p>Any import that skips the layers you declared stops the release. If you have not declared any, Autopsia uses the ones it sees in your folders only as suggestions and checks the rest: bugs, security and cycles. You do not need Clean Architecture.</p>
+<p>Accepting today&#39;s findings with <code>accept</code> lets you keep working. A secret written in the code, a button that does nothing or a build signed with the debug key stop the release even if you accepted them.</p>
+<p>Is a finding not a problem? Write the reason above the line and it stops counting:</p>
+<div class="code"><button type="button">copy</button><pre><code><i>// autopsia-ignore-next-line bug-risk -- the form shows the error</i></code></pre></div>
+<p><a id="release"></a></p>
+<h2 id="from-development-to-production-autopsia-release"><a href="#from-development-to-production-autopsia-release">From development to production: <code>autopsia release</code></a></h2>
+<p>Compares the branch you work on with the one you publish and tells you what to do, in order:</p>
+<div class="code"><button type="button">copy</button><pre><code>npx github:SanBenito12/Autopsia release</code></pre></div>
+<div class="code"><button type="button">copy</button><pre><code>  development → staging
+  Almost: staging has changes that development does not. Bring them first so you test what will really be published
+
+  1 change would be published
+
+  staging has 1 change that your branch does not
+    · Fix negative prices
+
+  What to do, in order
+  1. Bring into a separate branch what staging has and development does not
+       git switch development
+       git switch -c sync-staging
+       git merge staging
+  2. Move that branch into development
+       git switch development
+       git merge sync-staging
+  3. Check all of development: tests and build
+       git switch development
+       npx github:SanBenito12/Autopsia ready
+  4. Move development into staging
+       git switch staging
+       git merge development</code></pre></div>
+<p>It also shows:</p>
+<ul>
+<li>the files Git cannot merge on its own and what each side changed;</li>
+<li>the new problems that would reach production;</li>
+<li>the variables production does not use yet, the migrations and the routes that would disappear.</li>
+</ul>
+<p><strong>It only reads.</strong> It merges no branches, changes no files and uploads nothing: the commands are for you to copy. The merge is tried in a temporary folder.</p>
+<p>It picks the branches by name: you work on <code>development</code>, <code>develop</code> or the current one, and publish to <code>staging</code>, <code>production</code> or <code>main</code>. If yours are different, use <code>--from</code> and <code>--to</code>, or <a href="configuration.html#release">save them in the configuration</a>.</p>
+<div class="table"><table><thead><tr><th>Option</th><th>What it does</th></tr></thead><tbody><tr><td><code>--from development</code></td><td>Branch you work on</td></tr><tr><td><code>--to staging</code></td><td>Branch that gets published</td></tr><tr><td><code>-o release.json</code></td><td>Saves the result as JSON</td></tr></tbody></table></div>
+<p>It needs Git 2.38 or later. It compares with what your computer knows about GitHub; if that is days old, the first step will be <code>git fetch</code>.</p>
+<h2 id="what-it-does-not-do"><a href="#what-it-does-not-do">What it does not do</a></h2>
+<p>It does not build iOS, try the app on a real phone or measure its speed: warnings about smoothness come from reading the code. It cannot know whether the value a test expects is the right one either. At the end, <code>ready</code> lists what your project leaves out.</p>
+
+<p class="edit"><a href="https://github.com/SanBenito12/Autopsia/edit/main/docs/publish.md">Suggest a change to this page</a></p>
+<nav class="next"><a rel="prev" href="index.html">Getting started</a><a rel="next" href="commands.html">Commands</a></nav>
+</main>
+</div>
+</body>
+</html>

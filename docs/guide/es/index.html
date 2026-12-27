@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Primeros pasos — Autopsia</title>
-<meta name="description" content="Autopsia lee tu proyecto React Native, React o TypeScript y te dice qué dependencias rompen tu arquitectura, dónde se fuga memoria y qué patrones suelen acabar en un bug. Todo corre en tu equipo: no s">
+<meta name="description" content="Autopsia lee tu proyecto y te dice si está listo para producción: qué lo impide, dónde está y cómo se arregla. Entiende React Native, Next.js, Astro, NestJS, Hono y cualquier proyecto de TypeScript o ">
 <meta name="theme-color" content="#0c0b0c">
 <meta property="og:title" content="Primeros pasos — Autopsia">
 <meta property="og:image" content="https://sanbenito12.github.io/Autopsia/og.png">
@@ -35,11 +35,13 @@
 <button id="contents" type="button" aria-expanded="false" hidden>Contenido</button>
 <nav id="pages" aria-label="Guía">
 <h2>Empezar</h2>
-<ul><li><a href="index.html" aria-current="page">Primeros pasos</a><ul><li><a href="#1-revisa-tu-proyecto">1. Revisa tu proyecto</a></li><li><a href="#2-míralo-como-grafo">2. Míralo como grafo</a></li><li><a href="#3-acepta-lo-de-hoy-y-bloquea-lo-nuevo">3. Acepta lo de hoy y bloquea lo nuevo</a></li><li><a href="#4-protege-tus-pull-requests">4. Protege tus pull requests</a></li><li><a href="#qué-significan-los-resultados">Qué significan los resultados</a></li><li><a href="#qué-es-clean-architecture">¿Qué es Clean Architecture?</a></li><li><a href="#hasta-dónde-llega">Hasta dónde llega</a></li><li><a href="#sigue-por-aquí">Sigue por aquí</a></li></ul></li>
+<ul><li><a href="index.html" aria-current="page">Primeros pasos</a><ul><li><a href="#1-revisa-tu-proyecto">1. Revisa tu proyecto</a></li><li><a href="#2-compruébalo-todo">2. Compruébalo todo</a></li><li><a href="#3-míralo-en-el-navegador">3. Míralo en el navegador</a></li><li><a href="#4-acepta-lo-de-hoy-y-bloquea-lo-nuevo">4. Acepta lo de hoy y bloquea lo nuevo</a></li><li><a href="#5-protege-tus-pull-requests">5. Protege tus pull requests</a></li><li><a href="#qué-significan-los-resultados">Qué significan los resultados</a></li><li><a href="#qué-es-clean-architecture">¿Qué es Clean Architecture?</a></li><li><a href="#hasta-dónde-llega">Hasta dónde llega</a></li><li><a href="#sigue-por-aquí">Sigue por aquí</a></li></ul></li>
+<li><a href="publish.html">¿Listo para producción?</a></li>
 <li><a href="commands.html">Comandos</a></li>
 <li><a href="desktop.html">App de escritorio</a></li></ul>
 <h2>Referencia</h2>
-<ul><li><a href="configuration.html">Configuración</a></li>
+<ul><li><a href="stack.html">Tus tecnologías</a></li>
+<li><a href="configuration.html">Configuración</a></li>
 <li><a href="rules.html">Reglas</a></li>
 <li><a href="ci.html">CI</a></li></ul>
 <h2>Recetas</h2>
@@ -51,32 +53,37 @@
 </div>
 <main id="content">
 <h1>Primeros pasos</h1>
-<p>Autopsia lee tu proyecto React Native, React o TypeScript y te dice qué dependencias rompen tu arquitectura, dónde se fuga memoria y qué patrones suelen acabar en un bug. Todo corre en tu equipo: no sube código a ningún lado.</p>
+<p>Autopsia lee tu proyecto y te dice si está listo para producción: qué lo impide, dónde está y cómo se arregla. Entiende React Native, Next.js, Astro, NestJS, Hono y cualquier proyecto de TypeScript o JavaScript. Todo corre en tu equipo: no sube código a ningún lado.</p>
 <p>Necesitas Node 18 o superior. No hay que instalar nada.</p>
 <h2 id="1-revisa-tu-proyecto"><a href="#1-revisa-tu-proyecto">1. Revisa tu proyecto</a></h2>
 <p>Desde la carpeta de tu app:</p>
 <div class="code"><button type="button">copiar</button><pre><code>npx github:SanBenito12/Autopsia</code></pre></div>
 <p>La primera vez tarda un poco más, porque se descarga de GitHub y se compila en tu equipo. Con npm 12, escribe <code>npx --allow-git=all</code> en lugar de <code>npx</code>; si no, verás el error <code>EALLOWGIT</code>.</p>
-<p>Si no tienes configuración, Autopsia reconoce tus capas por el nombre de las carpetas y te ofrece guardarlas en <code>autopsia.config.json</code>. Acéptalas si encajan con tu proyecto.</p>
-<p>El resultado muestra qué parte del proyecto pudo comprobar, los hallazgos con su archivo y línea, y qué arreglar primero.</p>
-<h2 id="2-míralo-como-grafo"><a href="#2-míralo-como-grafo">2. Míralo como grafo</a></h2>
+<p>Verás una respuesta, el motivo y hasta tres cosas que arreglar primero. Con <code>--all</code> salen todas.</p>
+<p>Si no tienes configuración, Autopsia reconoce tus capas por el nombre de las carpetas y te ofrece guardarlas en <code>autopsia.config.json</code>. Acéptalas si encajan con tu proyecto. Si no usas capas, revisa igual los bugs, la seguridad y los ciclos.</p>
+<h2 id="2-compruébalo-todo"><a href="#2-compruébalo-todo">2. Compruébalo todo</a></h2>
+<div class="code"><button type="button">copiar</button><pre><code>npx github:SanBenito12/Autopsia ready</code></pre></div>
+<p>Lo anterior solo lee el código. <code>ready</code> corre además tus tipos, lint, tests y compilación, y es el único que puede decir «Listo para producción». <a href="publish.html">Qué comprueba y qué no</a>.</p>
+<h2 id="3-míralo-en-el-navegador"><a href="#3-míralo-en-el-navegador">3. Míralo en el navegador</a></h2>
 <div class="code"><button type="button">copiar</button><pre><code>npx github:SanBenito12/Autopsia view</code></pre></div>
-<p>Abre en el navegador un archivo HTML con todos tus archivos agrupados por capa. Las líneas rojas son los imports que rompen una regla. El archivo funciona sin conexión y puedes compartirlo; antes revisa que sus rutas no digan nada privado. <a href="https://sanbenito12.github.io/Autopsia/report.es.html">Mira un ejemplo</a>.</p>
+<p>Abre un archivo HTML con el mismo resultado y un mapa de tus archivos, agrupados por capa. Las líneas rojas son los imports que no deberían estar. El archivo funciona sin conexión y puedes compartirlo; antes revisa que sus rutas no digan nada privado. <a href="https://sanbenito12.github.io/Autopsia/report.es.html">Mira un ejemplo</a>.</p>
 <p>¿Prefieres una ventana en vez de la terminal? Usa la <a href="desktop.html">app de escritorio</a>.</p>
 <p><a id="adopting-autopsia-in-a-legacy-project"></a></p>
-<h2 id="3-acepta-lo-de-hoy-y-bloquea-lo-nuevo"><a href="#3-acepta-lo-de-hoy-y-bloquea-lo-nuevo">3. Acepta lo de hoy y bloquea lo nuevo</a></h2>
+<h2 id="4-acepta-lo-de-hoy-y-bloquea-lo-nuevo"><a href="#4-acepta-lo-de-hoy-y-bloquea-lo-nuevo">4. Acepta lo de hoy y bloquea lo nuevo</a></h2>
 <p>No hace falta arreglar todo antes de empezar. Acepta los hallazgos actuales una vez:</p>
 <div class="code"><button type="button">copiar</button><pre><code>npx github:SanBenito12/Autopsia accept</code></pre></div>
 <p>Eso crea <code>autopsia-baseline.json</code>. Guárdalo en Git junto a <code>autopsia.config.json</code>. A partir de ahí solo falla lo nuevo; lo aceptado sigue a la vista en cada revisión.</p>
 <p>Cuando arregles algo, ejecuta <code>accept</code> otra vez y sube el archivo en el mismo cambio. No lo automatices en CI: aceptaría también los errores nuevos.</p>
-<h2 id="4-protege-tus-pull-requests"><a href="#4-protege-tus-pull-requests">4. Protege tus pull requests</a></h2>
+<h2 id="5-protege-tus-pull-requests"><a href="#5-protege-tus-pull-requests">5. Protege tus pull requests</a></h2>
 <div class="code"><button type="button">copiar</button><pre><code>npx github:SanBenito12/Autopsia setup-ci</code></pre></div>
 <p>Crea el workflow de GitHub Actions. Cada pull request recibe los errores nuevos sobre la línea que los causa. Más detalles en <a href="ci.html">CI</a>.</p>
 <h2 id="qué-significan-los-resultados"><a href="#qué-significan-los-resultados">Qué significan los resultados</a></h2>
 <ul>
-<li><strong>Cobertura.</strong> Porcentaje de archivos que pertenecen a una capa. Un archivo sin capa no se compara con las reglas de dependencias, así que una cobertura baja significa que falta ajustar la configuración. <code>npx github:SanBenito12/Autopsia doctor</code> dice qué archivos faltan.</li>
-<li><strong>Salud por capa.</strong> Porcentaje de archivos sin hallazgos, incluidos los aceptados. No es una nota general de calidad.</li>
-<li><strong>Análisis completo.</strong> Todos los archivos tienen una sola capa y todos los imports internos se encontraron. Con <code>strict: true</code>, un análisis incompleto también falla en CI.</li>
+<li><strong>Listo, no está listo o sin comprobar.</strong> La respuesta. «Listo» solo sale después de <code>ready</code>.</li>
+<li><strong>Impiden publicar.</strong> Fallan seguro, exponen algo o se saltan las capas que declaraste.</li>
+<li><strong>Míralos tú.</strong> Avisos de seguridad que dependen de tu caso.</li>
+<li><strong>Pueden esperar.</strong> Posibles mejoras: no cambian la respuesta.</li>
+<li><strong>Partes del código sin leer.</strong> Un import que no se encuentra o un tsconfig que no carga. Muchas veces basta con instalar las dependencias; <code>npx github:SanBenito12/Autopsia doctor</code> dice cuáles son.</li>
 </ul>
 <p><a id="what-is-clean-architecture"></a></p>
 <h2 id="qué-es-clean-architecture"><a href="#qué-es-clean-architecture">¿Qué es Clean Architecture?</a></h2>
@@ -87,16 +94,18 @@
 <p>La interfaz usa los casos de uso del dominio. Datos e infraestructura cumplen los contratos que el dominio define. El dominio no conoce React ni la red. Así puedes cambiar de API sin tocar pantallas y probar la lógica sin montar la app.</p>
 <p>Autopsia comprueba las capas que tú definas; no exige estos nombres ni esta forma.</p>
 <h2 id="hasta-dónde-llega"><a href="#hasta-dónde-llega">Hasta dónde llega</a></h2>
-<p>Es análisis estático: encuentra patrones conocidos leyendo el código, sin ejecutarlo. No demuestra que tu app no tenga bugs ni sustituye a TypeScript, ESLint o tus pruebas. Para reunir todo eso en un solo resultado usa <code>npx github:SanBenito12/Autopsia verify</code>.</p>
+<p>Es análisis estático: encuentra patrones conocidos leyendo el código, sin ejecutarlo. No demuestra que tu app no tenga bugs ni sustituye a TypeScript, ESLint o tus pruebas. Para reunir todo eso en un solo resultado usa <code>npx github:SanBenito12/Autopsia ready</code>.</p>
 <h2 id="sigue-por-aquí"><a href="#sigue-por-aquí">Sigue por aquí</a></h2>
 <ul>
+<li><a href="publish.html">¿Listo para producción?</a></li>
+<li><a href="stack.html">Qué revisa en cada tecnología</a></li>
 <li><a href="commands.html">Todos los comandos</a></li>
 <li><a href="configuration.html">Configuración</a></li>
 <li><a href="rules.html">Reglas, con ejemplos y arreglos</a></li>
 </ul>
 
 <p class="edit"><a href="https://github.com/SanBenito12/Autopsia/edit/main/docs/getting-started.es.md">Proponer un cambio en esta página</a></p>
-<nav class="next"><span></span><a rel="next" href="commands.html">Comandos</a></nav>
+<nav class="next"><span></span><a rel="next" href="publish.html">¿Listo para producción?</a></nav>
 </main>
 </div>
 </body>

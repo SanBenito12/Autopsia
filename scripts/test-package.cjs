@@ -33,12 +33,12 @@ try {
   for (const language of ['en', 'es']) {
     const result = run(['doctor', app, '--lang', language]);
     assert.equal(result.status, 0, result.stderr);
-    assert.match(result.stdout, language === 'en' ? /Ready:/ : /Listo:/);
+    assert.match(result.stdout, language === 'en' ? /Nothing is missing/ : /No falta nada/);
   }
   const report = path.join(temp, 'report.html');
   const result = run(['scan', path.join(root, 'fixtures', 'sample-app'), '--ci', '--html', report]);
   assert.equal(result.status, 1, result.stderr);
-  assert.match(result.stdout, /Total: 5 violations/);
+  assert.match(result.stdout, /NOT READY\s+5 problems block/);
   const html = fs.readFileSync(report, 'utf8');
   assert.doesNotMatch(html, /<script[^>]+src=/i);
   assert.match(html, /Permission to use, copy, modify/);

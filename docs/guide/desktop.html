@@ -36,10 +36,12 @@
 <nav id="pages" aria-label="Guide">
 <h2>Start</h2>
 <ul><li><a href="index.html">Getting started</a></li>
+<li><a href="publish.html">Ready for production?</a></li>
 <li><a href="commands.html">Commands</a></li>
 <li><a href="desktop.html" aria-current="page">Desktop app</a><ul><li><a href="#download">Download</a></li><li><a href="#install-on-a-mac">Install on a Mac</a></li><li><a href="#install-on-linux">Install on Linux</a></li><li><a href="#using-it">Using it</a></li></ul></li></ul>
 <h2>Reference</h2>
-<ul><li><a href="configuration.html">Configuration</a></li>
+<ul><li><a href="stack.html">Your stack</a></li>
+<li><a href="configuration.html">Configuration</a></li>
 <li><a href="rules.html">Rules</a></li>
 <li><a href="ci.html">CI</a></li></ul>
 <h2>Recipes</h2>
@@ -53,7 +55,7 @@
 <h1>Desktop app</h1>
 <p>The same check as in the terminal, in a window. It comes in English and Spanish, and follows your system&#39;s light or dark theme.</p>
 <h2 id="download"><a href="#download">Download</a></h2>
-<div class="table"><table><thead><tr><th>Your computer</th><th>File</th></tr></thead><tbody><tr><td>Mac with Apple silicon (M1 or later)</td><td><code>Autopsia-0.8.0-arm64.dmg</code></td></tr><tr><td>Mac with an Intel processor</td><td><code>Autopsia-0.8.0.dmg</code></td></tr><tr><td>64-bit Linux</td><td><code>Autopsia-0.8.0.AppImage</code></td></tr></tbody></table></div>
+<div class="table"><table><thead><tr><th>Your computer</th><th>File</th></tr></thead><tbody><tr><td>Mac with Apple silicon (M1 or later)</td><td><code>Autopsia-0.9.0-arm64.dmg</code></td></tr><tr><td>Mac with an Intel processor</td><td><code>Autopsia-0.9.0.dmg</code></td></tr><tr><td>64-bit Linux</td><td><code>Autopsia-0.9.0.AppImage</code></td></tr></tbody></table></div>
 <p>They are in the <a href="https://github.com/SanBenito12/Autopsia/releases/latest">latest GitHub release</a>. There is no Windows version yet; use <a href="commands.html">the terminal</a> there.</p>
 <p>Not sure which Mac you have? Apple menu → <strong>About This Mac</strong>.</p>
 <h2 id="install-on-a-mac"><a href="#install-on-a-mac">Install on a Mac</a></h2>
@@ -64,21 +66,23 @@
 <p>The app is not signed with an Apple certificate yet, so macOS warns you. If it says the app “is damaged”, it is not: that is how macOS blocks downloaded files. Run this and open it again:</p>
 <div class="code"><button type="button">copy</button><pre><code>xattr -cr /Applications/Autopsia.app</code></pre></div>
 <h2 id="install-on-linux"><a href="#install-on-linux">Install on Linux</a></h2>
-<div class="code"><button type="button">copy</button><pre><code>chmod +x Autopsia-0.8.0.AppImage
-./Autopsia-0.8.0.AppImage</code></pre></div>
+<div class="code"><button type="button">copy</button><pre><code>chmod +x Autopsia-0.9.0.AppImage
+./Autopsia-0.9.0.AppImage</code></pre></div>
 <p>If your distribution has no FUSE, add <code>--appimage-extract-and-run</code> at the end.</p>
 <h2 id="using-it"><a href="#using-it">Using it</a></h2>
 <ol>
 <li>Choose <strong>Open project</strong> or drop the folder on the window.</li>
-<li>If the project has no configuration, the app proposes one for you to review before saving.</li>
-<li><strong>Diagnosis</strong> lists the findings with the code that causes them. From there you can open the file in your editor or copy the context to ask an AI for help.</li>
-<li><strong>X-ray</strong> draws the graph by layer.</li>
-<li><strong>Watch changes</strong> checks again every time you save.</li>
+<li><strong>Summary</strong> answers whether you can publish and what to fix first. <strong>Check everything</strong> also runs your types, lint, tests and build, and is the only thing that can say &quot;Ready for production&quot;.</li>
+<li><strong>Findings</strong> puts what blocks the release at the top. Each one says what happens, where and how to fix it. From there you can open the file in your editor or copy the context to ask an AI for help; if the code contains a secret, it is not copied.</li>
+<li><strong>Release</strong> compares your branch with production and gives you <a href="publish.html#release">the steps in order</a>. It only reads.</li>
+<li><strong>Map</strong> draws your files by layer and the imports that should not be there.</li>
+<li>In <strong>Settings</strong> you choose your layers. The <strong>⋯</strong> menu has the web report, comparing with an earlier report and <strong>Analyze on save</strong>.</li>
 </ol>
+<p>The list on the left remembers your projects and how each one ended up. Everything works with the keyboard, and the text gets larger with Ctrl and + (⌘ and + on Mac).</p>
 <p>The app reads your project on your computer. It only writes when you save a configuration, accept findings or export a report.</p>
 
 <p class="edit"><a href="https://github.com/SanBenito12/Autopsia/edit/main/docs/desktop.md">Suggest a change to this page</a></p>
-<nav class="next"><a rel="prev" href="commands.html">Commands</a><a rel="next" href="configuration.html">Configuration</a></nav>
+<nav class="next"><a rel="prev" href="commands.html">Commands</a><a rel="next" href="stack.html">Your stack</a></nav>
 </main>
 </div>
 </body>

@@ -123,8 +123,8 @@ Severidad por regla. La sección es opcional. Por defecto son `"error"` `depende
 
 | Nivel | Efecto |
 |---|---|
-| `"error"` | Se reporta en rojo y falla en CI |
-| `"warning"` | Se reporta en amarillo; no falla en CI |
+| `"error"` | Falla en CI con lo que está [confirmado](rules.es.md#cuánta-certeza-tiene-cada-hallazgo); lo dudoso queda como aviso |
+| `"warning"` | Avisa; no falla en CI |
 | `"off"` | La regla no corre |
 
 `"warning"` es el punto medio ideal al adoptar una regla nueva: la ves en cada scan sin romper el build de nadie.
@@ -191,6 +191,14 @@ Carpeta de tu API cuando vive en otro proyecto. Con ella, la regla [`api-calls`]
 ```
 
 La ruta es relativa a la carpeta que revisas. En un monorepo que se revisa entero no hace falta.
+
+## `release`
+
+Ramas que compara [`autopsia release`](publish.es.md#release). Solo hace falta si no las adivina por su nombre:
+
+```json
+"release": { "from": "development", "to": "staging" }
+```
 
 ## `contracts`
 

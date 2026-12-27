@@ -2,7 +2,7 @@
 
 English · [Español](ci.es.md)
 
-On every pull request, Autopsia compares your project with what you already accepted. If a new error appears, the check fails and points at its line. Accepted findings stay visible without getting in the way.
+On every pull request, Autopsia compares your branch with the target one and only counts what you add. If a new error appears, the check fails and points at its line. What was already there stays visible without getting in the way.
 
 ## The quick way
 
@@ -10,12 +10,12 @@ On every pull request, Autopsia compares your project with what you already acce
 npx github:SanBenito12/Autopsia setup-ci
 ```
 
-Creates `.github/workflows/autopsia.yml`. With `--dry-run` it shows the file without writing it.
+Creates `.github/workflows/autopsia.yml` with your branches (`development`, `staging`, `main`…), your package manager (npm, pnpm, yarn or Bun) and your Node version. With `--dry-run` it shows the file without writing it.
 
 ## Writing it by hand
 
 ```yaml
-name: Architecture
+name: Autopsia
 on:
   pull_request:
   push:
@@ -24,20 +24,24 @@ jobs:
   autopsia:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
         with:
-          node-version: 22
-      - name: Check architecture
-        run: npx --yes github:SanBenito12/Autopsia ci --html autopsia-report.html
-      - uses: actions/upload-artifact@v4
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Check the project
+        run: npx --yes github:SanBenito12/Autopsia ci --format github --html autopsia-report.html
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: autopsia-report
           path: autopsia-report.html
 ```
 
-To keep an update from changing the result without notice, pin a commit: `github:SanBenito12/Autopsia#` followed by its identifier. `if: always()` keeps the graph when the check fails, which is when you want it most. If your tsconfig extends a package, install dependencies first.
+`fetch-depth: 0` brings the whole history: without it there is nothing to compare with and every problem counts. Outside a pull request, name the branch with `--base main`.
+
+To keep an update from changing the result without notice, pin a commit: `github:SanBenito12/Autopsia#` followed by its identifier. `if: always()` keeps the report when the check fails, which is when you want it most. If your tsconfig extends a package, install dependencies first.
 
 ## Projects with debt
 
@@ -69,6 +73,17 @@ steps:
     with:
       sarif_file: autopsia.sarif
 ```
+
+## Before publishing
+
+`ci` tells whether a change makes the project worse. To know whether the version is ready, with your tests and your build, use `ready` on the branch you publish:
+
+```yaml
+- run: npm ci
+- run: npx --yes github:SanBenito12/Autopsia ready
+```
+
+On your computer, [`autopsia release`](publish.md#release) tells you what is missing to get from one branch to another.
 
 ## What makes the check fail
 

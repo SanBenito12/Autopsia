@@ -8,13 +8,15 @@ Run them all from your project's folder with `npx github:SanBenito12/Autopsia`. 
 
 | Command | What it does |
 |---|---|
-| `autopsia` | Checks the current folder, even with no configuration |
-| `autopsia view` | Opens the interactive graph in the browser |
+| `autopsia` | Checks the current folder and tells you what to fix first, even with no configuration |
+| `autopsia --all` | The same, with every finding and the technical detail |
+| `autopsia ready` | Also checks types, lint, tests and build: the one that says whether it is ready |
+| `autopsia release` | What is missing to get from your branch to production |
+| `autopsia view` | Opens the web report with the map of your project |
 | `autopsia watch` | Checks again every time you save a file |
 | `autopsia accept` | Accepts today's findings: only new ones will fail |
 | `autopsia compare before.json` | Shows what changed since an earlier report |
 | `autopsia progress` | Measures how much is really done |
-| `autopsia ready` | Tells whether everything is ready to publish |
 
 To compare, save a report first:
 
@@ -42,11 +44,11 @@ npx github:SanBenito12/Autopsia compare before.json
 
 | Command | What it does |
 |---|---|
-| `autopsia ci` | Checks and fails if there are new errors |
+| `autopsia ci` | Checks and fails if there are new errors. In a pull request it only counts the ones it adds |
 | `autopsia verify` | The same plus the project's own types, lint and tests |
 | `autopsia tests` | Breaks your code in a copy and sees whether your tests notice |
 
-`verify` runs the scripts in your `package.json`, so use it only on projects you trust. It skips scripts that rewrite files (`--fix`, `--write`) or never end (`--watch`). If something is missing, such as tests, the result is incomplete rather than passed.
+`verify` runs the scripts in your `package.json`, so use it only on projects you trust. It skips scripts that rewrite files (`--fix`, `--write`) or never end (`--watch`). If something is missing, such as tests, the result is incomplete rather than passed. It does not build, so it never says "Ready" either: that is up to [`ready`](publish.md).
 
 ## How much is left? `autopsia progress`
 
@@ -97,14 +99,7 @@ The percentage tells how much of the plan is proven. If something is not in the 
 
 ## Is everything ready? `autopsia ready`
 
-Puts everything into one verdict: `verify`, no unfinished controls or settings, the plan at 100%, the release build and the flows that walk through the app.
-
-| Check | What it uses |
-|---|---|
-| Release build | `android/gradlew assembleRelease` or your `build` script |
-| Flows in the app | Your `test:e2e` script, or [Maestro](https://maestro.dev) if there is a `.maestro` folder and an open emulator |
-
-It only builds once nothing before it fails. Anything that could not be checked is reported as pending, never as passed, and the command exits with 0 only if everything passed. An API without screens needs no flows. It does not build iOS or try the app on a real phone.
+Puts the analysis, types, lint, tests and build into one answer: ready, not ready or not checked. It is explained in [Ready for production?](publish.md), together with `autopsia release`.
 
 ## Are your tests useful? `autopsia tests`
 
@@ -147,8 +142,9 @@ The short commands are shortcuts for `scan`. When you need to combine options, u
 | `-c, --config <file>` | Another configuration (default `autopsia.config.json`) |
 | `--tsconfig <file>` | tsconfig used to resolve aliases |
 | `-o, --output <file>` | Saves the full report as JSON |
-| `--html [file]` | Creates the graph (default `autopsia-report.html`) |
-| `--open` | Opens the graph when it finishes |
+| `--all` | Shows every finding and the technical detail |
+| `--html [file]` | Creates the web report (default `autopsia-report.html`) |
+| `--open` | Opens the report when it finishes |
 | `--ci` | Exits with 1 if there are new errors |
 | `--max-warnings <n>` | With `--ci`, also fails on more than `n` new warnings |
 | `--compare <file>` | Compares with an earlier JSON report |
@@ -179,6 +175,6 @@ JSON reports and the baseline always store the same text, whatever the language.
 
 | Code | Meaning |
 |---|---|
-| `0` | All good. Outside `ci`, also when there are findings |
-| `1` | In CI, there are new errors or, with `strict: true`, the analysis is incomplete. In `doctor` and `verify`, something is missing |
+| `0` | All good. Outside `ci`, also when there are findings. In `ready`, only if it is ready |
+| `1` | In CI, there are new errors or, with `strict: true`, the analysis is incomplete. In `doctor`, `verify` and `ready`, something is missing |
 | `2` | It could not check: the configuration is missing or invalid, or the path does not exist |

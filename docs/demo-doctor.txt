@@ -4,4 +4,4 @@ TypeScript configuration: fixtures/sample-app/tsconfig.json
 TypeScript: 6.0.3
 Files scanned: 8; classified: 8
 Detected structure: presentation: presentation; domain: domain; data: data; infrastructure: infrastructure
-Ready: no readiness or coverage blockers. Run scan to check dependency rules.
+Nothing is missing to check the whole project. To check it: npx github:SanBenito12/Autopsia

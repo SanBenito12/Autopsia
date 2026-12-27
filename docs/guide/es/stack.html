@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tus tecnologías — Autopsia</title>
+<meta name="description" content="Autopsia reconoce con qué está hecho tu proyecto por su package.json y sus carpetas, lo dice al principio («NestJS 11, Prisma 6 y Redis 5») y revisa cada tecnología con sus propias reglas. Una web no ">
+<meta name="theme-color" content="#0c0b0c">
+<meta property="og:title" content="Tus tecnologías — Autopsia">
+<meta property="og:image" content="https://sanbenito12.github.io/Autopsia/og.png">
+<link rel="canonical" href="https://sanbenito12.github.io/Autopsia/guide/es/stack.html">
+<link rel="alternate" hreflang="en" href="https://sanbenito12.github.io/Autopsia/guide/stack.html">
+<link rel="alternate" hreflang="es" href="https://sanbenito12.github.io/Autopsia/guide/es/stack.html">
+<link rel="icon" href="../../favicon.svg">
+<link rel="stylesheet" href="../../autopsia.css">
+<link rel="stylesheet" href="../../guide.css">
+<script src="../../guide.js" defer></script>
+</head>
+<body class="guide" data-copied="copiado" data-empty="Sin coincidencias">
+<a class="skip" href="#content">Ir al contenido</a>
+<header class="site">
+<a class="brand" href="../../index.es.html"><img src="../../logo.svg" alt="" width="32" height="32">Autopsia</a>
+<nav aria-label="Principal">
+<a href="index.html" aria-current="true">Docs</a>
+<a href="../../index.es.html#demo">Demo</a>
+<a href="../../index.es.html#download">Descargar</a>
+<a href="https://github.com/SanBenito12/Autopsia">GitHub</a>
+</nav>
+<a class="lang" href="../stack.html" lang="en" aria-label="English">EN</a>
+</header>
+<div class="shell">
+<div class="side">
+<input id="search" type="search" placeholder="Buscar en la guía" aria-label="Buscar en la guía" autocomplete="off">
+<div id="results" aria-live="polite"></div>
+<button id="contents" type="button" aria-expanded="false" hidden>Contenido</button>
+<nav id="pages" aria-label="Guía">
+<h2>Empezar</h2>
+<ul><li><a href="index.html">Primeros pasos</a></li>
+<li><a href="publish.html">¿Listo para producción?</a></li>
+<li><a href="commands.html">Comandos</a></li>
+<li><a href="desktop.html">App de escritorio</a></li></ul>
+<h2>Referencia</h2>
+<ul><li><a href="stack.html" aria-current="page">Tus tecnologías</a><ul><li><a href="#react-native-y-expo">React Native y Expo</a></li><li><a href="#nextjs">Next.js</a></li><li><a href="#astro">Astro</a></li><li><a href="#nestjs">NestJS</a></li><li><a href="#hono-y-express">Hono y Express</a></li><li><a href="#la-app-y-su-backend">La app y su backend</a></li><li><a href="#todo-lo-demás">Todo lo demás</a></li></ul></li>
+<li><a href="configuration.html">Configuración</a></li>
+<li><a href="rules.html">Reglas</a></li>
+<li><a href="ci.html">CI</a></li></ul>
+<h2>Recetas</h2>
+<ul><li><a href="hono.html">Hono y Express</a></li>
+<li><a href="feature-sliced.html">Feature-Sliced Design</a></li>
+<li><a href="features.html">Features aisladas</a></li>
+<li><a href="expo-router.html">Expo Router</a></li></ul>
+</nav>
+</div>
+<main id="content">
+<h1>Tus tecnologías</h1>
+<p>Autopsia reconoce con qué está hecho tu proyecto por su <code>package.json</code> y sus carpetas, lo dice al principio («NestJS 11, Prisma 6 y Redis 5») y revisa cada tecnología con sus propias reglas. Una web no recibe consejos de React Native, ni un backend, de React. También te dice lo que ya haces bien, con la prueba.</p>
+<h2 id="react-native-y-expo"><a href="#react-native-y-expo">React Native y Expo</a></h2>
+<ul>
+<li>Texto fuera de <code>&lt;Text&gt;</code>, botones que no hacen nada o que llevan a pantallas que no existen.</li>
+<li>Permisos de cámara, ubicación, Bluetooth y otros que faltan en <code>AndroidManifest.xml</code> o <code>Info.plist</code>.</li>
+<li>Memoria: temporizadores, suscripciones y animaciones que siguen vivos al salir de la pantalla.</li>
+<li>Fluidez: listas largas dentro de un <code>ScrollView</code>, animaciones sin <code>useNativeDriver</code> y trabajo repetido en cada render. Se deduce del código; para medirla, prueba la app en un teléfono.</li>
+<li>Antes de publicar: firma de desarrollo, versión que se puede depurar, <code>localhost</code> en el código y <code>PrivacyInfo.xcprivacy</code> en iOS.</li>
+</ul>
+<h2 id="nextjs"><a href="#nextjs">Next.js</a></h2>
+<ul>
+<li>Código de servidor que llega al navegador, y variables que allí valen <code>undefined</code>.</li>
+<li>Secretos con el prefijo <code>NEXT_PUBLIC_</code>.</li>
+<li>Acciones de servidor que cambian datos sin comprobar quién llama.</li>
+<li>Componentes de cliente asíncronos, que React no puede mostrar.</li>
+</ul>
+<h2 id="astro"><a href="#astro">Astro</a></h2>
+<p>Lee los archivos <code>.astro</code>: sus imports, su HTML y sus islas.</p>
+<ul>
+<li>Componentes interactivos sin <code>client:*</code>: se ven, pero no responden.</li>
+<li>Páginas que cargan todas sus islas con <code>client:load</code>.</li>
+<li>HTML sin limpiar en <code>set:html</code> y variables privadas en el navegador.</li>
+</ul>
+<h2 id="nestjs"><a href="#nestjs">NestJS</a></h2>
+<p>Sigue controladores, módulos, guards y DTOs, con el prefijo global y las versiones de cada ruta.</p>
+<ul>
+<li>Rutas que cambian datos sin un guard. Las que llevan <code>@Public()</code> no se avisan.</li>
+<li>Cuerpos sin validar, y campos de un DTO sin ninguna regla.</li>
+<li>Controladores que ningún módulo registra y rutas tapadas por otra: <code>@Get(&#39;me&#39;)</code> después de <code>@Get(&#39;:id&#39;)</code> nunca se ejecuta.</li>
+</ul>
+<h2 id="hono-y-express"><a href="#hono-y-express">Hono y Express</a></h2>
+<ul>
+<li>Rutas abiertas, sin validar o registradas antes que el middleware que debía cubrirlas.</li>
+<li>Respuestas sin <code>await</code> y rutas tapadas por otra.</li>
+<li>Lo que prometes en tus <a href="hono.html">contratos</a>.</li>
+</ul>
+<h2 id="la-app-y-su-backend"><a href="#la-app-y-su-backend">La app y su backend</a></h2>
+<p>Si la app y la API están en el mismo repositorio, o indicas dónde está con <a href="configuration.html#backend"><code>backend</code></a>, Autopsia comprueba que cada ruta que llama la app existe y acepta ese método. Sigue las funciones que envuelven a <code>fetch</code> o axios.</p>
+<h2 id="todo-lo-demás"><a href="#todo-lo-demás">Todo lo demás</a></h2>
+<p>React, Vite, TanStack, Zustand, Prisma, Drizzle, Supabase y cualquier proyecto de TypeScript o JavaScript reciben las reglas generales: capas, ciclos, bugs, seguridad y tests que no comprueban nada.</p>
+<p>Los archivos <code>.vue</code> y <code>.svelte</code> no se leen. Si tu proyecto los tiene, el resultado es «Sin comprobar»: no se puede decir «Listo» de algo que nadie revisó.</p>
+
+<p class="edit"><a href="https://github.com/SanBenito12/Autopsia/edit/main/docs/stack.es.md">Proponer un cambio en esta página</a></p>
+<nav class="next"><a rel="prev" href="desktop.html">App de escritorio</a><a rel="next" href="configuration.html">Configuración</a></nav>
+</main>
+</div>
+</body>
+</html>

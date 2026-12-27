@@ -3,12 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Autopsia — Análisis estático para React Native, web y backend</title>
-    <meta name="description" content="Encuentra imports prohibidos, fugas de memoria, rutas sin validar y tests que no comprueban nada en apps, webs y backends con Hono o Express." />
+    <title>Autopsia — ¿Tu proyecto está listo para producción?</title>
+    <meta name="description" content="Dice si tu proyecto está listo para producción, qué lo impide y cómo se arregla. Para React Native, Next.js, Astro, NestJS, Hono y TypeScript." />
     <meta name="theme-color" content="#0c0b0c" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Autopsia — Análisis estático para React Native, web y backend" />
-    <meta property="og:description" content="Encuentra imports prohibidos, fugas de memoria, rutas sin validar y tests que no comprueban nada en apps, webs y backends con Hono o Express." />
+    <meta property="og:title" content="Autopsia — ¿Tu proyecto está listo para producción?" />
+    <meta property="og:description" content="Dice si tu proyecto está listo para producción, qué lo impide y cómo se arregla. Para React Native, Next.js, Astro, NestJS, Hono y TypeScript." />
     <meta property="og:url" content="https://sanbenito12.github.io/Autopsia/index.es.html" />
     <meta property="og:image" content="https://sanbenito12.github.io/Autopsia/og.png" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -46,10 +46,10 @@
     <main class="wrap">
       <section class="hero">
         <div class="intro">
-          <div class="release"><a href="https://github.com/SanBenito12/Autopsia/releases/tag/v0.8.0">v0.8.0</a> / Análisis estático local</div>
+          <div class="release"><a href="https://github.com/SanBenito12/Autopsia/releases/tag/v0.9.0">v0.9.0</a> / Análisis estático local</div>
           <h1>Autopsia</h1>
           <p class="motto">Detecta lo que está matando tu código.</p>
-          <p class="lead">React Native <span>·</span> Web <span>·</span> Hono <span>·</span> Express</p>
+          <p class="lead">React Native <span>·</span> Next.js <span>·</span> Astro <span>·</span> NestJS <span>·</span> Hono</p>
           <div id="start" class="options">
             <button aria-pressed="true" data-cmd="">Terminal</button
             ><button data-cmd="agent" aria-pressed="false">Agente</button
@@ -69,7 +69,7 @@
           <details class="quick">
             <summary>Inicio rápido · Node.js 18+</summary>
             <p>Ejecuta el comando en tu proyecto. Con npm 12, usa <code>npx --allow-git=all</code> en lugar de <code>npx</code>.</p>
-            <p><code>accept</code> guarda los hallazgos actuales y <code>setup-ci</code> configura GitHub Actions.</p>
+            <p><code>ready</code> corre también tus tests y tu compilación. <code>release</code> compara tu rama con producción.</p>
           </details>
         </div>
         <div class="art">
@@ -323,21 +323,21 @@
       <section id="download">
         <aside>
           <h2>Autopsia Desktop</h2>
-          <p>Explora el grafo y revisa los cambios en tiempo real.</p>
+          <p>Mira si puedes publicar, qué arreglar primero y cómo pasar a producción.</p>
         </aside>
         <div>
           <div class="desktop">
-            <img class="shot" src="app.es.webp" alt="La app con un hallazgo junto a su código" width="1280" height="800" loading="lazy" />
+            <img class="shot" src="app.es.webp" alt="El resumen de la app: el proyecto no está listo y qué arreglar primero" width="1280" height="800" loading="lazy" />
             <div class="platform">
               <label for="system">Elige tu equipo</label>
               <select id="system">
-                <option value="https://github.com/SanBenito12/Autopsia/releases/download/v0.8.0/Autopsia-0.8.0-arm64.dmg">macOS · Apple Silicon</option>
-                <option value="https://github.com/SanBenito12/Autopsia/releases/download/v0.8.0/Autopsia-0.8.0.dmg">macOS · Intel</option>
-                <option value="https://github.com/SanBenito12/Autopsia/releases/download/v0.8.0/Autopsia-0.8.0.AppImage">Linux · x86_64</option>
+                <option value="https://github.com/SanBenito12/Autopsia/releases/download/v0.9.0/Autopsia-0.9.0-arm64.dmg">macOS · Apple Silicon</option>
+                <option value="https://github.com/SanBenito12/Autopsia/releases/download/v0.9.0/Autopsia-0.9.0.dmg">macOS · Intel</option>
+                <option value="https://github.com/SanBenito12/Autopsia/releases/download/v0.9.0/Autopsia-0.9.0.AppImage">Linux · x86_64</option>
               </select>
-              <a id="installer" href="https://github.com/SanBenito12/Autopsia/releases/tag/v0.8.0">Descargar ↓</a>
+              <a id="installer" href="https://github.com/SanBenito12/Autopsia/releases/tag/v0.9.0">Descargar ↓</a>
               <a href="guide/es/desktop.html">Guía de instalación ↗</a>
-              <a href="https://github.com/SanBenito12/Autopsia/releases/tag/v0.8.0">Todas las descargas ↗</a>
+              <a href="https://github.com/SanBenito12/Autopsia/releases/tag/v0.9.0">Todas las descargas ↗</a>
               <p>Windows · <a href="#start">Usa la terminal</a></p>
             </div>
           </div>
@@ -346,7 +346,7 @@
       <section id="ci" class="case">
         <aside>
           <h2>Control de cambios</h2>
-          <p>Solo los hallazgos nuevos bloquean el pull request.</p>
+          <p>Solo lo que añade ese cambio bloquea el pull request.</p>
           <a href="guide/es/ci.html">Configurar CI ↗</a>
         </aside>
         <div>
@@ -462,7 +462,9 @@
         </aside>
         <ul class="rows">
           <li><a href="guide/es/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3l14 9-14 9z"/></svg><b>Primeros pasos</b></a></li>
+          <li><a href="guide/es/publish.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 13l5 5L20 6"/></svg><b>¿Listo para producción?</b></a></li>
           <li><a href="guide/es/commands.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6l6 6-6 6m9 0h9"/></svg><b>Comandos</b></a></li>
+          <li><a href="guide/es/stack.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg><b>Tus tecnologías</b></a></li>
           <li><a href="guide/es/configuration.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h7m4 0h7M3 17h12m4 0h2M10 4v6h4V4zM15 14v6h4v-6z"/></svg><b>Configuración</b></a></li>
           <li><a href="guide/es/rules.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8 12l3 3 5-6"/></svg><b>Reglas</b></a></li>
           <li><a href="guide/es/ci.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg><b>CI</b></a></li>

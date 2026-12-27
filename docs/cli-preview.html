@@ -12,7 +12,7 @@
 <main class="wrap">
 <p><a href="index.html">Autopsia</a></p>
 <div class="code"><pre>$ autopsia --version
-0.8.0
+0.9.0
 
 $ autopsia doctor fixtures/sample-app
 Doctor: fixtures/sample-app
@@ -21,30 +21,40 @@ TypeScript configuration: fixtures/sample-app/tsconfig.json
 TypeScript: 6.0.3
 Files scanned: 8; classified: 8
 Detected structure: presentation: presentation; domain: domain; data: data; infrastructure: infrastructure
-Ready: no readiness or coverage blockers. Run scan to check dependency rules.
+Nothing is missing to check the whole project. To check it: npx github:SanBenito12/Autopsia
 
 $ autopsia fixtures/sample-app
 
   Scanning fixtures/sample-app ...
 
-  AUTOPSIA — Architecture report
-  fixtures/sample-app · 8 files analyzed
+  NOT READY
+  5 problems block this release.
 
-  Evaluated file health
-  presentation     ██████████░░░░░░░░░░ 50% (4 files)
-  domain           ██████████░░░░░░░░░░ 50% (2 files)
-  data             ████████████████████ 100% (1 files)
-  infrastructure   ████████████████████ 100% (1 files)
+  Fix first
 
-  Analysis coverage
-  Architecture coverage        100% (8 / 8 files)
-  Internal dependencies           9 resolved · 0 unresolved
-  ✔ COMPLETE ANALYSIS — all included files and dependencies checked
+  ✖ Imports that skip your layers (2)
+      src/domain/usecases/GetEventsUseCase.ts:3
+      src/presentation/screens/HomeScreen.tsx:3
+      imports src/data/repositories/EventRepository.ts
 
-  Readiness phases &amp; Clean Architecture
-  …
-  Total: 5 violations in 3 files</pre></div>
-<p><a href="demo-output.txt">Full check</a> · <a href="demo-doctor.txt">Full doctor</a></p>
+  ✖ Direct data/network access ("axios") in layer "presentation"
+      src/presentation/screens/HomeScreen.tsx:2
+      Route access through a repository or use case
+
+  ✖ Layer "domain" imports forbidden module "axios"
+      src/domain/usecases/GetEventsUseCase.ts:1
+      Keep this layer independent of "axios"
+
+  and 1 more
+
+  What’s next
+    See every finding     npx github:SanBenito12/Autopsia fixtures/sample-app --all
+    Open the web report   npx github:SanBenito12/Autopsia view fixtures/sample-app
+
+  JSON report saved to fixtures/sample-app/before.json
+
+</pre></div>
+<p><a href="demo-output.txt">Check</a> · <a href="demo-doctor.txt">Doctor</a> · <a href="demo-after.txt">After the fix</a></p>
 </main>
 </body>
 </html>

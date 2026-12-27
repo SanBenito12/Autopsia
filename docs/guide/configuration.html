@@ -36,10 +36,12 @@
 <nav id="pages" aria-label="Guide">
 <h2>Start</h2>
 <ul><li><a href="index.html">Getting started</a></li>
+<li><a href="publish.html">Ready for production?</a></li>
 <li><a href="commands.html">Commands</a></li>
 <li><a href="desktop.html">Desktop app</a></li></ul>
 <h2>Reference</h2>
-<ul><li><a href="configuration.html" aria-current="page">Configuration</a><ul><li><a href="#layers">Layers</a></li><li><a href="#strict-analysis">Strict analysis</a></li><li><a href="#data-modules-ignores-and-severity">Data modules, ignores and severity</a></li><li><a href="#platform-and-limits">Platform and limits</a></li><li><a href="#baseline-and-comparisons">Baseline and comparisons</a></li><li><a href="#features">Features</a></li><li><a href="#backend">backend</a></li><li><a href="#contracts">Contracts</a></li><li><a href="#presets-and-exact-paths">Presets and exact paths</a></li><li><a href="#doctor-report-as-json">doctor report as JSON</a></li></ul></li>
+<ul><li><a href="stack.html">Your stack</a></li>
+<li><a href="configuration.html" aria-current="page">Configuration</a><ul><li><a href="#layers">Layers</a></li><li><a href="#strict-analysis">Strict analysis</a></li><li><a href="#data-modules-ignores-and-severity">Data modules, ignores and severity</a></li><li><a href="#platform-and-limits">Platform and limits</a></li><li><a href="#baseline-and-comparisons">Baseline and comparisons</a></li><li><a href="#features">Features</a></li><li><a href="#backend">backend</a></li><li><a href="#release">release</a></li><li><a href="#contracts">Contracts</a></li><li><a href="#presets-and-exact-paths">Presets and exact paths</a></li><li><a href="#doctor-report-as-json">doctor report as JSON</a></li></ul></li>
 <li><a href="rules.html">Rules</a></li>
 <li><a href="ci.html">CI</a></li></ul>
 <h2>Recipes</h2>
@@ -82,7 +84,7 @@
 <h2 id="data-modules-ignores-and-severity"><a href="#data-modules-ignores-and-severity">Data modules, ignores and severity</a></h2>
 <p><code>dataAccessModules</code> lists external packages considered data/network access. <code>noDirectDataAccessIn</code> lists layers where importing those packages, or using globals such as <code>fetch</code> and <code>localStorage</code>, is forbidden. Add the clients your project actually uses.</p>
 <p><code>ignore</code> adds paths to exclusions. Built-in exclusions include <code>node_modules</code>, <code>dist</code>, <code>build</code>, <code>coverage</code>, <code>e2e</code>, <code>__tests__</code>, <code>__mocks__</code>, hidden folders (<code>.git</code>, <code>.storybook</code>…), <code>*.stories.*</code>, and colocated <code>*.test.*</code> / <code>*.spec.*</code> files. Excluded files are outside the coverage denominator.</p>
-<p>Each rule accepts <code>error</code> (fails CI for new violations), <code>warning</code> (reported without failing), or <code>off</code> (not evaluated). When omitted, <code>dependency-direction</code>, <code>direct-data-access</code>, <code>forbidden-external</code>, <code>circular-deps</code>, <code>feature-boundaries</code>, <code>domain-purity</code>, <code>react-hooks</code>, <code>security</code>, <code>contracts</code>, <code>broken-flow</code> and <code>api-calls</code> default to <code>error</code>; the others default to <code>warning</code>. Configuration lists must contain non-empty strings; <code>strict</code> must be boolean and <code>rules</code> an object.</p>
+<p>Each rule accepts <code>error</code> (fails CI for new <a href="rules.html#how-certain-each-finding-is">confirmed</a> violations; doubtful ones stay as warnings), <code>warning</code> (reported without failing), or <code>off</code> (not evaluated). When omitted, <code>dependency-direction</code>, <code>direct-data-access</code>, <code>forbidden-external</code>, <code>circular-deps</code>, <code>feature-boundaries</code>, <code>domain-purity</code>, <code>react-hooks</code>, <code>security</code>, <code>contracts</code>, <code>broken-flow</code> and <code>api-calls</code> default to <code>error</code>; the others default to <code>warning</code>. Configuration lists must contain non-empty strings; <code>strict</code> must be boolean and <code>rules</code> an object.</p>
 <h2 id="platform-and-limits"><a href="#platform-and-limits">Platform and limits</a></h2>
 <p>Both are optional. These are the default limits:</p>
 <div class="code"><button type="button">copy</button><pre><code>&quot;platform&quot;: &quot;web&quot;,
@@ -113,6 +115,9 @@
 <p>Folder of your API when it lives in another project. With it, the <a href="rules.html#api-calls"><code>api-calls</code></a> rule checks that the app only calls routes that exist, and <code>autopsia progress</code> checks that code too:</p>
 <div class="code"><button type="button">copy</button><pre><code>&quot;backend&quot;: &quot;../my-api&quot;</code></pre></div>
 <p>The path is relative to the folder you scan. A monorepo scanned as a whole does not need it.</p>
+<h2 id="release"><a href="#release"><code>release</code></a></h2>
+<p>Branches compared by <a href="publish.html#release"><code>autopsia release</code></a>. Only needed if it does not guess them by name:</p>
+<div class="code"><button type="button">copy</button><pre><code>&quot;release&quot;: { &quot;from&quot;: &quot;development&quot;, &quot;to&quot;: &quot;staging&quot; }</code></pre></div>
 <h2 id="contracts"><a href="#contracts">Contracts</a></h2>
 <p>Sentences that all your Hono or Express routes must fulfil. The <a href="rules.html#contracts"><code>contracts</code></a> rule checks them:</p>
 <div class="code"><button type="button">copy</button><pre><code>&quot;contracts&quot;: [
@@ -137,7 +142,7 @@
 <p><code>npx github:SanBenito12/Autopsia doctor -o doctor.json</code> stores <code>schemaVersion</code>, <code>status</code> (<code>ready</code>, <code>incomplete</code> or <code>error</code>), the configuration paths, <code>coverage</code>, <code>detected</code> and <code>issues</code>. Each issue has a code, a message, a recommendation and its location. Ambiguous layers include the patterns that match.</p>
 
 <p class="edit"><a href="https://github.com/SanBenito12/Autopsia/edit/main/docs/configuration.md">Suggest a change to this page</a></p>
-<nav class="next"><a rel="prev" href="desktop.html">Desktop app</a><a rel="next" href="rules.html">Rules</a></nav>
+<nav class="next"><a rel="prev" href="stack.html">Your stack</a><a rel="next" href="rules.html">Rules</a></nav>
 </main>
 </div>
 </body>

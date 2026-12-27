@@ -54,7 +54,7 @@ With strict mode disabled, coverage issues are reported but do not independently
 
 `ignore` adds paths to exclusions. Built-in exclusions include `node_modules`, `dist`, `build`, `coverage`, `e2e`, `__tests__`, `__mocks__`, hidden folders (`.git`, `.storybook`…), `*.stories.*`, and colocated `*.test.*` / `*.spec.*` files. Excluded files are outside the coverage denominator.
 
-Each rule accepts `error` (fails CI for new violations), `warning` (reported without failing), or `off` (not evaluated). When omitted, `dependency-direction`, `direct-data-access`, `forbidden-external`, `circular-deps`, `feature-boundaries`, `domain-purity`, `react-hooks`, `security`, `contracts`, `broken-flow` and `api-calls` default to `error`; the others default to `warning`. Configuration lists must contain non-empty strings; `strict` must be boolean and `rules` an object.
+Each rule accepts `error` (fails CI for new [confirmed](rules.md#how-certain-each-finding-is) violations; doubtful ones stay as warnings), `warning` (reported without failing), or `off` (not evaluated). When omitted, `dependency-direction`, `direct-data-access`, `forbidden-external`, `circular-deps`, `feature-boundaries`, `domain-purity`, `react-hooks`, `security`, `contracts`, `broken-flow` and `api-calls` default to `error`; the others default to `warning`. Configuration lists must contain non-empty strings; `strict` must be boolean and `rules` an object.
 
 ## Platform and limits
 
@@ -112,6 +112,14 @@ Folder of your API when it lives in another project. With it, the [`api-calls`](
 ```
 
 The path is relative to the folder you scan. A monorepo scanned as a whole does not need it.
+
+## `release`
+
+Branches compared by [`autopsia release`](publish.md#release). Only needed if it does not guess them by name:
+
+```json
+"release": { "from": "development", "to": "staging" }
+```
 
 ## Contracts
 

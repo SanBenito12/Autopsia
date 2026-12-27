@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Getting started — Autopsia</title>
-<meta name="description" content="Autopsia reads your React Native, React or TypeScript project and tells you which dependencies break your architecture, where memory leaks and which patterns tend to become bugs. Everything runs on yo">
+<meta name="description" content="Autopsia reads your project and tells you whether it is ready for production: what stops it, where it is and how to fix it. It understands React Native, Next.js, Astro, NestJS, Hono and any TypeScript">
 <meta name="theme-color" content="#0c0b0c">
 <meta property="og:title" content="Getting started — Autopsia">
 <meta property="og:image" content="https://sanbenito12.github.io/Autopsia/og.png">
@@ -35,11 +35,13 @@
 <button id="contents" type="button" aria-expanded="false" hidden>Contents</button>
 <nav id="pages" aria-label="Guide">
 <h2>Start</h2>
-<ul><li><a href="index.html" aria-current="page">Getting started</a><ul><li><a href="#1-check-your-project">1. Check your project</a></li><li><a href="#2-see-it-as-a-graph">2. See it as a graph</a></li><li><a href="#3-accept-today-block-what-is-new">3. Accept today, block what is new</a></li><li><a href="#4-protect-your-pull-requests">4. Protect your pull requests</a></li><li><a href="#what-the-results-mean">What the results mean</a></li><li><a href="#what-is-clean-architecture">What is Clean Architecture?</a></li><li><a href="#what-it-does-not-do">What it does not do</a></li><li><a href="#next">Next</a></li></ul></li>
+<ul><li><a href="index.html" aria-current="page">Getting started</a><ul><li><a href="#1-check-your-project">1. Check your project</a></li><li><a href="#2-check-everything">2. Check everything</a></li><li><a href="#3-see-it-in-the-browser">3. See it in the browser</a></li><li><a href="#4-accept-today-block-what-is-new">4. Accept today, block what is new</a></li><li><a href="#5-protect-your-pull-requests">5. Protect your pull requests</a></li><li><a href="#what-the-results-mean">What the results mean</a></li><li><a href="#what-is-clean-architecture">What is Clean Architecture?</a></li><li><a href="#what-it-does-not-do">What it does not do</a></li><li><a href="#next">Next</a></li></ul></li>
+<li><a href="publish.html">Ready for production?</a></li>
 <li><a href="commands.html">Commands</a></li>
 <li><a href="desktop.html">Desktop app</a></li></ul>
 <h2>Reference</h2>
-<ul><li><a href="configuration.html">Configuration</a></li>
+<ul><li><a href="stack.html">Your stack</a></li>
+<li><a href="configuration.html">Configuration</a></li>
 <li><a href="rules.html">Rules</a></li>
 <li><a href="ci.html">CI</a></li></ul>
 <h2>Recipes</h2>
@@ -51,32 +53,37 @@
 </div>
 <main id="content">
 <h1>Getting started</h1>
-<p>Autopsia reads your React Native, React or TypeScript project and tells you which dependencies break your architecture, where memory leaks and which patterns tend to become bugs. Everything runs on your machine: your code is never uploaded.</p>
+<p>Autopsia reads your project and tells you whether it is ready for production: what stops it, where it is and how to fix it. It understands React Native, Next.js, Astro, NestJS, Hono and any TypeScript or JavaScript project. Everything runs on your machine: your code is never uploaded.</p>
 <p>You need Node 18 or later. There is nothing to install.</p>
 <h2 id="1-check-your-project"><a href="#1-check-your-project">1. Check your project</a></h2>
 <p>From your app&#39;s folder:</p>
 <div class="code"><button type="button">copy</button><pre><code>npx github:SanBenito12/Autopsia</code></pre></div>
 <p>The first time takes a little longer, because it is downloaded from GitHub and compiled on your computer. With npm 12, type <code>npx --allow-git=all</code> instead of <code>npx</code>; otherwise you will see the error <code>EALLOWGIT</code>.</p>
-<p>If you have no configuration, Autopsia recognises your layers from the folder names and offers to save them to <code>autopsia.config.json</code>. Accept them if they match your project.</p>
-<p>The result shows how much of the project could be checked, the findings with their file and line, and what to fix first.</p>
-<h2 id="2-see-it-as-a-graph"><a href="#2-see-it-as-a-graph">2. See it as a graph</a></h2>
+<p>You will see one answer, the reason and up to three things to fix first. With <code>--all</code> you see everything.</p>
+<p>If you have no configuration, Autopsia recognizes your layers from the folder names and offers to save them to <code>autopsia.config.json</code>. Accept them if they match your project. If you use no layers, it still checks bugs, security and cycles.</p>
+<h2 id="2-check-everything"><a href="#2-check-everything">2. Check everything</a></h2>
+<div class="code"><button type="button">copy</button><pre><code>npx github:SanBenito12/Autopsia ready</code></pre></div>
+<p>The first check only reads the code. <code>ready</code> also runs your types, lint, tests and build, and it is the only one that can say &quot;Ready for production&quot;. <a href="publish.html">What it checks and what it does not</a>.</p>
+<h2 id="3-see-it-in-the-browser"><a href="#3-see-it-in-the-browser">3. See it in the browser</a></h2>
 <div class="code"><button type="button">copy</button><pre><code>npx github:SanBenito12/Autopsia view</code></pre></div>
-<p>Opens an HTML file in your browser with every file grouped by layer. Red lines are imports that break a rule. The file works offline and can be shared; check first that its paths reveal nothing private. <a href="https://sanbenito12.github.io/Autopsia/report.html">See an example</a>.</p>
+<p>Opens an HTML file with the same result and a map of your files, grouped by layer. Red lines are imports that should not be there. The file works offline and can be shared; check first that its paths reveal nothing private. <a href="https://sanbenito12.github.io/Autopsia/report.html">See an example</a>.</p>
 <p>Prefer a window to a terminal? Use the <a href="desktop.html">desktop app</a>.</p>
 <p><a id="adopting-autopsia-in-a-legacy-project"></a></p>
-<h2 id="3-accept-today-block-what-is-new"><a href="#3-accept-today-block-what-is-new">3. Accept today, block what is new</a></h2>
+<h2 id="4-accept-today-block-what-is-new"><a href="#4-accept-today-block-what-is-new">4. Accept today, block what is new</a></h2>
 <p>You do not have to fix everything before you start. Accept the current findings once:</p>
 <div class="code"><button type="button">copy</button><pre><code>npx github:SanBenito12/Autopsia accept</code></pre></div>
 <p>This creates <code>autopsia-baseline.json</code>. Commit it next to <code>autopsia.config.json</code>. From then on only new findings fail; accepted ones stay visible in every check.</p>
 <p>When you fix something, run <code>accept</code> again and commit the file in the same change. Do not automate it in CI: it would accept new errors too.</p>
-<h2 id="4-protect-your-pull-requests"><a href="#4-protect-your-pull-requests">4. Protect your pull requests</a></h2>
+<h2 id="5-protect-your-pull-requests"><a href="#5-protect-your-pull-requests">5. Protect your pull requests</a></h2>
 <div class="code"><button type="button">copy</button><pre><code>npx github:SanBenito12/Autopsia setup-ci</code></pre></div>
 <p>Creates the GitHub Actions workflow. Each pull request gets new errors on the line that causes them. See <a href="ci.html">CI</a> for details.</p>
 <h2 id="what-the-results-mean"><a href="#what-the-results-mean">What the results mean</a></h2>
 <ul>
-<li><strong>Coverage.</strong> Share of files that belong to a layer. A file without a layer is not checked against dependency rules, so low coverage means the configuration needs work. <code>npx github:SanBenito12/Autopsia doctor</code> lists the missing files.</li>
-<li><strong>Layer health.</strong> Share of files without findings, accepted ones included. It is not an overall quality score.</li>
-<li><strong>Complete analysis.</strong> Every file has exactly one layer and every internal import was found. With <code>strict: true</code>, an incomplete analysis also fails in CI.</li>
+<li><strong>Ready, not ready or not checked.</strong> The answer. &quot;Ready&quot; only appears after <code>ready</code>.</li>
+<li><strong>Block the release.</strong> They fail for sure, expose something or skip the layers you declared.</li>
+<li><strong>Need your eyes.</strong> Security warnings that depend on your case.</li>
+<li><strong>Can wait.</strong> Possible improvements: they do not change the answer.</li>
+<li><strong>Parts of the code nobody read.</strong> An import that cannot be found or a tsconfig that does not load. Installing the dependencies is often enough; <code>npx github:SanBenito12/Autopsia doctor</code> says which ones.</li>
 </ul>
 <p><a id="what-is-clean-architecture"></a></p>
 <h2 id="what-is-clean-architecture"><a href="#what-is-clean-architecture">What is Clean Architecture?</a></h2>
@@ -87,16 +94,18 @@
 <p>The interface calls the domain&#39;s use cases. Data and infrastructure fulfil contracts the domain defines. The domain knows nothing about React or the network. You can change your API without touching screens, and test logic without mounting the app.</p>
 <p>Autopsia checks the layers you define; it does not require these names or this shape.</p>
 <h2 id="what-it-does-not-do"><a href="#what-it-does-not-do">What it does not do</a></h2>
-<p>This is static analysis: it finds known patterns by reading code, without running it. It does not prove your app is free of bugs or replace TypeScript, ESLint or your tests. To gather all of that into one result, use <code>npx github:SanBenito12/Autopsia verify</code>.</p>
+<p>This is static analysis: it finds known patterns by reading code, without running it. It does not prove your app is free of bugs or replace TypeScript, ESLint or your tests. To gather all of that into one result, use <code>npx github:SanBenito12/Autopsia ready</code>.</p>
 <h2 id="next"><a href="#next">Next</a></h2>
 <ul>
+<li><a href="publish.html">Ready for production?</a></li>
+<li><a href="stack.html">What it checks in each technology</a></li>
 <li><a href="commands.html">Every command</a></li>
 <li><a href="configuration.html">Configuration</a></li>
 <li><a href="rules.html">Rules, with examples and fixes</a></li>
 </ul>
 
 <p class="edit"><a href="https://github.com/SanBenito12/Autopsia/edit/main/docs/getting-started.md">Suggest a change to this page</a></p>
-<nav class="next"><span></span><a rel="next" href="commands.html">Commands</a></nav>
+<nav class="next"><span></span><a rel="next" href="publish.html">Ready for production?</a></nav>
 </main>
 </div>
 </body>

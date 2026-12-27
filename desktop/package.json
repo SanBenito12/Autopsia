@@ -1,7 +1,7 @@
 {
   "name": "autopsia-desktop",
   "productName": "Autopsia",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "private": true,
   "description": "Autopsia desktop app for macOS and Linux",
   "author": "Salvador Castillo",
