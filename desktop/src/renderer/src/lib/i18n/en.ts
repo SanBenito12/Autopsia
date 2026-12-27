@@ -68,6 +68,7 @@ export const en: Record<Key, string> = {
   seeReview: 'Review the warnings',
   goPublish: 'Prepare the release',
   fixFirst: 'Fix first',
+  blindTodo: 'Parts of the code nobody read',
   moreToFix: 'and {0} more',
   inFiles: '{0} times in {1} files',
   inOneFile: '{0} times in one file',

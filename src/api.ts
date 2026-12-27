@@ -77,14 +77,14 @@ export { ALL_RULES } from './domain/rules/run';
 export * from './domain/types';
 export { blocks, confidenceOf, needsReview } from './domain/confidence';
 export type { ReleaseReport, ReleaseState, ReleaseStep } from './domain/release';
-export { blindSpotsOf, groupFindings, judge, weightOf } from './domain/verdict';
+export { blindSpotsOf, groupFindings, isWorthShowing, judge, weightOf } from './domain/verdict';
 export type { FindingGroup, Limit, Proof, ProofId, ProofStatus, Verdict, VerdictState, Weight } from './domain/verdict';
 export { openInBrowser } from './infrastructure/browser';
 export { startWatcher } from './infrastructure/watcher';
 export { violationEdges } from './presentation/viewer';
 export { format, getLocale, present, setLocale } from './shared/i18n';
 export type { Locale } from './shared/i18n';
-export { titleOf } from './shared/i18n/titles';
+export { titleOf } from './shared/i18n';
 export { fingerprintOf, sourceVersion };
 export { affectedByLayer } from './domain/health';
 

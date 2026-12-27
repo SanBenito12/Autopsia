@@ -70,6 +70,7 @@ export const es = {
   seeReview: 'Revisar los avisos',
   goPublish: 'Preparar la publicación',
   fixFirst: 'Arregla primero',
+  blindTodo: 'Partes del código sin leer',
   moreToFix: 'y {0} más',
   inFiles: '{0} veces en {1} archivos',
   inOneFile: '{0} veces en un archivo',

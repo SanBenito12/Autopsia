@@ -31,7 +31,9 @@ describe('comandos cortos', { timeout: 60_000 }, () => {
     const short = run([root, '--lang', 'es']);
     const long = run(['scan', root]);
     expect(short.status).toBe(0);
-    expect(short.stdout).toContain('Total: 5 violaciones');
+    // Nadie declaró esas capas: lo que las contradice se sugiere, no impide publicar
+    expect(short.stdout).toContain('SIN COMPROBAR');
+    expect(short.stdout).toContain('5 avisos pueden esperar.');
     expect(short.stderr).toContain('se usaron las capas detectadas (presentation, domain, data, infrastructure)');
     expect(fs.existsSync(config)).toBe(false);
     expect(long.status).toBe(2);

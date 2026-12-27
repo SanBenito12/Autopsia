@@ -1,6 +1,6 @@
 import {
-  affectedByLayer, analysisCoveragePercent, blindSpotsOf, blocks, DoctorIssue, DoctorReport, fingerprintOf, format, judge, loadBaseline,
-  present, Proof, ReleaseReport, ScanResult, ScanSuccess, titleOf, VerifyReport, VerifyStep, Violation, violationEdges,
+  affectedByLayer, analysisCoveragePercent, blindSpotsOf, blocks, DoctorIssue, DoctorReport, fingerprintOf, format, isWorthShowing, judge,
+  loadBaseline, present, Proof, ReleaseReport, ScanResult, ScanSuccess, titleOf, VerifyReport, VerifyStep, Violation, violationEdges,
 } from '@core/api';
 import type { CheckView, DoctorIssueView, DoctorView, Lang, ReadyView, ReleaseView, ScanFail, ScanOk, Titles, VerdictView } from '../../shared/types';
 
@@ -51,16 +51,13 @@ export const failView = (error: ScanFail['error'], lang: Lang): ScanFail => ({
   ok: false, error: { ...error, message: error.message.trim(), issues: error.issues?.map((issue) => present(issue, lang)) },
 });
 
-/** Lo que se dejó a medias ya sale como problema del código: no hace falta contarlo dos veces. */
-const isShown = ({ id, status }: VerifyStep): boolean => id !== 'finish' && status !== 'not-applicable';
-
 export const checkView = ({ id, status, detail, output }: VerifyStep): CheckView => ({ id, status, detail, ...(output && { output }) });
 
 export function readyView({ steps, judgement, limits, source }: VerifyReport, fingerprint: string, lang: Lang): ReadyView {
   return {
     fingerprint,
     finishedAt: new Date().toISOString(),
-    checks: steps.filter(isShown).map(checkView),
+    checks: steps.filter(isWorthShowing).map(checkView),
     limits: limits.map(({ code, params }) => format(code, params, lang)),
     ...(source && { source }),
     ...(judgement && { state: judgement.state, failed: judgement.failed, missing: judgement.missing }),

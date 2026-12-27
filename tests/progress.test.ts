@@ -3,6 +3,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { checkProgress, initPlan, ProgressReport, verifyProject } from '../src/api';
+import { runCli } from './setup/cli';
 
 let root: string;
 beforeEach(() => { root = fs.mkdtempSync(path.join(os.tmpdir(), 'autopsia-progress-')); });
@@ -138,5 +139,23 @@ describe('autopsia ready', () => {
   it('con el plan a medias o un control sin terminar no llega a compilar', async () => {
     write({ ...api, 'autopsia.plan.json': { goals: [{ name: 'Salud', routes: ['GET /health', 'GET /version'] }] } });
     expect(await ready()).toMatchObject({ verdict: 'failed', plan: 'failed', build: 'missing' });
+  });
+
+  it('la comprobación rápida no compila, así que nunca basta para decir «Listo»', async () => {
+    write(api);
+    const { verdict, judgement } = await verifyProject(root);
+    expect(verdict).toBe('passed');
+    expect(judgement).toMatchObject({ state: 'unchecked', missing: ['build'] });
+  });
+
+  it('un aviso de seguridad sin mirar impide decir «Listo», también en la terminal', { timeout: 60_000 }, async () => {
+    write({ ...api, 'src/services/invite.ts': "export const invite = () => ({ token: Math.random().toString(36) });\n", 'src/routes/invite.ts': "import { invite } from '../services/invite';\nconsole.info(invite());\n" });
+    fs.rmSync(path.join(root, 'autopsia.plan.json'));
+    const { judgement } = await verifyProject(root, { release: true });
+    expect(judgement).toMatchObject({ state: 'unchecked', counts: { blocks: 0, review: 1 } });
+    const { status, stdout } = runCli(['ready', root, '--lang', 'es']);
+    expect(status).toBe(1);
+    expect(stdout).toContain('SIN COMPROBAR');
+    expect(stdout).toContain('Un aviso de seguridad necesita que lo mires tú.');
   });
 });

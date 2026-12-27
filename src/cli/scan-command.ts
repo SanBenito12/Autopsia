@@ -25,6 +25,8 @@ export interface ScanOptions {
   watch?: boolean;
   format?: string;
   maxWarnings?: string;
+  /** Cada hallazgo, no solo lo primero */
+  all?: boolean;
   /** Sin configuración, usar las capas detectadas en vez de fallar. */
   detect?: boolean;
   /** Problemas que ya estaban en la rama de destino. */
@@ -56,6 +58,9 @@ function previousReport(file: string | undefined): { report?: ScanResult; error?
   }
 }
 
+/** La carpeta tal como se escribió, para que los comandos sugeridos se puedan copiar. */
+const placeOf = (scanPath: string): string => scanPath === '.' ? '' : ` ${scanPath}`;
+
 function printScanError({ code, message, issues = [] }: ScanError, scanPath: string): void {
   if (code === 'invalid-config') {
     const problems = issues.map((issue) => chalk.red(`  - ${present(issue).message}`));
@@ -64,9 +69,8 @@ function printScanError({ code, message, issues = [] }: ScanError, scanPath: str
   }
   console.error(chalk.red(message));
   if (code !== 'missing-config') return;
-  const target = scanPath === '.' ? '' : ` ${scanPath}`;
   console.error(chalk.gray(t('cli.initHint')));
-  console.error(chalk.bold(`    ${RUN}${target}`));
+  console.error(chalk.bold(`    ${RUN}${placeOf(scanPath)}`));
 }
 
 function updateBaseline(root: string, violations: Violation[]): void {
@@ -76,19 +80,17 @@ function updateBaseline(root: string, violations: Violation[]): void {
 }
 
 /** --html sin valor (o --open solo) usa el nombre por defecto. */
-function emitHtml(result: ScanResult, { html, open, watch }: ScanOptions): void {
+function emitHtml(result: ScanResult, { html, open }: ScanOptions): void {
+  if (!html && !open) return;
   const file = typeof html === 'string' ? html : DEFAULT_HTML;
-  if (html || open) {
-    writeHtml(result, file);
-    if (open) openReport(file);
-  } else if (!watch) {
-    console.log(`${chalk.gray(t('cli.graphHint'))}\n`);
-  }
+  writeHtml(result, file);
+  if (open) openReport(file);
 }
 
 /** Salida para personas: consola, GitHub Actions y archivos pedidos. */
-function emitReport({ result, allViolations }: ScanSuccess, opts: ScanOptions): void {
-  if (opts.format !== 'github') printReport(result);
+/** En CI nadie puede pedir el resto después: se enseña todo. */
+function emitReport({ result, allViolations }: ScanSuccess, opts: ScanOptions, place: string): void {
+  if (opts.format !== 'github') printReport(result, { isFull: opts.all || opts.ci, place });
   if (result.comparison) printComparison(result.comparison);
   if (opts.format === 'github' || (process.env.GITHUB_ACTIONS === 'true' && opts.ci)) {
     printGitHubAnnotations(result.violations);
@@ -108,7 +110,7 @@ function emitData({ result, allViolations }: ScanSuccess, opts: ScanOptions): vo
   if (opts.output) writeJson(opts.output, result);
   const report = opts.format === 'sarif' ? sarifReport(result, VERSION) : result;
   writeStdout(`${JSON.stringify(report, null, 2)}\n`);
-  if (opts.html || opts.open) emitHtml(result, opts);
+  emitHtml(result, opts);
 }
 
 function failsCi({ result, config }: ScanSuccess, { ci, maxWarnings }: ScanOptions): boolean {
@@ -144,7 +146,8 @@ function executeScan(scanPath: string, opts: ScanOptions, scan = scanProject): S
   }
   const { result } = outcome;
   if (previous.report) result.comparison = compareReports(previous.report, result);
-  (isData(opts) ? emitData : emitReport)(outcome, opts);
+  if (isData(opts)) emitData(outcome, opts);
+  else emitReport(outcome, opts, placeOf(scanPath));
   if (outcome.proposal) console.error(proposalNotice(outcome));
   return { exitCode: failsCi(outcome, opts) ? 1 : 0, outcome };
 }
@@ -184,6 +187,7 @@ export const withProjectOptions = (command: Command): Command => command
   .option('-o, --output <file>', t('cli.output'));
 
 export const withScanOptions = (command: Command): Command => withProjectOptions(command)
+  .option('--all', t('cli.all'))
   .option('--html [file]', t('cli.html'))
   .option('--open', t('cli.open'))
   .option('--ci', t('cli.ci'))

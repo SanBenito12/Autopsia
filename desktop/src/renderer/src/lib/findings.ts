@@ -1,4 +1,4 @@
-import { groupFindings } from '@core/domain/verdict';
+import { groupFindings, publishingFindings } from '@core/domain/verdict';
 import type { FindingGroup, ScanOk, Violation, Weight } from '@shared/types';
 import { keyOf } from './judgement';
 
@@ -53,10 +53,13 @@ export function sectionsOf(scan: ScanOk, filters: Filters): Section[] {
   const matches = matcher(scan, filters);
   const rowsOf = (violations: Violation[], prefix: string): Row[] => groupFindings(violations.filter(matches))
     .map((group) => ({ key: `${prefix}${keyOf(group)}`, title: scan.titles[group.code] ?? group.code, group }));
-  const fresh = rowsOf(scan.result.violations, '');
+  // Un secreto aceptado mientras se desarrolla sigue impidiendo publicar
+  const counted = publishingFindings(scan.result);
+  const fresh = rowsOf(counted, '');
+  const isCounted = new Set(counted);
   const weights: Weight[] = ['blocks', 'review', 'later'];
   return [
     ...weights.map((id) => ({ id, rows: fresh.filter(({ group }) => group.weight === id) })),
-    { id: 'accepted' as const, rows: rowsOf(scan.result.tolerated ?? [], 'accepted|') },
+    { id: 'accepted' as const, rows: rowsOf((scan.result.tolerated ?? []).filter((violation) => !isCounted.has(violation)), 'accepted|') },
   ].filter(({ rows }) => rows.length > 0).map((section) => ({ ...section, total: countOf(section.rows) }));
 }

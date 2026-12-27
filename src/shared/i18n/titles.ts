@@ -140,7 +140,7 @@ const TITLES: Partial<Record<RuleCode, [es: string, en: string]>> = {
 };
 
 /** Un reporte de otra versión puede traer un código que aquí no existe. */
-export function titleOf(code: string, fallback: string, language: Locale): string {
+export function titleIn(code: string, fallback: string, language: Locale): string {
   const title = TITLES[code as RuleCode];
   if (!title) return fallback;
   return language === 'es' ? title[0] : title[1];

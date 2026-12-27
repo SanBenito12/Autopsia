@@ -126,7 +126,7 @@ it('inherits aliases, follows re-exports, and keeps broken aliases pending at fu
     unresolvedInternalDependencies: 1,
   });
   expect(result.violations.filter((v) => v.rule === 'circular-deps')).toEqual([]);
-  expect(githubSummary(result)).toContain('Incomplete');
+  expect(githubSummary(result)).toContain('Some parts of the code could not be read.');
   expect(githubSummary(result)).not.toContain('✅ 0');
   expect(result.readiness?.cleanArchVerdict).not.toBe('verified');
   expect(result.graph.find((n) => n.path.endsWith('b.ts'))?.typeOnlyImports).toEqual([join('src', 'a.ts')]);

@@ -43,21 +43,33 @@ function result(): ScanResult {
 
 afterEach(() => vi.restoreAllMocks());
 
+const printed = (options?: Parameters<typeof printReport>[1]): string => {
+  const output: string[] = [];
+  vi.spyOn(console, 'log').mockImplementation((...args: unknown[]) => output.push(args.join(' ')));
+  printReport(result(), options);
+  return output.join('\n');
+};
+
 describe('reporte de cobertura', () => {
   it('calcula el porcentaje clasificado', () => {
     expect(analysisCoveragePercent(result())).toBe(20);
   });
 
   it('muestra N/A, configuración insuficiente y grupos separados', () => {
-    const output: string[] = [];
-    vi.spyOn(console, 'log').mockImplementation((...args: unknown[]) => output.push(args.join(' ')));
-    printReport(result());
-    const text = output.join('\n');
+    const text = printed({ isFull: true });
 
     expect(text).toContain('N/A (0 files)');
     expect(text).toContain('INSUFFICIENT CONFIGURATION');
     expect(text).toContain('Unclassified files — 8');
     expect(text).toContain('Unresolved internal imports — 1');
     expect(text).toContain('20% (2 / 10 files)');
+  });
+
+  it('el resumen dice qué parte no se leyó y qué escribir después', () => {
+    const text = printed({ place: ' ../tienda' });
+    expect(text).toContain('Some parts of the code could not be read.');
+    expect(text).toContain('src/presentation/a.ts:1');
+    expect(text).toContain('Autopsia ready ../tienda');
+    expect(text).not.toContain('Unclassified');
   });
 });

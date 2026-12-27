@@ -11,7 +11,7 @@ function readReport() {
     throw error;
   }
 }
-const { result, violationEdges, labels, language, coveragePercent } = readReport();
+const { result, sections, strengths, violationEdges, labels } = readReport();
 
 function el(tag, className, ...children) {
   const node = document.createElement(tag);
@@ -20,9 +20,9 @@ function el(tag, className, ...children) {
   return node;
 }
 
-// La misma paleta que la app de escritorio y la web; el rojo queda reservado para violaciones.
-const PALETTE = ['#8f80ff', '#34c6c0', '#f2b04f', '#5aa2ff', '#a6dc63', '#ff9a52', '#95a6d8', '#6fe0bd'];
-const UNLAYERED = '#8b8e9c';
+// La misma paleta que la app; el rojo queda reservado para los problemas.
+const PALETTE = [1, 2, 3, 4, 5, 6, 7, 8].map((position) => 'var(--layer-' + position + ')');
+const UNLAYERED = 'var(--layer-none)';
 const layers = Object.keys(result.filesByLayer);
 const layerColor = new Map(layers.map((layer, i) => [layer, PALETTE[i % PALETTE.length]]));
 const colorOf = (node) => node.layer ? layerColor.get(node.layer) : UNLAYERED;

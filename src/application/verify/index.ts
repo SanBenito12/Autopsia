@@ -1,7 +1,7 @@
 import * as path from 'path';
 import { blocks } from '../../domain/confidence';
-import { FileNode, SourceVersion } from '../../domain/types';
-import { blindSpotsOf, judge, Limit, ProofId, ProofStatus, publishingFindings, Verdict } from '../../domain/verdict';
+import { AnalysisIssue, FileNode, SourceVersion, Technology } from '../../domain/types';
+import { blindSpotsOf, judge, Limit, Proof, ProofId, ProofStatus, publishingFindings, Verdict } from '../../domain/verdict';
 import { MessageKey, t } from '../../shared/i18n';
 import { Command, Ports } from '../ports';
 import { ScanOutcome, scanProject } from '../scan';
@@ -31,6 +31,9 @@ export interface VerifyReport {
   steps: VerifyStep[];
   /** Versión del código para la que vale. */
   source?: SourceVersion;
+  technologies?: Technology[];
+  /** Partes del código que no se pudieron leer */
+  unread?: AnalysisIssue[];
   /** Hallazgos agrupados y estado final; ausente si no se pudo analizar. */
   judgement?: Verdict;
   /** Lo que no cubre ni siquiera un «Listo» */
@@ -60,11 +63,11 @@ function scanStep(outcome: ScanOutcome): VerifyStep {
   const { result } = outcome;
   const found = publishingFindings(result);
   const blocking = found.filter(blocks).length;
-  const params = { p0: blocking, p1: found.length - blocking, p2: result.tolerated?.length ?? 0 };
+  const params = { p0: blocking, p1: found.length - blocking };
   if (blocking > 0) return { id: 'scan', status: 'failed', detail: t('verify.scanDetail', params) };
   return blindSpotsOf(result).length > 0
     ? { id: 'scan', status: 'missing', detail: t('verify.scanIncomplete', params) }
-    : { id: 'scan', status: 'passed', detail: t('verify.scanDetail', params) };
+    : { id: 'scan', status: 'passed', detail: found.length === 0 ? t('verify.scanClean') : t('verify.scanDetail', params) };
 }
 
 const HOLLOW = new Set(['rule.testNoAssert', 'rule.testTautology', 'rule.testWeak', 'rule.testSwallowed', 'rule.testConditional', 'rule.testAssertsMock']);
@@ -75,7 +78,7 @@ function weighTests(step: VerifyStep, outcome: ScanOutcome): VerifyStep {
   const hollow = outcome.allViolations.filter((violation) => HOLLOW.has(violation.diagnostic?.message.code ?? '')).length;
   const total = outcome.tests.reduce((sum: number, { testCount = 0 }: FileNode) => sum + testCount, 0);
   if (total === 0) return { ...step, status: 'missing', detail: t('verify.noTests') };
-  const detail = t('verify.testCount', { p0: step.detail, p1: total, p2: hollow });
+  const detail = t(hollow > 0 ? 'verify.testCount' : 'verify.testTotal', { p0: step.detail, p1: total, p2: hollow });
   return hollow * 2 > total ? { ...step, status: 'missing', detail: t('verify.hollowTests', { p0: step.detail, p1: hollow }) } : { ...step, detail };
 }
 
@@ -115,7 +118,7 @@ export async function verifyProject(ports: Ports, scanPath: string, options: Ver
   };
 
   options.onStep?.('scan');
-  const outcome = scanProject(ports, root, { config: options.config, tsconfig: options.tsconfig, detect: options.release });
+  const outcome = scanProject(ports, root, { config: options.config, tsconfig: options.tsconfig, detect: true });
   options.onStepDone?.(scanStep(outcome));
   const [types, lint, tests] = await Promise.all([
     tools.usesTypescript
@@ -129,8 +132,12 @@ export async function verifyProject(ports: Ports, scanPath: string, options: Ver
   const basic = [scanStep(outcome), types, lint, weighTests(tests, outcome)];
   const release = options.release ? await releaseSteps(ports, { root, scan: outcome, basic, run: step }) : { steps: [], limits: [] };
   const steps = [...basic, ...release.steps];
+  // Sin compilar no se puede decir «Listo», aunque lo demás pase
+  const proofs: Proof[] = options.release ? steps : [...steps, { id: 'build', status: 'missing' }];
   return {
     schemaVersion: 1, root, verdict: verdictOf(steps), steps, limits: release.limits,
-    ...(outcome.ok && { source: outcome.result.source, judgement: judge(outcome.result, steps) }),
+    ...(outcome.ok && {
+      source: outcome.result.source, technologies: outcome.result.technologies, unread: blindSpotsOf(outcome.result), judgement: judge(outcome.result, proofs),
+    }),
   };
 }

@@ -21,10 +21,3 @@ export function healthBar(percent: number, width: number): string {
 
 export const locationOf = ({ file, line }: { file?: string; line?: number }): string =>
   `${file ?? ''}${file && line ? `:${line}` : ''}`;
-
-/** Agrupa respetando el orden de aparición. */
-export function groupBy<T>(items: T[], keyOf: (item: T) => string): Map<string, T[]> {
-  const groups = new Map<string, T[]>();
-  for (const item of items) groups.set(keyOf(item), [...(groups.get(keyOf(item)) ?? []), item]);
-  return groups;
-}

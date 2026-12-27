@@ -1,22 +1,25 @@
-import chalk from 'chalk';
 import { ReportComparison, ScanResult } from '../../domain/types';
 import { present, t } from '../../shared/i18n';
 import { coverageSection, healthSection } from './coverage';
 import { readinessSection } from './readiness';
 import { locationOf } from './style';
-import { violationsSection } from './violations';
+import { findingsSection, strengthsSection } from './findings';
+import { headline, nextSection, quickJudgement, todoSection } from './summary';
 
-export function printReport(result: ScanResult): void {
-  console.log([
-    '',
-    chalk.bold(t('report.title')),
-    chalk.gray(t('report.analyzed', { p0: result.root, p1: result.totalFiles })),
-    '',
-    ...healthSection(result),
-    ...coverageSection(result),
-    ...readinessSection(result),
-    ...violationsSection(result),
-  ].join('\n'));
+export interface ReportOptions {
+  /** Cada hallazgo y el detalle técnico, no solo lo primero */
+  isFull?: boolean;
+  /** Carpeta escrita en el comando, para que los siguientes se puedan copiar tal cual */
+  place?: string;
+}
+
+/** Lo mismo que el Resumen de la app: el veredicto, qué arreglar primero y qué hacer después. */
+export function printReport(result: ScanResult, { isFull = false, place = '' }: ReportOptions = {}): void {
+  const judged = quickJudgement(result);
+  const body = isFull
+    ? [...findingsSection(result), ...strengthsSection(result), ...coverageSection(result), ...healthSection(result), ...readinessSection(result)]
+    : [...todoSection(judged), ...nextSection(judged.verdict, place)];
+  console.log([...headline(judged), ...body].join('\n'));
 }
 
 const percent = (value: number | null): string => value === null ? 'N/A' : `${value}%`;

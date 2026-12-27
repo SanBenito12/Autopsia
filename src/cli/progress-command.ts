@@ -5,7 +5,7 @@ import * as path from 'path';
 import { checkProgress, initPlan, startWatcher, verifyProject } from '../api';
 import { ScanProjectOptions } from '../application/scan';
 import { printProgress } from '../presentation/progress-report';
-import { printVerify } from '../presentation/verify-report';
+import { printReady } from '../presentation/verify-report';
 import { t } from '../shared/i18n';
 import { RUN } from '../shared/i18n/command';
 import { writeJson } from './output';
@@ -76,9 +76,10 @@ async function runReady(root: string, { config, tsconfig, output, timeout }: Pro
   if (!Number.isInteger(timeoutSeconds) || timeoutSeconds <= 0) return reject(t('cli.invalidTimeout'));
   console.log(chalk.gray(t('verify.running', { p0: root })));
   const report = await verifyProject(root, { config, tsconfig, timeoutSeconds, release: true });
-  printVerify(report, 'ready');
+  printReady(report);
   if (output) writeJson(output, report);
-  return report.verdict === 'passed' ? 0 : 1;
+  // Un aviso de seguridad sin mirar no hace fallar ningún paso, pero tampoco permite decir «Listo»
+  return report.judgement?.state === 'ready' ? 0 : 1;
 }
 
 export function registerReady(program: Command): void {

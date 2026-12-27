@@ -3,8 +3,9 @@ import { blocks } from '../domain/confidence';
 import { ReleaseReport, ReleaseState, ReleaseStep } from '../domain/release';
 import { present, t } from '../shared/i18n';
 
+/** Nada va en verde: comparar ramas no demuestra que lo que se publica funcione. */
 const COLORS: Record<ReleaseState, typeof chalk.green> = {
-  nothing: chalk.green, clear: chalk.green, behind: chalk.yellow, conflicts: chalk.red, problems: chalk.red,
+  nothing: chalk.white, clear: chalk.white, behind: chalk.yellow, conflicts: chalk.red, problems: chalk.red,
 };
 const LISTED = 8;
 

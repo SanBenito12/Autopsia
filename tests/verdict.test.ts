@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AnalysisCoverage, Violation } from '../src/domain/types';
-import { groupFindings, judge, Proof } from '../src/domain/verdict';
+import { groupFindings, isWorthShowing, judge, Proof, reasonOf, todosOf } from '../src/domain/verdict';
 
 const found = (code: string, data: Partial<Violation> = {}): Violation => ({
   rule: 'bug-risk', severity: 'warning', file: 'a.ts', message: '', confidence: 'suggestion',
@@ -50,5 +50,35 @@ describe('veredicto', () => {
       ['rule.guessableSecret', 'blocks', 1], ['rule.direction', 'blocks', 1], ['rule.commandInjection', 'review', 1],
       ['rule.floatingPromise', 'later', 1], ['rule.unusedExport', 'later', 2],
     ]);
+  });
+});
+
+describe('cómo se explica', () => {
+  const review = found('rule.weakRandom', { rule: 'security', confidence: 'probable' });
+  const secret = found('rule.guessableSecret', { rule: 'security', confidence: 'confirmed' });
+  const reason = (violations: Violation[], proofs?: Proof[], blindSpots = 0) =>
+    reasonOf(judge({ violations, analysis: analysis() }, proofs), { blindSpots, isComplete: proofs !== undefined });
+
+  it('la razón más importante va primero', () => {
+    const failing: Proof[] = [...everything, { id: 'tests', status: 'failed' }];
+    expect(reason([secret, review], failing)).toBe('blocks');
+    expect(reason([review], failing)).toBe('failed');
+    expect(reason([], everything)).toBe('ready');
+    expect(reason([], [...everything, { id: 'scan', status: 'missing' }], 2)).toBe('blind');
+    expect(reason([review], everything)).toBe('review');
+    expect(reason([review])).toBe('review');
+    expect(reason([], [...everything, { id: 'tests', status: 'missing' }])).toBe('missing');
+    expect(reason([])).toBe('quick');
+  });
+
+  it('las tareas siguen el mismo orden y no repiten lo que ya sale como hallazgo', () => {
+    const checks: Proof[] = [{ id: 'scan', status: 'failed' }, { id: 'finish', status: 'failed' }, { id: 'tests', status: 'missing' }, { id: 'lint', status: 'failed' }];
+    const todos = todosOf(groupFindings([found('rule.unusedExport'), review, secret]), checks);
+    expect(todos.map((todo) => todo.kind === 'findings' ? todo.group.code : todo.check.id)).toEqual(['rule.guessableSecret', 'lint', 'rule.weakRandom', 'tests']);
+  });
+
+  it('no enseña lo que no aplica', () => {
+    const checks: Proof[] = [{ id: 'plan', status: 'not-applicable' }, { id: 'finish', status: 'passed' }, { id: 'build', status: 'passed' }];
+    expect(checks.filter(isWorthShowing).map(({ id }) => id)).toEqual(['build']);
   });
 });

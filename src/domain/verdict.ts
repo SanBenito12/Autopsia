@@ -106,5 +106,33 @@ export function judge(result: Pick<ScanResult, 'violations' | 'tolerated' | 'ana
   return { state, groups, counts, failed, missing };
 }
 
+/** Lo que mejor explica un veredicto. */
+export type Reason = 'blocks' | 'failed' | 'ready' | 'blind' | 'review' | 'quick' | 'missing';
+
+/** La razón más importante primero. `isComplete`: ya se corrieron los tests y demás con este código. */
+export function reasonOf({ state, counts, failed }: Pick<Verdict, 'state' | 'counts' | 'failed'>, { blindSpots, isComplete }: { blindSpots: number; isComplete: boolean }): Reason {
+  if (counts.blocks > 0) return 'blocks';
+  if (failed.length > 0) return 'failed';
+  if (state === 'ready') return 'ready';
+  if (blindSpots > 0) return 'blind';
+  if (counts.review > 0) return 'review';
+  return isComplete ? 'missing' : 'quick';
+}
+
+/** Lo que no aplica no aporta nada, y lo dejado a medias ya sale como problema del código. */
+export const isWorthShowing = ({ id, status }: Proof): boolean => id !== 'finish' && status !== 'not-applicable';
+
+export type Todo<P extends Proof = Proof> = { kind: 'findings'; group: FindingGroup } | { kind: 'check'; check: P };
+
+/** El código ya se cuenta como hallazgos: repetirlo como comprobación confunde. */
+const SEEN_AS_FINDINGS: ReadonlySet<ProofId> = new Set<ProofId>(['scan', 'finish']);
+
+/** Lo que hay que hacer para publicar, en orden. Lo que puede esperar no está. */
+export function todosOf<P extends Proof>(groups: FindingGroup[], checks: P[]): Todo<P>[] {
+  const findings = (weight: Weight) => groups.filter((group) => group.weight === weight).map((group): Todo<P> => ({ kind: 'findings', group }));
+  const pending = (status: ProofStatus) => checks.filter((check) => check.status === status && !SEEN_AS_FINDINGS.has(check.id)).map((check): Todo<P> => ({ kind: 'check', check }));
+  return [...findings('blocks'), ...pending('failed'), ...findings('review'), ...pending('missing')];
+}
+
 /** Algo que el veredicto no cubre aunque todo lo demás pase. */
 export type Limit = DiagnosticMessage;

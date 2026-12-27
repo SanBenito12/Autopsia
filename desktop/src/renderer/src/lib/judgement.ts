@@ -1,4 +1,4 @@
-import { groupFindings } from '@core/domain/verdict';
+import { groupFindings, publishingFindings, todosOf as coreTodosOf, type Todo as CoreTodo } from '@core/domain/verdict';
 import type { CheckView, FindingGroup, ProofId, ReadyView, ScanOk, VerdictView } from '@shared/types';
 
 /** Lo que se sabe del proyecto ahora mismo: el análisis rápido y, si sigue valiendo, la comprobación completa. */
@@ -23,20 +23,17 @@ export function judgementOf({ verdict, fingerprint }: ScanOk, ready: ReadyView |
   return { ...verdict, state, failed, missing, checks, limits, isComplete: true };
 }
 
-export type Todo = { kind: 'findings'; key: string; group: FindingGroup } | { kind: 'check'; key: string; check: CheckView };
+export type Todo = CoreTodo<CheckView> & { key: string };
 
 export const keyOf = ({ code, weight, confidence }: FindingGroup): string => [code, weight, confidence].join('|');
 
 const LISTED = 3;
 
+const keyOfTodo = (todo: CoreTodo<CheckView>): string => todo.kind === 'findings' ? keyOf(todo.group) : todo.check.id;
+
 /** Lo primero que hay que hacer, sin incluir lo que puede esperar. */
 export function todosOf({ result }: ScanOk, { checks, isComplete }: Judgement): { first: Todo[]; rest: number } {
-  const groups = groupFindings(result.violations);
-  const findings = (weight: FindingGroup['weight']) => groups.filter((group) => group.weight === weight)
-    .map((group): Todo => ({ kind: 'findings', key: keyOf(group), group }));
-  const pending = (status: CheckView['status']) => checks.filter((check) => check.id !== 'scan' && check.status === status)
-    .map((check): Todo => ({ kind: 'check', key: check.id, check }));
-  const all = [...findings('blocks'), ...pending('failed'), ...findings('review'), ...(isComplete ? pending('missing') : [])];
+  const all = coreTodosOf(groupFindings(publishingFindings(result)), isComplete ? checks : []).map((todo): Todo => ({ ...todo, key: keyOfTodo(todo) }));
   return { first: all.slice(0, LISTED), rest: Math.max(0, all.length - LISTED) };
 }
 

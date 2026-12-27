@@ -1,6 +1,7 @@
 /** Localized presentation. Canonical diagnostic text remains Spanish for v1 compatibility. */
 import { en } from './en';
 import { displayEs, es, MessageKey } from './es';
+import { titleIn } from './titles';
 
 export { en, es };
 export type { MessageKey };
@@ -23,6 +24,9 @@ export function format(key: MessageKey, params: MessageParams = {}, language: Lo
   return interpolate(language === 'es' ? displayEs[key] ?? es[key] : en[key], params);
 }
 export const t = format;
+
+/** Nombre corto de un problema, para cuando aparece en varios sitios. */
+export const titleOf = (code: string, fallback: string, language: Locale = locale): string => titleIn(code, fallback, language);
 
 /** Texto canónico, el que se guarda en los reportes. */
 export const canonical = ({ code, params }: DiagnosticMessage): string => interpolate(es[code], params);

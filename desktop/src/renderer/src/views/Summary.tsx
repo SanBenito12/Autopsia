@@ -1,3 +1,4 @@
+import { reasonOf, type Reason } from '@core/domain/verdict';
 import type { ScanOk } from '@shared/types';
 import { Disclosure } from '../components/Disclosure';
 import { Icon } from '../components/Icon';
@@ -24,16 +25,19 @@ interface Props {
 
 const HEADLINES = { ready: 'verdictReady', 'not-ready': 'verdictNotReady', unchecked: 'verdictUnchecked' } as const;
 
-/** Una frase que explica el veredicto; la razón más importante primero. */
+/** Una frase que explica el veredicto. Cuál, lo decide la misma función que en la terminal. */
 function reasonFor({ state, counts, failed, missing, blindSpots, isComplete }: Judgement, { result }: ScanOk, { t, lang }: { t: T; lang: 'es' | 'en' }): string {
   const names = (ids: typeof failed) => listed(ids.filter((id) => id !== 'scan').map((id) => t(CHECK_LABELS[id]).toLowerCase()), lang);
-  if (counts.blocks > 0) return counts.blocks === 1 ? t('whyBlocksOne') : t('whyBlocks', counts.blocks);
-  if (failed.length > 0) return t('whyFailed', names(failed));
-  if (state === 'ready') return result.source && !result.source.isDirty ? t('whyReady', result.source.commit) : t('whyReadyDirty');
-  if (blindSpots > 0) return t('whyBlind');
-  if (!isComplete) return t('whyQuick');
-  if (missing.length > 0) return t('whyMissing', names(missing));
-  return counts.review === 1 ? t('whyReviewOne') : t('whyReview', counts.review);
+  const texts: Record<Reason, () => string> = {
+    blocks: () => counts.blocks === 1 ? t('whyBlocksOne') : t('whyBlocks', counts.blocks),
+    failed: () => t('whyFailed', names(failed)),
+    ready: () => result.source && !result.source.isDirty ? t('whyReady', result.source.commit) : t('whyReadyDirty'),
+    blind: () => t('whyBlind'),
+    review: () => counts.review === 1 ? t('whyReviewOne') : t('whyReview', counts.review),
+    quick: () => t('whyQuick'),
+    missing: () => t('whyMissing', names(missing)),
+  };
+  return texts[reasonOf({ state, counts, failed }, { blindSpots, isComplete })]();
 }
 
 function TodoItem({ todo, titles, onSelect }: { todo: Todo; titles: ScanOk['titles']; onSelect: Props['onSelect'] }) {
@@ -66,6 +70,16 @@ function TodoItem({ todo, titles, onSelect }: { todo: Todo; titles: ScanOk['titl
         <span className="todo-where" title={isRepeated ? undefined : `${only.file}: ${only.message}`}>{isRepeated ? where : basename(only.file)}</span>
         <Icon name="chevron" />
       </button>
+    </li>
+  );
+}
+
+/** Código que nadie leyó: sin saber qué es, no se puede decir «Listo». */
+function BlindItem({ count, onSettings }: { count: number; onSettings: () => void }) {
+  const { t } = useApp();
+  return (
+    <li>
+      <button className="todo" onClick={onSettings}><Icon name="alert" /><span className="todo-text">{t('blindTodo')}</span><span className="todo-where">{count}</span><Icon name="chevron" /></button>
     </li>
   );
 }
@@ -131,10 +145,10 @@ export function Summary({ data, judgement, progress, onCheckAll, onCancel, onSel
           <p className="reason">{isRunning ? t('whyRunning') : reasonFor(judgement, data, { t, lang })}</p>
         </section>
         <Pulse beats={isRunning ? beatsDuring(progress, judgement) : beatsOf(judgement.checks)} />
-        {!isRunning && first.length > 0 && (
+        {!isRunning && (first.length > 0 || judgement.blindSpots > 0) && (
           <section className="todos">
             <h3>{t('fixFirst')}</h3>
-            <ol>{first.map((todo) => <TodoItem key={todo.key} todo={todo} titles={data.titles} onSelect={onSelect} />)}</ol>
+            <ol>{first.map((todo) => <TodoItem key={todo.key} todo={todo} titles={data.titles} onSelect={onSelect} />)}{judgement.blindSpots > 0 && <BlindItem count={judgement.blindSpots} onSettings={onSettings} />}</ol>
             {rest > 0 && <button className="link more-todos" onClick={() => onSelect(null)}>{t('moreToFix', rest)}</button>}
           </section>
         )}
