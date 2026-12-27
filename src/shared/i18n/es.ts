@@ -106,7 +106,7 @@ export const es = {
   "rule.domainRuntimeHint": "Define una interfaz en el dominio e implementa el acceso en una capa exterior",
   "rule.domainType": "La capa \"{p0}\" usa tipos declarados en \"{p1}\"",
   "smell.skippedJs": "{p0} archivo(s) JavaScript fuera de toda capa no se evaluaron: {p1}",
-  "smell.unsupportedFiles": "{p0} archivo(s) .vue/.svelte/.astro no se pueden analizar: {p1}",
+  "smell.unsupportedFiles": "{p0} archivo(s) .vue o .svelte no se pueden analizar: {p1}",
   "config.platform": "\"platform\" debe ser react-native, web o node",
   "report.cleanCode.clean": "✔ Clean Code: SIN HALLAZGOS",
   "report.cleanCode.improvable": "⚠ Clean Code: MEJORABLE ({p0} hallazgos)",

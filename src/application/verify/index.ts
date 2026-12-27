@@ -1,7 +1,7 @@
 import * as path from 'path';
 import { blocks } from '../../domain/confidence';
 import { FileNode, SourceVersion } from '../../domain/types';
-import { isBlindSpot, judge, Limit, ProofId, ProofStatus, publishingFindings, Verdict } from '../../domain/verdict';
+import { blindSpotsOf, judge, Limit, ProofId, ProofStatus, publishingFindings, Verdict } from '../../domain/verdict';
 import { MessageKey, t } from '../../shared/i18n';
 import { Command, Ports } from '../ports';
 import { ScanOutcome, scanProject } from '../scan';
@@ -59,7 +59,7 @@ function scanStep(outcome: ScanOutcome): VerifyStep {
   const blocking = found.filter(blocks).length;
   const params = { p0: blocking, p1: found.length - blocking, p2: result.tolerated?.length ?? 0 };
   if (blocking > 0) return { id: 'scan', status: 'failed', detail: t('verify.scanDetail', params) };
-  return result.analysis?.issues.some(isBlindSpot)
+  return blindSpotsOf(result).length > 0
     ? { id: 'scan', status: 'missing', detail: t('verify.scanIncomplete', params) }
     : { id: 'scan', status: 'passed', detail: t('verify.scanDetail', params) };
 }

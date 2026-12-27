@@ -11,7 +11,7 @@ export interface FolderLayer {
 export const SHARED_FOLDERS = ['shared', 'lib', 'utils', 'helpers', 'constants', 'types', 'config', 'i18n', 'locales'];
 const TOOL_CONFIG = /\.config\.[cm]?ts$/i;
 const TEST_FILE = /\.(test|spec)\./i;
-const SOURCE_FILE = /\.[cm]?[jt]sx?$/i;
+const SOURCE_FILE = /\.([cm]?[jt]sx?|astro)$/i;
 
 /** Una carpeta con solo imágenes o vacía no es una capa. */
 const hasSource = (project: ProjectFolder, folder: string): boolean =>

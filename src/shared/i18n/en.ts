@@ -107,7 +107,7 @@ export const en: Record<MessageKey, string> = {
   "rule.domainRuntimeHint": "Define an interface in the domain and implement the access in an outer layer",
   "rule.domainType": "Layer \"{p0}\" uses types declared in \"{p1}\"",
   "smell.skippedJs": "{p0} JavaScript file(s) outside every layer were not evaluated: {p1}",
-  "smell.unsupportedFiles": "{p0} .vue/.svelte/.astro file(s) cannot be analyzed: {p1}",
+  "smell.unsupportedFiles": "{p0} .vue or .svelte file(s) cannot be analyzed: {p1}",
   "config.platform": "\"platform\" must be react-native, web or node",
   "report.cleanCode.clean": "✔ Clean Code: NO FINDINGS",
   "report.cleanCode.improvable": "⚠ Clean Code: IMPROVABLE ({p0} findings)",

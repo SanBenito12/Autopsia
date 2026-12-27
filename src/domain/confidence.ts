@@ -3,7 +3,7 @@ import { CodeFact, CodeFactKind, Confidence, Severity, Violation } from './types
 /** Siempre falla o siempre expone algo: no depende de cómo se use el resto del código. */
 const CONFIRMED: ReadonlySet<CodeFactKind> = new Set<CodeFactKind>([
   'raw-text', 'undeclared-package', 'missing-permission', 'missing-usage-text', 'promise-response',
-  'conditional-hook', 'endless-effect', 'leaked-render', 'assignment-condition',
+  'conditional-hook', 'endless-effect', 'dead-island', 'async-client-component', 'debuggable-release', 'leaked-render', 'assignment-condition',
   'hardcoded-secret', 'guessable-secret', 'public-secret-env', 'open-cors',
   'empty-handler', 'placeholder-handler', 'inert-control', 'dev-url', 'debug-signing', 'test-only',
 ]);
@@ -16,6 +16,7 @@ const PROBABLE: ReadonlySet<CodeFactKind> = new Set<CodeFactKind>([
   'unsafe-html', 'dynamic-code', 'web-token-storage', 'open-post-message', 'weak-random', 'leaked-password',
   'sql-injection', 'command-injection', 'unverified-jwt', 'open-redirect', 'request-forgery', 'path-traversal',
   'test-tautology', 'test-swallowed', 'test-mocked-subject', 'unchecked-field', 'unchecked-nested',
+  'server-code-in-client', 'server-env-in-client', 'open-action', 'nested-list', 'missing-privacy',
 ]);
 
 /** La comprobación puede saber más que su tipo: `setInterval` en un efecto no es lo mismo que un `setTimeout`. */
@@ -34,15 +35,18 @@ const STYLE_RULES: ReadonlySet<string> = new Set([
   'scrollview-map', 'flatlist-performance', 'component-size', 'render-bottleneck', 'clean-code', 'unused-export',
 ]);
 
+/** Quien guardó sus capas no quiere ciclos, aunque ese en concreto todavía funcione. */
+const breaksLayers = (rule: string, confidence: Confidence): boolean => rule === 'circular-deps' && confidence === 'probable';
+
 /** En las demás reglas, `error` solo frena lo confirmado. */
 export const severityFor = (rule: string, level: Severity, confidence: Confidence): Severity =>
-  level === 'error' && (confidence === 'confirmed' || STYLE_RULES.has(rule)) ? 'error' : 'warning';
+  level === 'error' && (confidence === 'confirmed' || STYLE_RULES.has(rule) || breaksLayers(rule, confidence)) ? 'error' : 'warning';
 
 /** Con uno solo de estos, el proyecto no está listo. */
 export const blocks = (violation: Violation): boolean =>
   !violation.suppressed && (violation.severity === 'error' || confidenceOf(violation) === 'confirmed');
 
-const SENSITIVE_CODES: ReadonlySet<string> = new Set(['rule.insecureTokenStorage', 'rule.openRoute', 'rule.openApi']);
+const SENSITIVE_CODES: ReadonlySet<string> = new Set(['rule.insecureTokenStorage', 'rule.openRoute', 'rule.openApi', 'rule.openAction']);
 
 /** Aviso de seguridad sin confirmar: no se puede decir «listo» hasta que alguien lo mire. */
 export const needsReview = (violation: Violation): boolean =>

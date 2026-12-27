@@ -20,11 +20,12 @@ import { analyzer } from './infrastructure/analyzer';
 import { runCommand } from './infrastructure/command-runner';
 import { loadD3 } from './infrastructure/d3-assets';
 import { changedFiles, sourceVersion } from './infrastructure/git';
+import { technologiesOf } from './infrastructure/stack';
 import { openFolder } from './infrastructure/project-folder';
 import { openSandbox } from './infrastructure/sandbox';
 import { renderHtml } from './presentation/viewer';
 
-const ports: Ports = { openFolder, analyzer, runCommand, openSandbox, changedFiles, sourceVersion };
+const ports: Ports = { openFolder, analyzer, runCommand, openSandbox, changedFiles, sourceVersion, technologiesOf };
 
 export const scanProject = (scanPath: string, options?: scan.ScanProjectOptions): scan.ScanOutcome =>
   scan.scanProject(ports, scanPath, options);

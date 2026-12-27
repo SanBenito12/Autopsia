@@ -47,7 +47,7 @@ export function publishedRoutes(nodes: FileNode[]): PublishedRoute[] {
   const mounts = mountsByTarget(nodes);
   const guards = nodes.flatMap(({ nest }) => nest?.guards ?? []);
   const hasPipe = nodes.some(({ nest }) => nest?.validates);
-  return nodes.flatMap(({ path: file, routes = [] }) => routes.flatMap((route) =>
+  const published = nodes.flatMap(({ path: file, routes = [] }) => routes.flatMap((route) =>
     reachesOf(route.router, mounts).map(({ prefix, middleware }) => ({
       ...route,
       file,
@@ -55,6 +55,8 @@ export function publishedRoutes(nodes: FileNode[]): PublishedRoute[] {
       middleware: [...(isNest(route) && guards.length > 0 ? [{ path: '/*', names: guards }] : []), ...middleware, ...under(prefix, route.middleware)],
       unvalidated: hasPipe ? route.unvalidated : [...route.unvalidated, ...(route.described ?? [])],
     }))));
+  // Un proyecto con varios arranques monta el mismo módulo varias veces: sigue siendo una ruta.
+  return [...new Map(published.map((route) => [JSON.stringify([route.file, route.line, route.method, route.fullPath, route.middleware]), route])).values()];
 }
 
 export function isBound({ routes = ['*'], except = [] }: ContractConfig, { fullPath }: PublishedRoute): boolean {

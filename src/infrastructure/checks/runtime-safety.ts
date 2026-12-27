@@ -57,7 +57,8 @@ function unguardedParses(call: CallExpression, callee: string): Fact[] {
 function isFreshArray(node: Node): boolean {
   return definitionsOf(node).some((definition) => {
     const value = Node.isVariableDeclaration(definition) ? definition.getInitializer() : undefined;
-    if (!Node.isCallExpression(value)) return Node.isArrayLiteralExpression(value);
+    // Lo que se acaba de pedir con await tampoco lo comparte nadie.
+    if (!Node.isCallExpression(value)) return Node.isArrayLiteralExpression(value) || Node.isAwaitExpression(value);
     return /\.(slice|filter|map|concat|flatMap)$|^Array\.from$|^Object\.(keys|values|entries)$/.test(value.getExpression().getText());
   });
 }

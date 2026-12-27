@@ -3,6 +3,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { rulesAtLine, parseIgnoreDirectives } from '../../domain/ignores';
 import { Dependency, FileNode, FileSuppressions } from '../../domain/types';
+import { writtenPath } from '../astro';
 import { Reference, referencesOf } from './references';
 
 const ASSET_EXTENSIONS = new Set([
@@ -25,6 +26,16 @@ function awaitsBuild({ specifier, at }: Reference, root: string): boolean {
   return output >= 0 && !fs.existsSync(path.join(root, ...parts.slice(0, output + 1)));
 }
 
+const UNREAD_COMPONENT = /\.(vue|svelte)$/i;
+const ROOT_ALIAS = /^[@~]\//;
+
+function isUnreadComponent({ specifier, at }: Reference, root: string): boolean {
+  if (!UNREAD_COMPONENT.test(specifier)) return false;
+  const inRoot = specifier.replace(ROOT_ALIAS, '');
+  const places = specifier.startsWith('.') ? [path.dirname(at.getSourceFile().getFilePath())] : [path.join(root, 'src'), root];
+  return places.some((place) => fs.existsSync(path.resolve(place, inRoot)));
+}
+
 type Target = { origin: 'project'; file: string } | { origin: 'package' | 'asset' | 'broken' };
 
 function matchesPathAlias(specifier: string, project: Project): boolean {
@@ -38,8 +49,10 @@ function locate(reference: Reference, root: string, project: Project): Target {
   const { specifier, target } = reference;
   if (target) {
     const file = target.getFilePath();
-    return file.split(/[\\/]/).includes('node_modules') ? { origin: 'package' } : { origin: 'project', file: path.relative(root, file) };
+    return file.split(/[\\/]/).includes('node_modules') ? { origin: 'package' } : { origin: 'project', file: writtenPath(path.relative(root, file)) };
   }
+  // Un `.vue` que está en su sitio no es un import roto: el proyecto ya avisa de que no se puede leer.
+  if (isUnreadComponent(reference, root)) return { origin: 'asset' };
   // Los assets y lo compilado no participan en fronteras arquitectónicas.
   const isAsset = ASSET_EXTENSIONS.has(path.extname(specifier.replace(/\?.*$/, '')).toLowerCase());
   if (isAsset || awaitsBuild(reference, root)) return { origin: 'asset' };

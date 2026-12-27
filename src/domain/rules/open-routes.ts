@@ -54,3 +54,16 @@ export function checkUnvalidatedBodies(nodes: FileNode[], { contracts = [] }: Au
     isSuppressed: includesRule(route.suppressedRules, RULE),
   }));
 }
+
+/** `app.use(cors())` después de una ruta no la cubre: en Hono y Express manda el orden. */
+export function checkLateMiddleware(nodes: FileNode[]): Violation[] {
+  return nodes.flatMap(({ path: file, routes = [] }) => routes.filter(({ missed }) => missed?.length).map((route) => toViolation({
+    rule: RULE,
+    file,
+    line: route.line,
+    confidence: 'probable',
+    message: { code: 'rule.lateMiddleware', params: { p0: `${route.method} ${route.path}`, p1: route.missed?.join(', ') ?? '' } },
+    detail: { code: 'rule.lateMiddlewareHint', params: {} },
+    isSuppressed: includesRule(route.suppressedRules, RULE),
+  })));
+}

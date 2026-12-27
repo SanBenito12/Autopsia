@@ -7,9 +7,12 @@ import { roleOf } from '../domain/layer-role';
 import { AutopsiaConfig, CodeFact, FileNode } from '../domain/types';
 import { Fact } from './checks/ast';
 import { duplicateFunctionFacts } from './checks/duplicates';
+import { astroFacts, clientBoundaryFacts } from './checks/client-boundary';
 import { nestDtoFacts } from './checks/nest-dto';
 import { undeclaredPackageFacts } from './checks/undeclared-packages';
 import { unusedExportFacts } from './checks/unused-exports';
+import { markLoadTimeUses } from './imports/load-time';
+import { AstroPage, parseAstro, virtualPath, writtenPath } from './astro';
 import { resolveImports } from './imports/dependencies';
 import { apiCalls } from './links/api-calls';
 import { screenLinks } from './links/screens';
@@ -26,6 +29,7 @@ interface Source {
   path: string;
   source: SourceFile;
   local?: FileNode;
+  astro?: AstroPage;
 }
 
 function withSuppressions(facts: Fact[], sf: SourceFile): CodeFact[] {
@@ -74,11 +78,12 @@ function assemble(sources: Source[], root: string, config: AutopsiaConfig, decla
   const duplicates = duplicateFunctionFacts(sources);
   const runtimeOf = createPlatformResolver(root, config);
   const examined = sources.map((entry) => ({
-    path: entry.path, source: entry.source, node: entry.local ??= examine(entry, config, root, runtimeOf(entry.path)),
+    path: entry.path, source: entry.source, astro: entry.astro, node: entry.local ??= examine(entry, config, root, runtimeOf(entry.path)),
   }));
   const unused = config.rules?.['unused-export'] === 'off' ? new Map<string, Fact[]>() : unusedExportFacts(examined, root);
   const nodes = examined.map(({ node }) => node);
-  const shared = [duplicates, unused, undeclaredPackageFacts(nodes, root, ambientModules(root, declarations)), missingPermissionFacts(nodes, root), nestDtoFacts(examined, root)];
+  markLoadTimeUses(examined);
+  const shared = [duplicates, unused, undeclaredPackageFacts(nodes, root, ambientModules(root, declarations)), missingPermissionFacts(nodes, root), nestDtoFacts(examined, root), clientBoundaryFacts(examined, root), astroFacts(examined)];
   return examined.map(({ path: file, source, node }) => {
     const extra = shared.flatMap((facts) => facts.get(file) ?? []);
     if (extra.length === 0) return node;
@@ -88,6 +93,11 @@ function assemble(sources: Source[], root: string, config: AutopsiaConfig, decla
 
 function loadSources(project: Project, root: string, inventory: Inventory): Source[] {
   const sources: Source[] = [];
+  for (const file of inventory.astro) {
+    const astro = parseAstro(fs.readFileSync(path.join(root, file), 'utf8'));
+    const source = project.createSourceFile(virtualPath(path.join(root, file)), astro.code, { overwrite: true });
+    sources.push({ path: path.normalize(file), source, astro });
+  }
   for (const file of [...inventory.typescript, ...inventory.javascript]) {
     const source = project.addSourceFileAtPathIfExists(path.join(root, file));
     if (!source) inventory.reliable = false;
@@ -163,8 +173,11 @@ function affectsGlobals(source: SourceFile): boolean {
 /** Comprobar los contenidos evita depender de marcas de tiempo o de que fs.watch entregue cada evento. */
 function refresh(sources: Source[]): boolean {
   const changed = new Set<string>();
-  for (const { source, path: file } of sources) {
-    const text = fs.readFileSync(source.getFilePath(), 'utf8').replace(/^\uFEFF/, '');
+  for (const entry of sources) {
+    const { source, path: file } = entry;
+    const written = fs.readFileSync(writtenPath(source.getFilePath()), 'utf8').replace(/^\uFEFF/, '');
+    if (entry.astro) entry.astro = parseAstro(written);
+    const text = entry.astro?.code ?? written;
     if (source.getFullText() === text) continue;
     if (affectsGlobals(source)) return false;
     source.replaceWithText(text);

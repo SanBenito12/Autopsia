@@ -58,10 +58,12 @@ async function flowsStep({ flows, hasScreens }: ReleaseTools, run: RunStep): Pro
 /** Lo que conviene saber aunque salga «Listo». */
 function limitsOf({ hasIos, hasScreens }: ReleaseTools, flows: VerifyStep | undefined, scan: ScanOutcome): Limit[] {
   const tolerated = scan.ok ? scan.result.tolerated?.length ?? 0 : 0;
+  const unread = scan.ok ? scan.result.configWarnings?.find(({ diagnostic }) => diagnostic?.message.code === 'smell.skippedJs')?.diagnostic?.message.params.p0 : undefined;
   return [
     ...(hasIos ? [{ code: 'limit.ios' as const, params: {} }] : []),
     ...(hasScreens && flows?.status !== 'passed' ? [{ code: 'limit.flows' as const, params: {} }] : []),
     ...(scan.ok && scan.result.source?.isDirty ? [{ code: 'limit.dirty' as const, params: {} }] : []),
+    ...(unread !== undefined ? [{ code: 'limit.unread' as const, params: { p0: unread } }] : []),
     ...(tolerated > 0 ? [{ code: 'limit.tolerated' as const, params: { p0: tolerated } }] : []),
   ];
 }

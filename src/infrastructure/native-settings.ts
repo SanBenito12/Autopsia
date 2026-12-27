@@ -41,7 +41,7 @@ function appleFiles(dir: string, depth = 0): string[] {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const target = path.join(dir, entry.name);
     if (entry.isDirectory()) return depth < APPLE_DEPTH && !/^(Pods|build)$|\.xcassets$/.test(entry.name) ? appleFiles(target, depth + 1) : [];
-    return /Info\.plist$|^project\.pbxproj$/.test(entry.name) ? [target] : [];
+    return /Info\.plist$|^project\.pbxproj$|\.xcprivacy$/.test(entry.name) ? [target] : [];
   });
 }
 
@@ -124,18 +124,45 @@ function debugSigningLine(gradle: string): number | undefined {
   return signing && release ? code.slice(0, release.start + signing.index).split('\n').length : undefined;
 }
 
-/** Ajustes de Android que sirven para desarrollar, pero no para publicar. */
+/** Un ajuste nativo que impide publicar, con el archivo y la línea donde está. */
+interface Setting {
+  file: string;
+  line: number;
+  kind: Fact['kind'];
+}
+
+function signingSettings(dir: string): Setting[] {
+  return GRADLE.flatMap((file) => {
+    const line = debugSigningLine(textOf(path.join(dir, file)) ?? '');
+    return line === undefined ? [] : [{ file, line, kind: 'debug-signing' }];
+  });
+}
+
+function manifestSettings(dir: string): Setting[] {
+  const text = textOf(path.join(dir, ANDROID_MANIFEST)) ?? '';
+  const index = text.search(/android:debuggable\s*=\s*"true"/);
+  return index === -1 ? [] : [{ file: ANDROID_MANIFEST, line: text.slice(0, index).split('\n').length, kind: 'debuggable-release' }];
+}
+
+/** Apple lo pide desde mayo de 2024 a las apps que usan APIs como UserDefaults, y React Native las usa. */
+function privacySettings(dir: string): Setting[] {
+  const ios = path.join(dir, 'ios');
+  if (!fs.existsSync(ios)) return [];
+  const files = appleFiles(ios);
+  const info = files.find((file) => file.endsWith('Info.plist') && !/tests?|extension/i.test(file));
+  if (!info || files.some((file) => file.endsWith('.xcprivacy'))) return [];
+  return [{ file: path.relative(dir, info), line: 1, kind: 'missing-privacy' }];
+}
+
+/** Ajustes de Android y iOS que sirven para desarrollar, pero no para publicar. */
 export function nativeSettings(files: string[], root: string): FileNode[] {
   const manifestsOf = createManifestFinder(root);
   const projects = [...new Set(files.flatMap((file) => manifestsOf(file)[0]?.dir ?? []))];
-  return projects.flatMap((dir) => GRADLE.flatMap((name): FileNode[] => {
-    const text = textOf(path.join(dir, name));
-    const line = text === undefined ? undefined : debugSigningLine(text);
-    if (text === undefined || line === undefined) return [];
-    const suppressedRules = rulesAtLine(parseIgnoreDirectives(text), line);
-    return [{
-      path: path.relative(root, path.join(dir, name)), layer: null, internalImports: [], externalImports: [], typeOnlyImports: [],
-      codeFacts: [{ kind: 'debug-signing', line, params: {}, ...(suppressedRules.length > 0 && { suppressedRules }) }],
-    }];
+  return projects.flatMap((dir) => [...signingSettings(dir), ...manifestSettings(dir), ...privacySettings(dir)].map(({ file, line, kind }): FileNode => {
+    const suppressedRules = rulesAtLine(parseIgnoreDirectives(textOf(path.join(dir, file)) ?? ''), line);
+    return {
+      path: path.relative(root, path.join(dir, file)), layer: null, internalImports: [], externalImports: [], typeOnlyImports: [],
+      codeFacts: [{ kind, line, params: {}, ...(suppressedRules.length > 0 && { suppressedRules }) }],
+    };
   }));
 }

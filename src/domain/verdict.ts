@@ -1,6 +1,6 @@
 import { DiagnosticMessage } from '../shared/i18n';
 import { blocks, confidenceOf, needsReview } from './confidence';
-import { AnalysisIssueKind, Confidence, ScanResult, Violation } from './types';
+import { AnalysisIssue, AnalysisIssueKind, Confidence, ScanResult, Violation } from './types';
 
 /** `ready`: todo pasó. `not-ready`: algo falla. `unchecked`: nada falla, pero falta demostrar una parte. */
 export type VerdictState = 'ready' | 'not-ready' | 'unchecked';
@@ -69,8 +69,12 @@ export function groupFindings(violations: Violation[]): FindingGroup[] {
 /** Dejan una parte del código sin leer. Un archivo sin capa, en cambio, sí se revisó. */
 const BLIND_SPOTS: ReadonlySet<AnalysisIssueKind> = new Set<AnalysisIssueKind>(['empty-project', 'tsconfig-error', 'invalid-config', 'unresolved-import']);
 
-export const isBlindSpot = ({ kind }: { kind: AnalysisIssueKind }): boolean => BLIND_SPOTS.has(kind);
-const hasBlindSpots = ({ analysis }: Pick<ScanResult, 'analysis'>): boolean => !!analysis?.issues.some(isBlindSpot);
+/** Componentes `.vue` o `.svelte`: el motor no los lee, así que nadie los revisó. */
+const isUnreadCode = ({ diagnostic }: AnalysisIssue): boolean => diagnostic?.message.code === 'smell.unsupportedFiles';
+
+/** Partes del código que el análisis no pudo leer: con alguna, no se puede decir «Listo». */
+export const blindSpotsOf = ({ analysis, configWarnings = [] }: Pick<ScanResult, 'analysis' | 'configWarnings'>): AnalysisIssue[] =>
+  [...(analysis?.issues ?? []).filter(({ kind }) => BLIND_SPOTS.has(kind)), ...configWarnings.filter(isUnreadCode)];
 
 /** Mientras se desarrolla se puede aceptar un botón vacío o un secreto; al publicar, ya no. */
 const NEVER_TOLERATED = new Set(['unfinished', 'release-ready', 'security']);
@@ -81,8 +85,8 @@ export const publishingFindings = ({ violations, tolerated = [] }: Pick<ScanResu
 /** Lo que solo demuestran las herramientas del proyecto: el análisis rápido no las ejecuta. */
 const NEEDS_RUNNING: ProofId[] = ['types', 'lint', 'tests', 'build'];
 
-const quickProofs = (result: Pick<ScanResult, 'analysis'>): Proof[] => [
-  { id: 'scan', status: hasBlindSpots(result) ? 'missing' : 'passed' },
+const quickProofs = (result: Pick<ScanResult, 'analysis' | 'configWarnings'>): Proof[] => [
+  { id: 'scan', status: blindSpotsOf(result).length > 0 ? 'missing' : 'passed' },
   ...NEEDS_RUNNING.map((id): Proof => ({ id, status: 'missing' })),
 ];
 
@@ -90,7 +94,7 @@ const quickProofs = (result: Pick<ScanResult, 'analysis'>): Proof[] => [
  * ¿Se puede publicar? Sin `proofs` es la revisión rápida, que puede decir que
  * algo falla, pero nunca que todo está listo.
  */
-export function judge(result: Pick<ScanResult, 'violations' | 'tolerated' | 'analysis'>, proofs: Proof[] = quickProofs(result)): Verdict {
+export function judge(result: Pick<ScanResult, 'violations' | 'tolerated' | 'analysis' | 'configWarnings'>, proofs: Proof[] = quickProofs(result)): Verdict {
   const groups = groupFindings(publishingFindings(result));
   const count = (weight: Weight) => groups.filter((group) => group.weight === weight).reduce((total, group) => total + group.violations.length, 0);
   const counts = { blocks: count('blocks'), review: count('review'), later: count('later') };

@@ -1,4 +1,4 @@
-import type { Diagnostic } from '../shared/i18n';
+import type { Diagnostic, DiagnosticMessage } from '../shared/i18n';
 export interface LayerConfig {
   /** Nombre de la capa, p. ej. "presentation" */
   name: string;
@@ -109,6 +109,8 @@ export interface Dependency {
   line: number;
   column: number;
   typeOnly: boolean;
+  /** En un ciclo: el archivo lo usa nada más cargarse, no dentro de una función. */
+  usedAtLoad?: boolean;
   external: boolean;
   /** Ruta relativa al proyecto para dependencias internas resueltas. */
   resolvedPath?: string;
@@ -149,6 +151,8 @@ export interface RouteEvidence {
   isSelective?: boolean;
   /** Quien atiende la ruta comprueba dentro quién llama. */
   checksCaller?: boolean;
+  /** Protecciones del mismo router que se registran después y, por eso, no la cubren. */
+  missed?: string[];
   /** El código la declara pública a propósito: `@Public()`. */
   isPublic?: boolean;
   /** Entradas descritas con un DTO: solo se comprueban si la app tiene un ValidationPipe. */
@@ -235,6 +239,15 @@ export interface FileNode {
 
 export type CodeFactKind =
   | 'unchecked-field'
+  | 'server-code-in-client'
+  | 'server-env-in-client'
+  | 'dead-island'
+  | 'eager-islands'
+  | 'async-client-component'
+  | 'open-action'
+  | 'nested-list'
+  | 'debuggable-release'
+  | 'missing-privacy'
   | 'unchecked-nested'
   | 'scrollview-map'
   | 'flatlist-key'
@@ -438,7 +451,7 @@ export interface SourceInventory {
   javascript: string[];
   /** JavaScript fuera de toda capa: no se evalúa y se avisa. */
   skippedJavascript: string[];
-  /** Componentes .vue, .svelte o .astro: el motor no los interpreta. */
+  /** Componentes .vue o .svelte: el motor no los interpreta. */
   unsupported: string[];
 }
 
@@ -473,10 +486,22 @@ export interface SourceVersion {
   isDirty: boolean;
 }
 
+export type TechnologyGroup = 'framework' | 'data' | 'tool';
+/** Tecnología reconocida: «NestJS 11», «React Native 0.81 (iOS, Android)». */
+export interface Technology {
+  name: string;
+  group: TechnologyGroup;
+  version?: string;
+  platforms?: string[];
+}
+
 export interface ScanResult {
   comparison?: ReportComparison;
   /** Ausente si la carpeta no usa Git. */
   source?: SourceVersion;
+  technologies?: Technology[];
+  /** Lo que el proyecto hace bien, con evidencia */
+  strengths?: DiagnosticMessage[];
   scannedAt: string;
   root: string;
   totalFiles: number;

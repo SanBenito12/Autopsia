@@ -3,13 +3,15 @@ import { ApiCall } from '../../domain/types';
 import { FunctionNode, isLocalName, nodesOf } from '../checks/ast';
 import { functionsBehind } from '../checks/callees';
 import { definitionOf, unwrap } from '../routes/router';
+import { UNKNOWN_ORIGIN } from '../../domain/rules/api-calls';
 import { bind, boundTo, GAP, PENDING, Scope, textOf } from './written-text';
 
 const VERBS = new Set(['get', 'post', 'put', 'patch', 'delete', 'head']);
 const CLIENT_FACTORY = /\b(axios\.create|ky\.(create|extend)|ofetch\.create|wretch)\(/;
 const CLIENT_NAME = /^(axios|ky|ofetch|\$fetch)$/;
 const LOCAL_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1|10\.0\.2\.2|192\.168\.[\d.]+)(:\d+)?/i;
-const ORIGIN = /^https?:\/\/[^/\u0000\u0001]+/i;
+/** Un dominio escrito, o uno que solo se conoce al ejecutar: `${API_URL}/users`. */
+const ORIGIN = /^(https?:\/\/[^/\u0000\u0001]+|\u0000)/i;
 /** Cómo se suele llamar a lo que envuelve a fetch. Evita seguir cualquier función del proyecto. */
 const WRAPPER_NAME = /fetch|request|http|api|call|send|get|post|put|patch|delete|query|load|submit/i;
 const MAX_WRAPPERS = 4;
@@ -113,6 +115,6 @@ export function apiCalls(sf: SourceFile): ApiCall[] {
     const address = request.url.replace(LOCAL_ORIGIN, '');
     const [origin] = ORIGIN.exec(address) ?? [];
     const path = pathFrom(origin ? address.slice(origin.length) : address);
-    return path ? [{ method: request.method, path, line: call.getStartLineNumber(), ...(origin && { origin }) }] : [];
+    return path ? [{ method: request.method, path, line: call.getStartLineNumber(), ...(origin && { origin: origin === GAP ? UNKNOWN_ORIGIN : origin }) }] : [];
   });
 }

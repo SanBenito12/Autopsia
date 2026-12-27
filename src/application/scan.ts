@@ -6,6 +6,7 @@ import { computeHealth } from '../domain/health';
 import { computeReadiness } from '../domain/readiness';
 import { LAYER_RULES } from '../domain/readiness/rule-groups';
 import { runRules } from '../domain/rules/run';
+import { strengthsOf } from '../domain/strengths';
 import { detectConfigSmells, detectSourceGaps } from '../domain/smells';
 import { AnalysisIssue, AutopsiaConfig, FileNode, ScanResult, Violation } from '../domain/types';
 import { t } from '../shared/i18n';
@@ -109,8 +110,11 @@ function countByLayer(graph: FileNode[], config: AutopsiaConfig): Record<string,
 }
 
 /** Nadie ha dicho que quiera estas capas: lo que las contradice se sugiere, no se exige. */
-const withoutDemands = (violations: Violation[]): Violation[] =>
-  violations.map((violation) => LAYER_RULES.has(violation.rule) ? { ...violation, confidence: 'suggestion', severity: 'warning' } : violation);
+const withoutDemands = (violations: Violation[]): Violation[] => violations.map((violation) => {
+  if (violation.confidence === 'probable') return { ...violation, severity: 'warning' };
+  if (LAYER_RULES.has(violation.rule)) return { ...violation, confidence: 'suggestion', severity: 'warning' };
+  return violation.rule === 'contracts' ? { ...violation, confidence: 'probable', severity: 'warning' } : violation;
+});
 
 export function scanProject(ports: Ports, scanPath: string, opts: ScanProjectOptions = {}): ScanOutcome {
   const { openFolder, analyzer } = ports;
@@ -141,6 +145,8 @@ export function scanProject(ports: Ports, scanPath: string, opts: ScanProjectOpt
     scannedAt: new Date().toISOString(),
     root,
     ...(source && { source }),
+    technologies: ports.technologiesOf(root),
+    strengths: strengthsOf({ violations, tolerated }, { graph, tests: outside, backend, config, isProposal: proposal !== undefined }),
     totalFiles: graph.length,
     filesByLayer,
     violations,
