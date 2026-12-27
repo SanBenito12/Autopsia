@@ -1,3 +1,4 @@
+import { RUN } from './command';
 /** Textos canónicos: el JSON y el baseline v1 los guardan en español, así que no se reescriben. */
 export const es = {
   "rule.consoleInWeb": "Llamada a {p0} en código de producción",
@@ -134,7 +135,7 @@ export const es = {
   "cli.askSave": "  ¿Guardarlas en autopsia.config.json? [S/n] ",
   "cli.askSaveExample": "  ¿Guardar la configuración de ejemplo? [S/n] ",
   "cli.savedConfig": "  ✔ Guardada en {p0}",
-  "cli.saveHint": "  Para guardar la configuración: npx autopsia init",
+  "cli.saveHint": `  Para guardar la configuración: ${RUN} init`,
   "cli.watchCommand": "Revisa de nuevo con cada cambio",
   "cli.accept": "Acepta lo que hay hoy: solo fallará lo nuevo",
   "cli.compareCommand": "Muestra qué cambió desde un reporte JSON anterior",
@@ -169,7 +170,7 @@ export const es = {
   "cli.invalidConfig": "\n  ✖ Configuración inválida",
   "cli.missingTsconfig": "✖ No se encontró el tsconfig: {p0}",
   "cli.scanning": "\n  Escaneando {p0} ...",
-  "cli.graphHint": "  Ver el grafo interactivo: npx autopsia view",
+  "cli.graphHint": `  Ver el grafo interactivo: ${RUN} view`,
   "cli.init": "Crea autopsia.config.json con las capas detectadas",
   "cli.initPath": "Ruta del proyecto donde generar el config",
   "cli.force": "Sobrescribir autopsia.config.json si ya existe",

@@ -61,5 +61,5 @@
 
   JSON report saved to fixtures/sample-app/after.json
 
-  Open the interactive graph: npx autopsia view
+  Open the interactive graph: npx github:SanBenito12/Autopsia view
 

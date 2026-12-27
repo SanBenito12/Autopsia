@@ -1,4 +1,5 @@
 import * as path from 'path';
+import { RUN } from '../shared/i18n/command';
 import { ProjectFolder } from './ports';
 
 export const GITHUB_WORKFLOW_TEMPLATE = `name: Autopsia Architecture Check
@@ -28,7 +29,7 @@ jobs:
         run: npm ci || npm install
 
       - name: Run Autopsia Architecture Check
-        run: npx autopsia ci --format github --html autopsia-report.html
+        run: ${RUN} ci --format github --html autopsia-report.html
 
       - name: Upload Architecture Report
         if: always()

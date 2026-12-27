@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Configuración — Autopsia</title>
-<meta name="description" content="Todo vive en autopsia.config.json, en la raíz de tu proyecto. npx autopsia init lo crea con las capas que detecta; esta página explica cada campo para cuando quieras ajustarlo.">
+<meta name="description" content="Todo vive en autopsia.config.json, en la raíz de tu proyecto. npx github:SanBenito12/Autopsia init lo crea con las capas que detecta; esta página explica cada campo para cuando quieras ajustarlo.">
 <meta name="theme-color" content="#0c0b0c">
 <meta property="og:title" content="Configuración — Autopsia">
 <meta property="og:image" content="https://sanbenito12.github.io/Autopsia/og.png">
@@ -50,7 +50,7 @@
 </div>
 <main id="content">
 <h1>Configuración</h1>
-<p>Todo vive en <code>autopsia.config.json</code>, en la raíz de tu proyecto. <code>npx autopsia init</code> lo crea con las capas que detecta; esta página explica cada campo para cuando quieras ajustarlo.</p>
+<p>Todo vive en <code>autopsia.config.json</code>, en la raíz de tu proyecto. <code>npx github:SanBenito12/Autopsia init</code> lo crea con las capas que detecta; esta página explica cada campo para cuando quieras ajustarlo.</p>
 <p><code>init</code> reconoce capas bajo <code>src/</code> y dentro de cada feature (<code>src/features/&lt;feature&gt;/</code>). Si clasifica menos del 80 % de los archivos te avisa y muestra algunos ejemplos: ajusta <code>patterns</code> antes de confiar en el resultado.</p>
 <p>Un config completo de referencia:</p>
 <div class="code"><button type="button">copiar</button><pre><code>{
@@ -147,7 +147,7 @@
 <p>No es parte del config: es un archivo aparte que genera <code>accept</code> con las violaciones toleradas (<a href="index.html#adopting-autopsia-in-a-legacy-project">guía</a>). Se busca en la raíz escaneada. Guárdalo en Git. <code>--no-baseline</code> lo ignora para un scan puntual.</p>
 <h2 id="path-aliases-"><a href="#path-aliases-">Path aliases (<code>@/*</code>)</a></h2>
 <p>Si tu proyecto importa con aliases (<code>import { X } from &#39;@/domain/...&#39;</code>), Autopsia los resuelve usando el <code>tsconfig.json</code> de la raíz escaneada automáticamente. Si tu tsconfig con <code>paths</code> es otro:</p>
-<div class="code"><button type="button">copiar</button><pre><code>npx autopsia --tsconfig ./tsconfig.app.json</code></pre></div>
+<div class="code"><button type="button">copiar</button><pre><code>npx github:SanBenito12/Autopsia --tsconfig ./tsconfig.app.json</code></pre></div>
 <h2 id="features"><a href="#features"><code>features</code></a></h2>
 <p>Aísla carpetas independientes, como <code>src/features/cart</code> y <code>src/features/login</code>:</p>
 <div class="code"><button type="button">copiar</button><pre><code>&quot;features&quot;: {
@@ -167,7 +167,7 @@
 <div class="code"><button type="button">copiar</button><pre><code>{ &quot;name&quot;: &quot;composition&quot;, &quot;files&quot;: [&quot;App.tsx&quot;], &quot;patterns&quot;: [&quot;src/app/*&quot;, &quot;src/di/*&quot;], &quot;allowedDependencies&quot;: [&quot;presentation&quot;, &quot;domain&quot;] }</code></pre></div>
 <p><code>files</code> es opcional: rutas exactas relativas a la raíz, sensibles a mayúsculas y con <code>/</code>. No admite rutas absolutas, comodines, segmentos vacíos, <code>.</code> ni <code>..</code>. Una capa necesita al menos una entrada en <code>patterns</code> o <code>files</code>; ambos pueden combinarse. <code>files: [&quot;App.tsx&quot;]</code> no coincide con <code>src/App.tsx</code>. Coincidencias entre distintas capas, sean exactas o por patrón, siguen siendo ambiguas.</p>
 <h2 id="reporte-de-doctor-en-json"><a href="#reporte-de-doctor-en-json">Reporte de <code>doctor</code> en JSON</a></h2>
-<p><code>npx autopsia doctor -o doctor.json</code> guarda <code>schemaVersion</code>, <code>status</code> (<code>ready</code>, <code>incomplete</code> o <code>error</code>), las rutas de configuración, <code>coverage</code>, <code>detected</code> e <code>issues</code>. Cada problema trae su código, un mensaje, una recomendación y su ubicación. Las capas ambiguas incluyen qué patrones coinciden.</p>
+<p><code>npx github:SanBenito12/Autopsia doctor -o doctor.json</code> guarda <code>schemaVersion</code>, <code>status</code> (<code>ready</code>, <code>incomplete</code> o <code>error</code>), las rutas de configuración, <code>coverage</code>, <code>detected</code> e <code>issues</code>. Cada problema trae su código, un mensaje, una recomendación y su ubicación. Las capas ambiguas incluyen qué patrones coinciden.</p>
 
 <p class="edit"><a href="https://github.com/SanBenito12/Autopsia/edit/main/docs/configuration.es.md">Proponer un cambio en esta página</a></p>
 <nav class="next"><a rel="prev" href="desktop.html">App de escritorio</a><a rel="next" href="rules.html">Reglas</a></nav>

@@ -8,9 +8,9 @@ The same check as in the terminal, in a window. It comes in English and Spanish,
 
 | Your computer | File |
 |---|---|
-| Mac with Apple silicon (M1 or later) | `Autopsia-0.8.0-arm64.dmg` |
-| Mac with an Intel processor | `Autopsia-0.8.0.dmg` |
-| 64-bit Linux | `Autopsia-0.8.0.AppImage` |
+| Mac with Apple silicon (M1 or later) | `Autopsia-0.1.0-arm64.dmg` |
+| Mac with an Intel processor | `Autopsia-0.1.0.dmg` |
+| 64-bit Linux | `Autopsia-0.8.0.AppImage`, with the next version |
 
 They are in the [latest GitHub release](https://github.com/SanBenito12/Autopsia/releases/latest). There is no Windows version yet; use [the terminal](commands.md) there.
 

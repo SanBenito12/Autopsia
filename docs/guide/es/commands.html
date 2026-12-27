@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Comandos — Autopsia</title>
-<meta name="description" content="Todos se ejecutan desde la carpeta de tu proyecto con npx autopsia. Si quieres revisar otra carpeta, escríbela al final: npx autopsia view apps/mobile.">
+<meta name="description" content="Todos se ejecutan desde la carpeta de tu proyecto con npx github:SanBenito12/Autopsia. Si quieres revisar otra carpeta, escríbela al final: npx github:SanBenito12/Autopsia view apps/mobile.">
 <meta name="theme-color" content="#0c0b0c">
 <meta property="og:title" content="Comandos — Autopsia">
 <meta property="og:image" content="https://sanbenito12.github.io/Autopsia/og.png">
@@ -50,13 +50,13 @@
 </div>
 <main id="content">
 <h1>Comandos</h1>
-<p>Todos se ejecutan desde la carpeta de tu proyecto con <code>npx autopsia</code>. Si quieres revisar otra carpeta, escríbela al final: <code>npx autopsia view apps/mobile</code>.</p>
+<p>Todos se ejecutan desde la carpeta de tu proyecto con <code>npx github:SanBenito12/Autopsia</code>. Si quieres revisar otra carpeta, escríbela al final: <code>npx github:SanBenito12/Autopsia view apps/mobile</code>.</p>
 <h2 id="para-el-día-a-día"><a href="#para-el-día-a-día">Para el día a día</a></h2>
 <div class="table"><table><thead><tr><th>Comando</th><th>Qué hace</th></tr></thead><tbody><tr><td><code>autopsia</code></td><td>Revisa la carpeta actual, aunque no tenga configuración</td></tr><tr><td><code>autopsia view</code></td><td>Abre el grafo interactivo en el navegador</td></tr><tr><td><code>autopsia watch</code></td><td>Revisa de nuevo cada vez que guardas un archivo</td></tr><tr><td><code>autopsia accept</code></td><td>Acepta los hallazgos de hoy: solo fallará lo nuevo</td></tr><tr><td><code>autopsia compare antes.json</code></td><td>Muestra qué cambió desde un reporte anterior</td></tr></tbody></table></div>
 <p>Para comparar, guarda primero un reporte:</p>
-<div class="code"><button type="button">copiar</button><pre><code>npx autopsia -o antes.json
+<div class="code"><button type="button">copiar</button><pre><code>npx github:SanBenito12/Autopsia -o antes.json
 <i># …haces tus cambios…</i>
-npx autopsia compare antes.json</code></pre></div>
+npx github:SanBenito12/Autopsia compare antes.json</code></pre></div>
 <p><code>compare</code> incluye los hallazgos aceptados y no cambia lo que falla en CI.</p>
 <h2 id="para-preparar-el-proyecto"><a href="#para-preparar-el-proyecto">Para preparar el proyecto</a></h2>
 <div class="table"><table><thead><tr><th>Comando</th><th>Qué hace</th></tr></thead><tbody><tr><td><code>autopsia init</code></td><td>Crea <code>autopsia.config.json</code> con las capas detectadas</td></tr><tr><td><code>autopsia doctor</code></td><td>Explica qué archivos faltan por clasificar y por qué</td></tr><tr><td><code>autopsia setup-ci</code></td><td>Crea el workflow de GitHub Actions</td></tr></tbody></table></div>

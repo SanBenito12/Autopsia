@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Configuration — Autopsia</title>
-<meta name="description" content="autopsia.config.json lives in the scanned project root. npx autopsia init creates it with the layers it detects; this page explains each field for when you want to adjust it.">
+<meta name="description" content="autopsia.config.json lives in the scanned project root. npx github:SanBenito12/Autopsia init creates it with the layers it detects; this page explains each field for when you want to adjust it.">
 <meta name="theme-color" content="#0c0b0c">
 <meta property="og:title" content="Configuration — Autopsia">
 <meta property="og:image" content="https://sanbenito12.github.io/Autopsia/og.png">
@@ -50,7 +50,7 @@
 </div>
 <main id="content">
 <h1>Configuration</h1>
-<p><code>autopsia.config.json</code> lives in the scanned project root. <code>npx autopsia init</code> creates it with the layers it detects; this page explains each field for when you want to adjust it.</p>
+<p><code>autopsia.config.json</code> lives in the scanned project root. <code>npx github:SanBenito12/Autopsia init</code> creates it with the layers it detects; this page explains each field for when you want to adjust it.</p>
 <div class="code"><button type="button">copy</button><pre><code>{
   &quot;layers&quot;: [
     { &quot;name&quot;: &quot;presentation&quot;, &quot;patterns&quot;: [&quot;src/presentation/*&quot;], &quot;allowedDependencies&quot;: [&quot;domain&quot;] },
@@ -118,7 +118,7 @@
 <div class="code"><button type="button">copy</button><pre><code>{ &quot;name&quot;: &quot;composition&quot;, &quot;files&quot;: [&quot;App.tsx&quot;], &quot;patterns&quot;: [&quot;src/app/*&quot;, &quot;src/di/*&quot;], &quot;allowedDependencies&quot;: [&quot;presentation&quot;, &quot;domain&quot;] }</code></pre></div>
 <p><code>files</code> is optional: exact paths relative to the root, case-sensitive and using <code>/</code>. Absolute paths, wildcards, empty segments, <code>.</code> and <code>..</code> are rejected. A layer needs at least one entry in <code>patterns</code> or <code>files</code>; both can be combined. <code>files: [&quot;App.tsx&quot;]</code> does not match <code>src/App.tsx</code>. Matches across different layers remain ambiguous, whether exact or pattern-based.</p>
 <h2 id="doctor-report-as-json"><a href="#doctor-report-as-json"><code>doctor</code> report as JSON</a></h2>
-<p><code>npx autopsia doctor -o doctor.json</code> stores <code>schemaVersion</code>, <code>status</code> (<code>ready</code>, <code>incomplete</code> or <code>error</code>), the configuration paths, <code>coverage</code>, <code>detected</code> and <code>issues</code>. Each issue has a code, a message, a recommendation and its location. Ambiguous layers include the patterns that match.</p>
+<p><code>npx github:SanBenito12/Autopsia doctor -o doctor.json</code> stores <code>schemaVersion</code>, <code>status</code> (<code>ready</code>, <code>incomplete</code> or <code>error</code>), the configuration paths, <code>coverage</code>, <code>detected</code> and <code>issues</code>. Each issue has a code, a message, a recommendation and its location. Ambiguous layers include the patterns that match.</p>
 
 <p class="edit"><a href="https://github.com/SanBenito12/Autopsia/edit/main/docs/configuration.md">Suggest a change to this page</a></p>
 <nav class="next"><a rel="prev" href="desktop.html">Desktop app</a><a rel="next" href="rules.html">Rules</a></nav>

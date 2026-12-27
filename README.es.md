@@ -4,16 +4,15 @@
 <p align="center"><a href="README.md">English</a> · Español · <a href="https://sanbenito12.github.io/Autopsia/index.es.html">Web</a> · <a href="https://sanbenito12.github.io/Autopsia/guide/es/">Documentación</a> · <a href="https://sanbenito12.github.io/Autopsia/report.es.html">Informe de ejemplo</a></p>
 
 [![CI](https://github.com/SanBenito12/Autopsia/actions/workflows/ci.yml/badge.svg)](https://github.com/SanBenito12/Autopsia/actions/workflows/ci.yml)
-[![npm](https://img.shields.io/npm/v/autopsia)](https://www.npmjs.com/package/autopsia)
 [![MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 Autopsia lee tu proyecto y te enseña qué imports rompen tu arquitectura, dónde se fuga memoria y qué patrones suelen acabar en un bug. Acepta los hallazgos de hoy y, desde ese momento, solo falla lo nuevo. Corre en tu equipo y nunca sube código.
 
 ```bash
-npx autopsia
+npx github:SanBenito12/Autopsia
 ```
 
-Necesitas Node 18 o superior. Antes el paquete se llamaba `autopsia-rn`; ese nombre sigue funcionando y recibe las mismas versiones. Si el proyecto no tiene configuración, Autopsia detecta tus capas y ofrece guardarlas.
+Necesitas Node 18 o superior. Por ahora se ejecuta desde GitHub: la primera vez tarda un poco más, porque se compila en tu equipo. Con npm 12, escribe `npx --allow-git=all` en lugar de `npx`. En npm sigue la versión 0.6.0, con el nombre `autopsia-rn`. Si el proyecto no tiene configuración, Autopsia detecta tus capas y ofrece guardarlas.
 
 ![Revisión de la app de ejemplo desde la terminal](https://raw.githubusercontent.com/SanBenito12/Autopsia/main/docs/demo.png)
 
@@ -21,15 +20,15 @@ Necesitas Node 18 o superior. Antes el paquete se llamaba `autopsia-rn`; ese nom
 
 | Comando | Qué hace |
 |---|---|
-| `npx autopsia` | Revisa la carpeta actual |
-| `npx autopsia view` | Abre el grafo interactivo en el navegador |
-| `npx autopsia watch` | Revisa de nuevo cada vez que guardas |
-| `npx autopsia accept` | Acepta los hallazgos de hoy, para que solo falle lo nuevo |
-| `npx autopsia compare antes.json` | Enseña qué mejoró y qué empeoró |
-| `npx autopsia ci` | Para CI: falla si hay errores nuevos |
-| `npx autopsia setup-ci` | Crea el workflow de GitHub Actions |
-| `npx autopsia doctor` | Explica qué falta para un análisis completo |
-| `npx autopsia verify` | Ejecuta también tus tipos, lint y pruebas, y da un solo veredicto |
+| `npx github:SanBenito12/Autopsia` | Revisa la carpeta actual |
+| `npx github:SanBenito12/Autopsia view` | Abre el grafo interactivo en el navegador |
+| `npx github:SanBenito12/Autopsia watch` | Revisa de nuevo cada vez que guardas |
+| `npx github:SanBenito12/Autopsia accept` | Acepta los hallazgos de hoy, para que solo falle lo nuevo |
+| `npx github:SanBenito12/Autopsia compare antes.json` | Enseña qué mejoró y qué empeoró |
+| `npx github:SanBenito12/Autopsia ci` | Para CI: falla si hay errores nuevos |
+| `npx github:SanBenito12/Autopsia setup-ci` | Crea el workflow de GitHub Actions |
+| `npx github:SanBenito12/Autopsia doctor` | Explica qué falta para un análisis completo |
+| `npx github:SanBenito12/Autopsia verify` | Ejecuta también tus tipos, lint y pruebas, y da un solo veredicto |
 
 Todas las opciones están en la [guía de comandos](https://sanbenito12.github.io/Autopsia/guide/es/commands.html). Los anteriores `scan --ci`, `scan --watch` y `scan --update-baseline` siguen funcionando. La terminal usa el idioma de tu sistema; `--lang en` o `--lang es` lo cambia.
 
@@ -65,9 +64,9 @@ La misma revisión en una ventana, con cada hallazgo junto a su código.
 
 | Tu equipo | Archivo |
 |---|---|
-| Mac con chip Apple (M1 o posterior) | [`Autopsia-0.8.0-arm64.dmg`](https://github.com/SanBenito12/Autopsia/releases/latest/download/Autopsia-0.8.0-arm64.dmg) |
-| Mac con Intel | [`Autopsia-0.8.0.dmg`](https://github.com/SanBenito12/Autopsia/releases/latest/download/Autopsia-0.8.0.dmg) |
-| Linux de 64 bits | [`Autopsia-0.8.0.AppImage`](https://github.com/SanBenito12/Autopsia/releases/latest/download/Autopsia-0.8.0.AppImage) |
+| Mac con chip Apple (M1 o posterior) | [`Autopsia-0.1.0-arm64.dmg`](https://github.com/SanBenito12/Autopsia/releases/download/v0.7.0/Autopsia-0.1.0-arm64.dmg) |
+| Mac con Intel | [`Autopsia-0.1.0.dmg`](https://github.com/SanBenito12/Autopsia/releases/download/v0.7.0/Autopsia-0.1.0.dmg) |
+| Linux de 64 bits | Llega con la versión 0.8.0 |
 
 macOS pide un paso más la primera vez, porque la app todavía no está firmada por Apple. [Cómo instalarla](https://sanbenito12.github.io/Autopsia/guide/es/desktop.html).
 
@@ -77,7 +76,7 @@ macOS pide un paso más la primera vez, porque la app todavía no está firmada 
 - uses: actions/checkout@v4
 - uses: actions/setup-node@v4
   with: { node-version: 22 }
-- run: npx --yes autopsia@0.8.0 ci --lang es
+- run: npx --yes github:SanBenito12/Autopsia ci --lang es
 ```
 
 Antes, sube `autopsia.config.json` y `autopsia-baseline.json`. La [guía de CI](https://sanbenito12.github.io/Autopsia/guide/es/ci.html) explica también el informe HTML y la pestaña Security de GitHub.

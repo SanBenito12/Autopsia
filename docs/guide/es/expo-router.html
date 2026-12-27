@@ -53,7 +53,7 @@
 <p>Expo Router organiza las pantallas mediante enrutamiento basado en archivos (carpeta <code>app/</code>). Mantener las rutas, los componentes de interfaz y los servicios de red/datos desacoplados previene que la aplicación se vuelva frágil y difícil de mantener.</p>
 <h2 id="configuración-rápida-cero-fricción"><a href="#configuración-rápida-cero-fricción">Configuración Rápida (Cero Fricción)</a></h2>
 <p>Ejecuta en la raíz de tu proyecto Expo:</p>
-<div class="code"><button type="button">copiar</button><pre><code>npx autopsia init</code></pre></div>
+<div class="code"><button type="button">copiar</button><pre><code>npx github:SanBenito12/Autopsia init</code></pre></div>
 <p>Autopsia detecta automáticamente la carpeta <code>app/</code> y crea una configuración adaptada para Expo Router:</p>
 <div class="code"><button type="button">copiar</button><pre><code>{
   &quot;layers&quot;: [
@@ -77,15 +77,15 @@
 }</code></pre></div>
 <h2 id="inspeccionar-el-grafo-visual-en-el-navegador"><a href="#inspeccionar-el-grafo-visual-en-el-navegador">Inspeccionar el Grafo Visual en el Navegador</a></h2>
 <p>Para ver el grafo interactivo de dependencias y la salud de tus capas:</p>
-<div class="code"><button type="button">copiar</button><pre><code>npx autopsia view</code></pre></div>
+<div class="code"><button type="button">copiar</button><pre><code>npx github:SanBenito12/Autopsia view</code></pre></div>
 <p>Autopsia analiza tu proyecto, genera el archivo <code>autopsia-report.html</code> y abre tu navegador predeterminado automáticamente.</p>
 <h2 id="feedback-en-vivo-durante-el-desarrollo"><a href="#feedback-en-vivo-durante-el-desarrollo">Feedback en Vivo Durante el Desarrollo</a></h2>
 <p>Deja corriendo el observador mientras escribes código:</p>
-<div class="code"><button type="button">copiar</button><pre><code>npx autopsia watch</code></pre></div>
+<div class="code"><button type="button">copiar</button><pre><code>npx github:SanBenito12/Autopsia watch</code></pre></div>
 <p>Cada vez que guardes un archivo <code>.tsx</code> o <code>.ts</code>, Autopsia reanaliza las dependencias en milisegundos y te alerta inmediatamente si rompiste alguna regla de arquitectura.</p>
 <h2 id="proteger-pull-requests-en-github-actions"><a href="#proteger-pull-requests-en-github-actions">Proteger Pull Requests en GitHub Actions</a></h2>
 <p>Genera un flujo de CI completo en un solo paso:</p>
-<div class="code"><button type="button">copiar</button><pre><code>npx autopsia setup-ci</code></pre></div>
+<div class="code"><button type="button">copiar</button><pre><code>npx github:SanBenito12/Autopsia setup-ci</code></pre></div>
 <p>Esto crea el archivo <code>.github/workflows/autopsia.yml</code>. En cada Pull Request, los errores de arquitectura aparecerán anotados directamente sobre la línea de código modificada.</p>
 
 <p class="edit"><a href="https://github.com/SanBenito12/Autopsia/edit/main/docs/recipes/expo-router.es.md">Proponer un cambio en esta página</a></p>
