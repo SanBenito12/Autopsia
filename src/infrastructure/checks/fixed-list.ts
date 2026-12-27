@@ -2,6 +2,8 @@ import { BindingElement, Node } from 'ts-morph';
 import { definitionsOf } from './ast';
 
 const CONSTANT_NAME = /^[A-Z][A-Z0-9_]+$/;
+/** `Array(10).fill(0)`: los huecos que se pintan mientras carga una lista. */
+const PLACEHOLDERS = /^(new )?Array\(\d+\)\s*\.fill\(/;
 
 /**
  * ¿La lista es fija? Un arreglo literal o una constante en MAYÚSCULAS, siguiendo
@@ -12,7 +14,7 @@ export function isFixedList(expr: Node, depth = 0): boolean {
   while (Node.isAsExpression(node) || Node.isSatisfiesExpression(node) || Node.isParenthesizedExpression(node) || Node.isNonNullExpression(node)) {
     node = node.getExpression();
   }
-  if (Node.isArrayLiteralExpression(node)) return true;
+  if (Node.isArrayLiteralExpression(node) || PLACEHOLDERS.test(node.getText())) return true;
   const nameNode = Node.isIdentifier(node) ? node : Node.isPropertyAccessExpression(node) ? node.getNameNode() : undefined;
   if (!nameNode) return false;
   if (CONSTANT_NAME.test(nameNode.getText())) return true;

@@ -111,10 +111,10 @@ En qué capas son violación esos módulos y los globales como `fetch` o `localS
 
 ## `ignore`
 
-Carpetas a excluir del análisis (además de las que se ignoran siempre: `node_modules`, `dist`, `build`, `.git`, `coverage`, `__tests__`, `__mocks__` y archivos `*.test.*` / `*.spec.*`):
+Carpetas a excluir del análisis (además de las que se ignoran siempre: `node_modules`, `dist`, `build`, `coverage`, `e2e`, `__tests__`, `__mocks__`, carpetas ocultas (`.git`, `.storybook`…), `*.stories.*` y archivos `*.test.*` / `*.spec.*`):
 
 ```json
-"ignore": ["src/legacy", "e2e"]
+"ignore": ["src/legacy", "scripts"]
 ```
 
 ## `rules`
@@ -178,7 +178,7 @@ Aísla carpetas independientes, como `src/features/cart` y `src/features/login`:
 | Campo | Qué hace |
 |---|---|
 | `patterns` | Dónde están las features |
-| `enforcePublicApi` | Desde fuera solo se puede importar su `index.ts` (activo por defecto) |
+| `enforcePublicApi` | Desde fuera solo se puede importar su `index.ts` (activo por defecto; `init` lo apaga si tus features todavía no tienen `index.ts`) |
 | `allowedCrossImports` | Qué features puede usar cada una. La que no aparece no tiene límite |
 | `isolated` | Ninguna feature puede usar otra de su misma carpeta. Es la regla de [Feature-Sliced Design](recipes/feature-sliced.es.md) |
 

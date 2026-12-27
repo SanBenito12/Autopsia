@@ -29,6 +29,13 @@
 - Autopsia itself is type-checked and compiled with TypeScript 7.
 
 ### Fixed
+- **Fewer false alarms in real React Native apps**, checked against Rocket.Chat, Bluesky and the Obytes template:
+  - `memory-leak` accepts React Navigation's `navigation.addListener`, emitters that return the listener, lists of timers, abort signals and conditional subscriptions. A one-shot `setTimeout` outside an effect is no longer a leak.
+  - Race conditions are only reported in effects that can run again, not with `[]`.
+  - `!!items.length && …` and placeholders such as `Array(10).fill(0).map(…)` are accepted.
+  - Stories, `e2e` and hidden folders are not analyzed.
+- `app/` is treated as routes only with Expo Router. Otherwise it is read as the source folder, as in many React Native apps.
+- `init` requires `index.ts` in features only if the project already uses it, and lets screens use services when there is no domain layer.
 - JavaScript projects were reported as clean without being analyzed.
 - `runtime-safety` missed loading states named `setLoading`, and treated `JSON.parse` inside a `catch` as protected.
 - React Native advice was reported in web projects.

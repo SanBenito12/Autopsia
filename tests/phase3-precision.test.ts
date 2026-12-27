@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { Project } from 'ts-morph';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -179,4 +179,51 @@ it('only follows a cleanup helper when invoked, including non-null assertions', 
     'useEffect(() => { const id = setInterval(run, 10); const stop = () => clearInterval(id!); return () => other(); }, []);',
   ].join('\n');
   expect(facts(code).filter(([kind]) => kind === 'timer-leak')).toEqual([['timer-leak', 2]]);
+});
+
+describe('patrones vistos en apps React Native públicas', () => {
+  const effect = (body: string) => `import { useEffect } from 'react';\ndeclare const EventEmitter: any, EV: string, show: any, draw: any, video: any, AppState: any, poll: any, navigation: any;\nexport function useX() {\n  useEffect(() => {\n${body}\n  }, []);\n}`;
+
+  it.each([
+    ['el emisor devuelve el listener que luego se quita', 'const l = EventEmitter.addEventListener(EV, show);\nreturn () => { EventEmitter.removeListener(EV, l); };'],
+    ['varios temporizadores en una lista', 'const timers = [setTimeout(draw, 50), setTimeout(draw, 900)];\nreturn () => { timers.forEach(clearTimeout); };'],
+    ['temporizadores que se van añadiendo', 'const timers: any[] = [];\ntimers.push(setTimeout(draw, 50));\nreturn () => timers.forEach((t) => clearTimeout(t));'],
+    ['listener con señal de aborto', "const c = new AbortController();\nvideo.addEventListener('playing', draw, { signal: c.signal });\nreturn () => c.abort();"],
+['limpiezas asignadas más tarde', "let a: any, b: any;\nconst s = AppState.addEventListener('change', show);\na = () => s.remove();\nif (poll) { const i = setInterval(show, poll); b = () => clearInterval(i); }\nreturn () => { a?.(); b?.(); };"],
+    ['addListener de React Navigation devuelto', "const unsubscribe = navigation.addListener('focus', show);\nreturn unsubscribe;"],
+    ['temporizador condicional', 'const id = poll ? setInterval(show, poll) : undefined;\nreturn () => clearInterval(id);'],
+    ['suscripción condicional', 'const s = poll && EventEmitter.addListener(EV, show);\nreturn () => s?.remove();'],
+    ['evento con conversión de tipo', "EventEmitter.addListener('x' as any, show);\nreturn () => EventEmitter.removeListener('x' as any, show);"],
+    ['setTimeout de un solo uso al pulsar', 'EventEmitter.onPress = () => { setTimeout(show, 100); };'],
+  ])('no confunde con una fuga: %s', (_, body) => {
+    expect(facts(effect(body)).filter(([kind]) => /leak$/.test(String(kind)))).toEqual([]);
+  });
+
+  it.each([
+    ['otro evento', 'const l = EventEmitter.addEventListener(EV, show);\nreturn () => { EventEmitter.removeListener("otro", l); };'],
+    ['otra lista', 'const timers = [setTimeout(draw, 50)]; const others: any[] = [];\nreturn () => { others.forEach(clearTimeout); };'],
+    ['nadie: devuelve el objeto de Keyboard, no una función', "const s = EventEmitter.addListener('show', show);\nreturn s;"],
+    ['nadie: setInterval al pulsar', 'EventEmitter.onPress = () => { setInterval(show, 100); };'],
+    ['señal que nadie aborta', "const c = new AbortController();\nvideo.addEventListener('playing', draw, { signal: c.signal });\nreturn () => {};"],
+  ])('sigue avisando si la limpieza es de %s', (_, body) => {
+    expect(facts(effect(body)).filter(([kind]) => /leak$/.test(String(kind)))).toHaveLength(1);
+  });
+
+  it('un setInterval global vive lo mismo que la app', () => {
+    expect(facts('setInterval(check, 2000);')).toEqual([]);
+    expect(facts('function start() { setInterval(check, 2000); }').map(([kind]) => kind)).toEqual(['timer-leak']);
+  });
+
+  it('solo hay carrera si el efecto puede repetirse', () => {
+    const code = (deps: string) => `useEffect(() => { const load = async () => { const u = await get(id); setUser(u); }; load(); }, ${deps});`;
+    const races = (deps: string) => facts(code(deps)).filter(([kind]) => kind === 'async-effect-race');
+    expect(races('[]')).toEqual([]);
+    expect(races('[id]')).toHaveLength(1);
+  });
+
+  it('!!lista.length es un booleano y no pinta un 0', () => {
+    const jsx = (left: string) => `export const A = ({ items }: any) => <b>{${left} && <i />}</b>;`;
+    expect(facts(jsx('!!items.length')).filter(([kind]) => kind === 'leaked-render')).toEqual([]);
+    expect(facts(jsx('items.length')).filter(([kind]) => kind === 'leaked-render')).toHaveLength(1);
+  });
 });

@@ -4,8 +4,9 @@ import { AutopsiaConfig, SourceInventory } from '../domain/types';
 import { classifyFile } from '../domain/classifier';
 
 const DEFAULT_IGNORE = [
-  'node_modules', 'dist', 'build', '.git', 'coverage', '__tests__', '__mocks__',
-  '*.test.ts', '*.test.tsx', '*.spec.ts', '*.spec.tsx',
+  'node_modules', 'dist', 'build', 'coverage', '__tests__', '__mocks__', 'e2e',
+  '*.test.ts', '*.test.tsx', '*.spec.ts', '*.spec.tsx', '*.stories.*',
+  '.*', // .git, .github, .storybook…: herramientas, no la app
 ];
 
 const TYPESCRIPT = /\.tsx?$/i;

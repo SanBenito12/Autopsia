@@ -73,7 +73,7 @@ function checkLeakedRender(expression: Node, emit: Emit): void {
   while (Node.isBinaryExpression(left) && left.getOperatorToken().getText() === '&&') left = left.getRight();
   const type = left.getType();
   const isNumber = type.isNumber() || type.getUnionTypes().some((part) => part.isNumber());
-  if (isNumber || /\.length$/.test(left.getText())) emit('leaked-render', expression, shorten(left.getText()));
+  if (isNumber || /^[^!].*\.length$/s.test(left.getText())) emit('leaked-render', expression, shorten(left.getText()));
 }
 
 /** Función async cuyos await están todos en try/catch: nadie necesita atrapar su promesa. */

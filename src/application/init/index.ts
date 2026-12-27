@@ -3,7 +3,7 @@ import { Ports, ProjectFolder } from '../ports';
 import { CONFIG_FILE, resolveConfigPath, toJson } from '../project-files';
 import { buildExpoConfig } from './expo-config';
 import { buildFeatureSlicedConfig, isFeatureSliced } from './feature-sliced-config';
-import { DetectedLayer, detectLayers } from './layer-detection';
+import { DetectedLayer, detectLayers, usesExpoRouter } from './layer-detection';
 import { buildConfig, exampleConfig } from './layered-config';
 import { buildReactNativeConfig } from './react-native-config';
 import { buildWebConfig } from './web-config';
@@ -55,10 +55,11 @@ export function measureConfigCoverage({ analyzer }: Ports, root: string, config:
 /** Preset que sugiere el proyecto cuando no se pide uno. */
 function inferPreset({ analyzer }: Ports, project: ProjectFolder, detected: DetectedLayer[]): InitPreset | undefined {
   if (isFeatureSliced(project)) return 'feature-sliced';
-  if (analyzer.platformOf(project.root) === 'web') return 'web';
-  if (detected.length > 0) return undefined;
-  if (project.exists('app') || project.exists('src/app')) return 'expo';
-  return project.exists('App.tsx') ? 'react-native' : undefined;
+  const platform = analyzer.platformOf(project.root);
+  if (platform === 'web') return 'web';
+  if (detected.length > 0) return platform === 'react-native' ? 'react-native' : undefined;
+  if (usesExpoRouter(project)) return 'expo';
+  return platform === 'react-native' || project.exists('App.tsx') ? 'react-native' : undefined;
 }
 
 /** ¿Ninguna capa propuesta existe? Entonces la configuración es solo un ejemplo que hay que adaptar. */

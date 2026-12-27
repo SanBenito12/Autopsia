@@ -92,8 +92,8 @@ describe('buildConfig', () => {
     const config = buildConfig(detectLayers(openFolder(tmpRoot)));
 
     const byName = Object.fromEntries(config.layers.map((l) => [l.name, l]));
-    // no hay domain ni infrastructure: las listas se filtran
-    expect(byName['presentation'].allowedDependencies).toEqual([]);
+    // no hay domain ni infrastructure: la UI usa la capa más cercana que existe
+    expect(byName['presentation'].allowedDependencies).toEqual(['data']);
     expect(byName['data'].allowedDependencies).toEqual([]);
   });
 
@@ -163,14 +163,14 @@ describe('initProject', () => {
   });
 });
 
-describe('proyectos web', () => {
-  const write = (file: string, text = 'export {};\n') => {
-    fs.mkdirSync(path.dirname(path.join(tmpRoot, file)), { recursive: true });
-    fs.writeFileSync(path.join(tmpRoot, file), text);
-  };
-  const manifest = (dependencies: Record<string, string>) => write('package.json', JSON.stringify({ dependencies }));
-  const layerNames = () => readConfig().layers.map((layer) => layer.name);
+const write = (file: string, text = 'export {};\n') => {
+  fs.mkdirSync(path.dirname(path.join(tmpRoot, file)), { recursive: true });
+  fs.writeFileSync(path.join(tmpRoot, file), text);
+};
+const manifest = (dependencies: Record<string, string>) => write('package.json', JSON.stringify({ dependencies }));
+const layerNames = () => readConfig().layers.map((layer) => layer.name);
 
+describe('proyectos web', () => {
   it('una app de Vite por carpetas queda cubierta sin configurar nada', () => {
     manifest({ react: '19', 'react-dom': '19' });
     for (const file of ['pages/Home.tsx', 'components/Card.tsx', 'hooks/useUser.ts', 'services/api.ts', 'App.tsx', 'main.tsx']) write(`src/${file}`);
@@ -201,9 +201,43 @@ describe('proyectos web', () => {
     expect(layerNames()).toEqual(['components', 'shared', 'composition']);
     expect(measureConfigCoverage(tmpRoot, readConfig()).percent).toBe(100);
 
-    manifest({ 'react-native': '0.80', 'react-dom': '19' });
+    manifest({ 'react-native': '0.80', 'react-dom': '19', 'expo-router': '6' });
     initProject(tmpRoot, true);
     expect(layerNames()).toContain('routes');
+  });
+});
+
+describe('apps React Native reales', () => {
+  it('app/ sin Expo Router es la carpeta del código, no las rutas', () => {
+    manifest({ 'react-native': '0.80', react: '19' });
+    for (const file of ['app/views/Home.tsx', 'app/containers/List.tsx', 'app/domain/user.ts', 'app/services/api.ts']) write(file);
+    initProject(tmpRoot);
+    expect(readConfig().layers.find(({ name }) => name === 'presentation')?.patterns).toEqual(['app/views/*', 'app/containers/*']);
+    expect(layerNames()).not.toContain('routes');
+    expect(measureConfigCoverage(tmpRoot, readConfig()).percent).toBe(100);
+  });
+
+  it('sin dominio, las pantallas pueden usar los servicios; con dominio, no', () => {
+    manifest({ 'react-native': '0.80', react: '19' });
+    for (const file of ['src/screens/Home.tsx', 'src/services/api.ts']) write(file);
+    initProject(tmpRoot);
+    const allowed = () => readConfig().layers.find(({ name }) => name === 'presentation')?.allowedDependencies;
+    expect(allowed()).toEqual(['infrastructure']);
+
+    write('src/domain/user.ts');
+    initProject(tmpRoot, true);
+    expect(allowed()).toEqual(['domain']);
+  });
+
+  it('solo exige index.ts si las features del proyecto ya lo usan', () => {
+    manifest({ 'react-native': '0.80', react: '19' });
+    for (const file of ['src/screens/Home.tsx', 'src/features/cart/cart.ts', 'src/features/login/login.ts']) write(file);
+    initProject(tmpRoot);
+    expect(readConfig().features).toEqual({ patterns: ['src/features/*'], enforcePublicApi: false });
+
+    write('src/features/cart/index.ts');
+    initProject(tmpRoot, true);
+    expect(readConfig().features?.enforcePublicApi).toBe(true);
   });
 });
 

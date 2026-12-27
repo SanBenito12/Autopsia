@@ -26,7 +26,7 @@ const KNOWN_PACKAGES: Record<string, string> = {
   'aws-amplify': 'aws-amplify',
 };
 
-function installedPackages(project: ProjectFolder): Set<string> {
+export function installedPackages(project: ProjectFolder): Set<string> {
   if (!project.isFile('package.json')) return new Set();
   try {
     const { dependencies, devDependencies } = JSON.parse(project.readText('package.json'));

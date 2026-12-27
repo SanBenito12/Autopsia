@@ -2,7 +2,7 @@ import { ALL_RULES, defaultLevel } from '../../domain/rules/run';
 import { AutopsiaConfig, LayerConfig, RuleLevel } from '../../domain/types';
 import { ProjectFolder } from '../ports';
 import { detectPackageJsonDataAccess } from './data-access';
-import { DetectedLayer, detectFeaturesPatterns, LAYER_CANDIDATES } from './layer-detection';
+import { DetectedLayer, detectFeatures, LAYER_CANDIDATES, sourceRoot } from './layer-detection';
 
 /**
  * Regla de dirección por defecto: las dependencias apuntan HACIA ADENTRO
@@ -28,6 +28,13 @@ export const LAYERED_DIRECTIONS: Record<string, string[]> = {
   infrastructure: ['domain'],
 };
 
+/** Sin domain ni application, prohibir a la UI usar un servicio no le dejaría ningún camino correcto. */
+function allowedFor(name: string, directions: Record<string, string[]>, names: string[]): string[] {
+  const allowed = (directions[name] ?? []).filter((target) => names.includes(target));
+  if (name !== 'presentation' || allowed.length > 0) return allowed;
+  return ['data', 'infrastructure'].filter((target) => names.includes(target)).slice(0, 1);
+}
+
 export const defaultRules = (): Record<string, RuleLevel> =>
   Object.fromEntries(ALL_RULES.map((rule) => [rule, defaultLevel(rule)]));
 
@@ -35,23 +42,24 @@ export const defaultRules = (): Record<string, RuleLevel> =>
 export function buildConfig(detected: DetectedLayer[], project?: ProjectFolder): AutopsiaConfig {
   const names = detected.map((layer) => layer.name);
   const { dataAccessModules, domainForbidden } = detectPackageJsonDataAccess(project);
+  const root = sourceRoot(project);
   const layers = detected.map(({ name, folders }): LayerConfig => ({
     name,
-    patterns: folders.map((folder) => `src/${folder}/*`),
-    allowedDependencies: (DIRECTIONS[name] ?? []).filter((target) => names.includes(target)),
+    patterns: folders.map((folder) => `${root}/${folder}/*`),
+    allowedDependencies: allowedFor(name, DIRECTIONS, names),
     ...(name === 'domain' && { forbiddenExternal: domainForbidden }),
   }));
 
   // Con capas dentro de cada feature, son las capas las que marcan los límites.
   const hasLayeredFeatures = detected.some(({ folders }) => folders.some((folder) => /^(features|modules)\//.test(folder)));
-  const patterns = hasLayeredFeatures || !project ? [] : detectFeaturesPatterns(project);
+  const features = hasLayeredFeatures || !project ? undefined : detectFeatures(project);
   return {
     layers,
     dataAccessModules,
     noDirectDataAccessIn: names.includes('presentation') ? ['presentation'] : [],
     rules: defaultRules(),
     strict: true,
-    ...(patterns.length > 0 && { features: { patterns, enforcePublicApi: true } }),
+    ...(features && { features }),
   };
 }
 
@@ -66,6 +74,6 @@ export function withDirections(layers: LayerConfig[], directions: Record<string,
     ...layer,
     allowedDependencies: layer.name === 'composition'
       ? names.filter((name) => name !== 'composition')
-      : (directions[layer.name] ?? []).filter((name) => names.includes(name)),
+      : allowedFor(layer.name, directions, names),
   }));
 }

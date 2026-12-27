@@ -17,10 +17,16 @@ function setterAfterAwait(fn: Node): string | undefined {
     .find((callee) => SETTER.test(callee));
 }
 
+/** Con `[]` el efecto corre una sola vez: no hay dos respuestas que compitan. */
+function runsOnce(call: CallExpression): boolean {
+  const dependencies = call.getArguments()[1];
+  return Node.isArrayLiteralExpression(dependencies) && dependencies.getElements().length === 0;
+}
+
 /** useEffect que hace await y luego setState sin cancelar: la respuesta lenta pisa a la nueva. */
 export function effectRaces(call: CallExpression, callee: string): Fact[] {
   const body = isEffect(callee) ? bodyWithoutCleanup(call) : undefined;
-  if (!body || CANCELS.test(body.getText())) return [];
+  if (!body || runsOnce(call) || CANCELS.test(body.getText())) return [];
   const setters = [SyntaxKind.ArrowFunction, SyntaxKind.FunctionExpression, SyntaxKind.FunctionDeclaration]
     .flatMap((kind): Node[] => body.getDescendantsOfKind(kind))
     .filter((fn) => 'isAsync' in fn && typeof fn.isAsync === 'function' && fn.isAsync())

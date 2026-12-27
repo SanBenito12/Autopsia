@@ -1,6 +1,7 @@
 import { AutopsiaConfig, LayerConfig } from '../../domain/types';
 import { ProjectFolder } from '../ports';
 import { detectPackageJsonDataAccess } from './data-access';
+import { hasPublicApi } from './layer-detection';
 import { defaultRules } from './layered-config';
 
 interface FolderLayer {
@@ -47,6 +48,6 @@ export function buildExpoConfig(project: ProjectFolder): AutopsiaConfig {
     noDirectDataAccessIn: ['routes', 'components'].filter((name) => names.includes(name)),
     rules: defaultRules(),
     strict: true,
-    ...(featureFolder && { features: { patterns: [toPattern(featureFolder)], enforcePublicApi: true } }),
+    ...(featureFolder && { features: { patterns: [toPattern(featureFolder)], enforcePublicApi: hasPublicApi(project, prefix + featureFolder) } }),
   };
 }
