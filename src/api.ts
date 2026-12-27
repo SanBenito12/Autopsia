@@ -20,6 +20,7 @@ import { AutopsiaConfig, ScanResult, Violation } from './domain/types';
 import { analyzer } from './infrastructure/analyzer';
 import { runCommand } from './infrastructure/command-runner';
 import { loadD3 } from './infrastructure/d3-assets';
+import { fingerprintOf } from './infrastructure/fingerprint';
 import { changedFiles, sourceVersion } from './infrastructure/git';
 import { technologiesOf } from './infrastructure/stack';
 import { openFolder } from './infrastructure/project-folder';
@@ -76,13 +77,15 @@ export { ALL_RULES } from './domain/rules/run';
 export * from './domain/types';
 export { blocks, confidenceOf, needsReview } from './domain/confidence';
 export type { ReleaseReport, ReleaseState, ReleaseStep } from './domain/release';
-export { groupFindings, judge, weightOf } from './domain/verdict';
+export { blindSpotsOf, groupFindings, judge, weightOf } from './domain/verdict';
 export type { FindingGroup, Limit, Proof, ProofId, ProofStatus, Verdict, VerdictState, Weight } from './domain/verdict';
 export { openInBrowser } from './infrastructure/browser';
 export { startWatcher } from './infrastructure/watcher';
 export { violationEdges } from './presentation/viewer';
 export { format, getLocale, present, setLocale } from './shared/i18n';
 export type { Locale } from './shared/i18n';
+export { titleOf } from './shared/i18n/titles';
+export { fingerprintOf, sourceVersion };
 export { affectedByLayer } from './domain/health';
 
 function comparable(outcome: scan.ScanOutcome) {

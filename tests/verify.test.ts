@@ -17,6 +17,7 @@ const OK = 'node -e "process.exit(0)"';
 beforeEach(() => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), 'autopsia-verify-'));
   write('src/domain/a.ts', 'export const a = 1;\n');
+  write('src/domain/a.test.ts', "it('vale uno', () => { expect(a).toBe(1); });\n");
   write('autopsia.config.json', JSON.stringify({
     layers: [{ name: 'domain', patterns: ['src/domain/*'], allowedDependencies: [] }], dataAccessModules: [], noDirectDataAccessIn: [],
   }));
@@ -30,6 +31,19 @@ describe('autopsia verify', () => {
     expect(statuses(report)).toEqual({ scan: 'passed', types: 'passed', lint: 'passed', tests: 'passed' });
     expect(report.verdict).toBe('passed');
   });
+
+  it('unos tests en verde no valen si no hay ningún test, esté donde esté', async () => {
+    scripts({ typecheck: OK, lint: OK, test: OK });
+    fs.rmSync(path.join(root, 'src/domain/a.test.ts'));
+    const report = await verifyProject(root);
+    expect(statuses(report).tests).toBe('missing');
+    expect(report.verdict).toBe('incomplete');
+    for (const file of ['__tests__/a.ts', 'test/app.e2e-spec.ts']) {
+      write(file, "it('vale uno', () => { expect(a).toBe(1); });\n");
+      expect(statuses(await verifyProject(root)).tests).toBe('passed');
+      fs.rmSync(path.join(root, file));
+    }
+  }, 30_000);
 
   it('falla y muestra la salida cuando un script falla', async () => {
     scripts({ typecheck: OK, lint: OK, test: 'node -e "console.log(\'1 test roto\');process.exit(1)"' });
@@ -50,7 +64,7 @@ describe('autopsia verify', () => {
   it('comprueba cada proyecto cuando el tsconfig raíz solo tiene references', async () => {
     fs.symlinkSync(path.join(__dirname, '../node_modules'), path.join(root, 'node_modules'), 'junction');
     write('tsconfig.json', '{ "files": [], "references": [{ "path": "./tsconfig.app.json" }] }');
-    write('tsconfig.app.json', '{ "compilerOptions": { "strict": true, "types": [] }, "include": ["src"] }');
+    write('tsconfig.app.json', '{ "compilerOptions": { "strict": true, "types": [] }, "include": ["src"], "exclude": ["**/*.test.ts"] }');
     for (const typecheck of [undefined, 'tsc --noEmit']) {
       scripts({ lint: OK, test: OK, ...(typecheck && { typecheck }) });
       write('src/domain/a.ts', 'export const a: number = 1;\n');

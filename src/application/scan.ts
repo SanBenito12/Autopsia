@@ -8,6 +8,7 @@ import { LAYER_RULES } from '../domain/readiness/rule-groups';
 import { runRules } from '../domain/rules/run';
 import { strengthsOf } from '../domain/strengths';
 import { detectConfigSmells, detectSourceGaps } from '../domain/smells';
+import { isTestFile } from '../domain/test-files';
 import { AnalysisIssue, AutopsiaConfig, FileNode, ScanResult, Violation } from '../domain/types';
 import { t } from '../shared/i18n';
 import { initProject } from './init';
@@ -107,8 +108,6 @@ function loadConfig(ports: Ports, folder: ProjectFolder, opts: ScanProjectOption
   return { ok: true, config, configPath };
 }
 
-const isTest = ({ path: file }: FileNode): boolean => /\.(test|spec)\.[cm]?[jt]sx?$/i.test(file);
-
 function countByLayer(graph: FileNode[], config: AutopsiaConfig): Record<string, number> {
   return Object.fromEntries(config.layers.map(({ name }) => [name, graph.filter((node) => node.layer === name).length]));
 }
@@ -169,5 +168,5 @@ export function scanProject(ports: Ports, scanPath: string, opts: ScanProjectOpt
     // La salud refleja TODAS las violaciones (también las toleradas)
     healthByLayer: computeHealth({ violations: allViolations, filesByLayer, graph }),
   };
-  return { ok: true, result: { ...result, readiness: computeReadiness(result, config) }, config, configPath, proposal, allViolations, tests: outside.filter(isTest), backend };
+  return { ok: true, result: { ...result, readiness: computeReadiness(result, config) }, config, configPath, proposal, allViolations, tests: outside.filter(({ path: file }) => isTestFile(file)), backend };
 }

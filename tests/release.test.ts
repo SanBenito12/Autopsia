@@ -2,7 +2,7 @@ import { spawnSync } from 'child_process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { checkRelease, problemsIn, scanProject, setupCi } from '../src/api';
 import { ReleaseReport } from '../src/domain/release';
 
@@ -120,9 +120,17 @@ describe('de development a producción', () => {
     fs.writeFileSync(path.join(root, 'sin-guardar.txt'), 'hola');
     const state = () => [git('for-each-ref'), git('status', '--porcelain'), git('count-objects', '-v'), git('stash', 'list'), fs.readFileSync(path.join(root, '.git/index')).toString('hex')];
     const before = state();
-    report();
+    // Con una carpeta temporal propia: en la del sistema puede haber otra comparación en marcha
+    const temporary = path.join(holder, 'temporal');
+    fs.mkdirSync(temporary);
+    vi.stubEnv('TMPDIR', temporary);
+    try {
+      report();
+    } finally {
+      vi.unstubAllEnvs();
+    }
     expect(state()).toEqual(before);
-    expect(fs.readdirSync(os.tmpdir()).filter((name) => name.startsWith('autopsia-release-'))).toEqual([]);
+    expect(fs.readdirSync(temporary)).toEqual([]);
   });
 
   it('con GitHub compara lo publicado y recuerda subir lo que falta', () => {

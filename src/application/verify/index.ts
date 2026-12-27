@@ -43,8 +43,11 @@ export interface VerifyOptions {
   timeoutSeconds?: number;
   /** Añade lo que hace falta para publicar: plan, nada a medias, compilación y flujos. */
   release?: boolean;
-  /** Se llama al empezar cada comprobación, para enseñar el avance. */
+  /** Se llaman al empezar y al terminar cada comprobación, para enseñar el avance. */
   onStep?: (id: StepId) => void;
+  onStepDone?: (step: VerifyStep) => void;
+  /** Detiene lo que esté corriendo y no empieza nada más. */
+  signal?: AbortSignal;
 }
 
 export type RunStep = (id: StepId, commands: Command[], reason: MessageKey, status?: StepStatus) => Promise<VerifyStep>;
@@ -66,11 +69,12 @@ function scanStep(outcome: ScanOutcome): VerifyStep {
 
 const HOLLOW = new Set(['rule.testNoAssert', 'rule.testTautology', 'rule.testWeak', 'rule.testSwallowed', 'rule.testConditional', 'rule.testAssertsMock']);
 
-/** Unos tests en verde no son evidencia si la mayoría de ellos no puede fallar. */
+/** Unos tests en verde no son evidencia si no hay ninguno o si la mayoría no puede fallar. */
 function weighTests(step: VerifyStep, outcome: ScanOutcome): VerifyStep {
   if (step.status !== 'passed' || !outcome.ok) return step;
   const hollow = outcome.allViolations.filter((violation) => HOLLOW.has(violation.diagnostic?.message.code ?? '')).length;
   const total = outcome.tests.reduce((sum: number, { testCount = 0 }: FileNode) => sum + testCount, 0);
+  if (total === 0) return { ...step, status: 'missing', detail: t('verify.noTests') };
   const detail = t('verify.testCount', { p0: step.detail, p1: total, p2: hollow });
   return hollow * 2 > total ? { ...step, status: 'missing', detail: t('verify.hollowTests', { p0: step.detail, p1: hollow }) } : { ...step, detail };
 }
@@ -78,11 +82,11 @@ function weighTests(step: VerifyStep, outcome: ScanOutcome): VerifyStep {
 const lastLines = (output: string): string => output.trimEnd().split('\n').slice(-OUTPUT_LINES).join('\n');
 
 /** Ejecuta los comandos de un paso en orden y se detiene en el primero que falla. */
-async function runStep(ports: Ports, id: StepId, commands: Command[], where: { root: string; timeoutSeconds: number }): Promise<VerifyStep> {
+async function runStep(ports: Ports, id: StepId, commands: Command[], where: { root: string; timeoutSeconds: number; signal?: AbortSignal }): Promise<VerifyStep> {
   const started = Date.now();
   const elapsed = (label: string) => t('verify.seconds', { p0: label, p1: ((Date.now() - started) / 1000).toFixed(1) });
   for (const command of commands) {
-    const { code, timedOut, output } = await ports.runCommand(command, where.root, where.timeoutSeconds);
+    const { code, timedOut, output } = await ports.runCommand(command, where.root, where.timeoutSeconds, where.signal);
     if (code === 0) continue;
     const detail = timedOut ? t('verify.timeout', { p0: command.label, p1: where.timeoutSeconds }) : elapsed(command.label);
     return { id, status: 'failed', detail, output: lastLines(output) };
@@ -99,17 +103,20 @@ function verdictOf(steps: VerifyStep[]): VerifyVerdict {
 
 export async function verifyProject(ports: Ports, scanPath: string, options: VerifyOptions = {}): Promise<VerifyReport> {
   const root = path.resolve(scanPath);
-  const where = { root, timeoutSeconds: options.timeoutSeconds ?? DEFAULT_TIMEOUT_SECONDS };
+  const where = { root, timeoutSeconds: options.timeoutSeconds ?? DEFAULT_TIMEOUT_SECONDS, signal: options.signal };
   const tools = findProjectTools(ports.openFolder(root), options);
 
   const step: RunStep = async (id, commands, reason, status = 'missing') => {
-    if (commands.length === 0) return { id, status, detail: t(reason) };
+    if (commands.length === 0 || options.signal?.aborted) return { id, status, detail: t(reason) };
     options.onStep?.(id);
-    return runStep(ports, id, commands, where);
+    const done = await runStep(ports, id, commands, where);
+    options.onStepDone?.(done);
+    return done;
   };
 
   options.onStep?.('scan');
   const outcome = scanProject(ports, root, { config: options.config, tsconfig: options.tsconfig, detect: options.release });
+  options.onStepDone?.(scanStep(outcome));
   const [types, lint, tests] = await Promise.all([
     tools.usesTypescript
       ? step('types', tools.types, 'verify.missingTypes')

@@ -30,11 +30,11 @@ function stopWithParent(child: ChildProcess): () => void {
   return () => handlers.forEach(({ signal, handler }) => process.removeListener(signal, handler));
 }
 
-/** El ejecutable de un solo archivo no es Node: las herramientas del proyecto usan el que esté instalado. */
-const NODE = process.versions.bun ? 'node' : process.execPath;
+/** El ejecutable de un solo archivo y la app de escritorio no son Node: usan el que esté instalado. */
+const NODE = process.versions.bun || process.versions.electron ? 'node' : process.execPath;
 
 /** Ejecuta sin shell (salvo Windows, donde los gestores son .cmd) y con tiempo límite. */
-export function runCommand({ program, args, folder = '' }: Command, root: string, timeoutSeconds: number): Promise<CommandResult> {
+export function runCommand({ program, args, folder = '' }: Command, root: string, timeoutSeconds: number, signal?: AbortSignal): Promise<CommandResult> {
   const isNode = program === 'node';
   return new Promise((resolve) => {
     const child = spawn(isNode ? NODE : program, args, {
@@ -54,8 +54,11 @@ export function runCommand({ program, args, folder = '' }: Command, root: string
       timedOut = true;
       stop(child);
     }, timeoutSeconds * 1000);
+    const cancel = () => stop(child);
+    signal?.addEventListener('abort', cancel);
     const finish = (code: number | null) => {
       clearTimeout(timer);
+      signal?.removeEventListener('abort', cancel);
       release();
       resolve({ code, timedOut, output });
     };

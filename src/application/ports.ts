@@ -54,7 +54,7 @@ export interface CommandResult {
   output: string;
 }
 
-export type CommandRunner = (command: Command, root: string, timeoutSeconds: number) => Promise<CommandResult>;
+export type CommandRunner = (command: Command, root: string, timeoutSeconds: number, signal?: AbortSignal) => Promise<CommandResult>;
 
 /** Copia desechable del proyecto, con sus dependencias enlazadas. */
 export interface Sandbox {

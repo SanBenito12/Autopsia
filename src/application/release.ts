@@ -11,7 +11,7 @@ export interface ReleaseOptions extends BranchChoice {
 }
 
 export type ReleaseOutcome =
-  | { ok: true; report: ReleaseReport }
+  | { ok: true; report: ReleaseReport; branches: string[] }
   | { ok: false; error: string; branches: string[] };
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -86,7 +86,8 @@ function compareBranches(ports: Ports, repository: Repository, { root, config, .
   if (!merged) return fail('release.cannotMerge');
   const comparison: Comparison = { root, from, to, merged, config };
   const history = historyOf(repository, comparison);
-  return { ok: true, report: planRelease({ ...history, ...(history.isEmpty ? NOTHING_NEW : effectsOf(ports, repository, comparison)) }) };
+  const report = planRelease({ ...history, ...(history.isEmpty ? NOTHING_NEW : effectsOf(ports, repository, comparison)) });
+  return { ok: true, report, branches: repository.branches() };
 }
 
 /** Qué pasaría al publicar una rama en otra. Solo lee: no cambia ramas, no fusiona ni sube nada. */
