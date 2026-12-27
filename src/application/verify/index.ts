@@ -82,7 +82,19 @@ function weighTests(step: VerifyStep, outcome: ScanOutcome): VerifyStep {
   return hollow * 2 > total ? { ...step, status: 'missing', detail: t('verify.hollowTests', { p0: step.detail, p1: hollow }) } : { ...step, detail };
 }
 
-const lastLines = (output: string): string => output.trimEnd().split('\n').slice(-OUTPUT_LINES).join('\n');
+/** Un archivo del proyecto; `> node lint.js` y `$ tsc` solo repiten la orden. */
+const NAMES_FILE = /^(?![>$] ).*[\w-]\.(json|css|astro|vue|[cm]?[jt]sx?)\b/;
+
+/** El final de la salida y, si quedó más arriba, la primera línea que dice en qué archivo está el problema. */
+function tellingLines(output: string): string {
+  const lines = output.split('\n').map((line) => line.trimEnd()).filter((line) => line !== '');
+  const last = lines.slice(-OUTPUT_LINES);
+  const where = last.some((line) => NAMES_FILE.test(line)) ? undefined : lines.find((line) => NAMES_FILE.test(line));
+  return (where ? [where, '…', ...last] : last).join('\n');
+}
+
+/** Falta el programa que ejecuta el script: las dependencias no están instaladas en este equipo. */
+const NOT_INSTALLED = /command not found|: not found\b|is not recognized as an internal/i;
 
 /** Ejecuta los comandos de un paso en orden y se detiene en el primero que falla. */
 async function runStep(ports: Ports, id: StepId, commands: Command[], where: { root: string; timeoutSeconds: number; signal?: AbortSignal }): Promise<VerifyStep> {
@@ -91,8 +103,9 @@ async function runStep(ports: Ports, id: StepId, commands: Command[], where: { r
   for (const command of commands) {
     const { code, timedOut, output } = await ports.runCommand(command, where.root, where.timeoutSeconds, where.signal);
     if (code === 0) continue;
+    if (NOT_INSTALLED.test(output)) return { id, status: 'missing', detail: t('verify.notInstalled', { p0: command.label }) };
     const detail = timedOut ? t('verify.timeout', { p0: command.label, p1: where.timeoutSeconds }) : elapsed(command.label);
-    return { id, status: 'failed', detail, output: lastLines(output) };
+    return { id, status: 'failed', detail, output: tellingLines(output) };
   }
   const labels = [...new Set(commands.map((command) => command.label))].join(', ');
   return { id, status: 'passed', detail: elapsed(labels) };

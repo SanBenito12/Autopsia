@@ -265,7 +265,7 @@ export const en: Record<MessageKey, string> = {
   "init.saved": "\n  Config generated at {p0}",
   "init.rules": "  Each entry in \"rules\" accepts \"error\" (fails --ci),",
   "init.levels": "  \"warning\" (yellow, does not fail) or \"off\" (not evaluated).",
-  "init.try": "  Try it: autopsia scan {p0}",
+  "init.try": `  Try it: ${RUN} {p0}`,
   "report.empty": "No analyzable files",
   "report.unanalyzable": "Unanalyzable dependencies",
   "report.unclassified": "Unclassified files",

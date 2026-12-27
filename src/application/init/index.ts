@@ -1,6 +1,7 @@
 import { AutopsiaConfig } from '../../domain/types';
 import { Ports, ProjectFolder } from '../ports';
-import { CONFIG_FILE, resolveConfigPath, toJson } from '../project-files';
+import { formatJson } from '../json-format';
+import { CONFIG_FILE, resolveConfigPath } from '../project-files';
 import { buildBackendConfig, isBackend } from './backend-config';
 import { buildExpoConfig } from './expo-config';
 import { buildFeatureSlicedConfig, isFeatureSliced } from './feature-sliced-config';
@@ -88,6 +89,6 @@ export function initProject(ports: Ports, root: string, force = false, options: 
   const config = hasNoLayers ? { ...proposed, layers: [], noDirectDataAccessIn: [] } : proposed;
   if (options.dryRun) return { status: 'preview', configPath, detected, config, hasNoLayers };
 
-  project.writeText(CONFIG_FILE, toJson(config));
+  project.writeText(CONFIG_FILE, formatJson(project, config));
   return { status: hasNoLayers ? 'created-without-layers' : 'created', configPath, detected, config, hasNoLayers };
 }

@@ -264,7 +264,7 @@ export const es = {
   "init.saved": "\n  Config generado en {p0}",
   "init.rules": "  Sección \"rules\": cada regla acepta \"error\" (falla --ci),",
   "init.levels": "  \"warning\" (se reporta en amarillo, no falla) u \"off\" (no corre).",
-  "init.try": "  Pruébalo con: autopsia scan {p0}",
+  "init.try": `  Pruébalo con: ${RUN} {p0}`,
   "report.empty": "Sin archivos analizables",
   "report.unanalyzable": "Dependencias no analizables",
   "report.unclassified": "Archivos sin capa",

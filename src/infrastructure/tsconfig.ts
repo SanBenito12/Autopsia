@@ -52,11 +52,17 @@ function isRelevant({ code, messageText }: ts.Diagnostic): boolean {
 
 const isMalformed = ({ code }: ts.Diagnostic): boolean => code < 2000 || code === 5023 || code === 5024;
 
-function toIssue({ code, messageText, file, start }: ts.Diagnostic, filename: string): AnalysisIssue {
+/** Dentro del proyecto, como las demás rutas; fuera, entera. */
+function shownPath(root: string, file: string): string {
+  const relative = path.relative(root, file);
+  return relative.startsWith('..') || path.isAbsolute(relative) ? file : relative.replace(/\\/g, '/');
+}
+
+function toIssue({ code, messageText, file, start }: ts.Diagnostic, filename: string, root: string): AnalysisIssue {
   const message: DiagnosticMessage = { code: 'doctor.tsconfigError', params: { p0: code } };
   return {
     kind: 'tsconfig-error',
-    file: file?.fileName ?? filename,
+    file: shownPath(root, file?.fileName ?? filename),
     ...(file && start !== undefined ? { line: file.getLineAndCharacterOfPosition(start).line + 1 } : {}),
     message: canonical(message),
     detail: ts.flattenDiagnosticMessageText(messageText, '\n'),
@@ -87,6 +93,6 @@ export function loadTsconfig(root: string, explicit?: string): LoadedTsconfig {
     path: filename,
     options: withConventionalAliases(options, root),
     malformed: diagnostics.some(isMalformed),
-    issues: diagnostics.map((diagnostic) => toIssue(diagnostic, filename)),
+    issues: diagnostics.map((diagnostic) => toIssue(diagnostic, filename, root)),
   };
 }

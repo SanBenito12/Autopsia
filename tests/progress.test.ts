@@ -74,6 +74,18 @@ describe('autopsia progress', () => {
     expect(goal.checks[1].reason).toEqual({ code: 'progress.markedMissing', params: { p0: 'src/services/auth.ts' } });
   });
 
+  it('entiende las rutas entre paréntesis y no pide lo que se genera ni lo que es de otro proyecto', () => {
+    const nested = path.join(root, 'app');
+    write({
+      'app/package.json': app['package.json'], 'app/src/lib/errors.ts': 'export const a = 1;\n', 'app/src/app/(tabs)/home.ts': 'export const b = 1;\n', 'web/src/a.ts': '',
+      'app/specs/001/tasks.md': [
+        '- [x] Errores (src/lib/errors.ts, src/app/(tabs)/home.ts)', '- [x] Compilar (dist/app.d.ts)', '- [x] Igual que en web/src/mocks/sessions.ts', '- [x] Falta (src/lib/none.ts)',
+      ].join('\n'),
+    });
+    const outcome = checkProgress(nested);
+    expect(outcome.ok && outcome.report.goals[0].checks.map(({ status, reason }) => reason?.params.p0 ?? status)).toEqual(['done', 'done', 'done', 'src/lib/none.ts']);
+  });
+
   it('las rutas de un backend en otra carpeta también se revisan', () => {
     write({
       'app/package.json': app['package.json'], 'app/src/infrastructure/a.ts': 'export const a = 1;\n',
@@ -125,6 +137,12 @@ describe('autopsia ready', () => {
     const { limits, judgement } = await verifyProject(root, { release: true });
     expect(limits.map(({ code }) => code)).toEqual(['limit.flows']);
     expect(judgement?.state).toBe('ready');
+  });
+
+  it('las tareas pendientes de SpecKit no frenan: pueden ser de una versión futura', async () => {
+    write({ ...api, 'specs/002-futuro/tasks.md': '- [ ] Pagos con tarjeta en src/pay.ts\n' });
+    fs.rmSync(path.join(root, 'autopsia.plan.json'));
+    expect(await ready()).toMatchObject({ verdict: 'passed', plan: 'not-applicable', build: 'passed' });
   });
 
   it('sin pruebas nunca dice que está listo', async () => {

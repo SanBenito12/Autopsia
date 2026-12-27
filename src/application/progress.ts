@@ -3,8 +3,9 @@ import { draftPlan, isPlan, measureProgress, parseTasks, Plan, ProgressReport, P
 import { publishedRoutes } from '../domain/rules/contracts';
 import { FileNode, Violation } from '../domain/types';
 import { t } from '../shared/i18n';
+import { formatJson } from './json-format';
 import { Ports, ProjectFolder } from './ports';
-import { readJson, toJson } from './project-files';
+import { readJson } from './project-files';
 import { ScanError, ScanProjectOptions, ScanSuccess, scanProject } from './scan';
 
 export const PLAN_FILE = 'autopsia.plan.json';
@@ -83,6 +84,6 @@ export function initPlan(ports: Ports, target: string, options: ScanProjectOptio
   const { result, backend, allViolations } = outcome;
   const routes = publishedRoutes([...result.graph, ...backend]).map(({ method, fullPath }) => `${method} ${fullPath}`);
   const plan = draftPlan(result.graph, [...routes, ...missingRoutes(allViolations)], result.readiness?.flowByFile ?? {});
-  folder.writeText(PLAN_FILE, toJson(plan));
+  folder.writeText(PLAN_FILE, formatJson(folder, plan));
   return { status: 'created', file, plan };
 }

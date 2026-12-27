@@ -34,6 +34,9 @@ Autopsia now answers one question: is this project ready for production?
 
 ### Fixed
 - Many false alarms, checked by hand against real projects. For example, importing only enums, types or errors from `@prisma/client` or `axios` is not data access, and an example token in API documentation is not a secret.
+- Running your scripts no longer lets pnpm install packages on its own, and missing dependencies are reported as missing instead of as a failure of your code.
+- The configuration Autopsia writes follows your project's formatter (Biome or Prettier), so saving it does not break your lint.
+- `progress` understands file paths in parentheses and ignores generated files and files of another project.
 - `--fix` scripts, test commands that pass without tests and files that could not be read no longer count as evidence.
 
 ### Upgrade notes

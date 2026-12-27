@@ -2,7 +2,7 @@ import { blocks } from '../../domain/confidence';
 import { Limit } from '../../domain/verdict';
 import { t } from '../../shared/i18n';
 import { Ports } from '../ports';
-import { progressOf } from '../progress';
+import { PLAN_FILE, progressOf } from '../progress';
 import { ScanOutcome, ScanSuccess } from '../scan';
 import { findReleaseTools, ReleaseTools } from './commands';
 import type { RunStep, StepId, VerifyStep } from './index';
@@ -18,8 +18,12 @@ function finishStep({ allViolations }: ScanSuccess): VerifyStep {
   return { id: 'finish', status: pending > 0 ? 'failed' : 'passed', detail: t('verify.finishDetail', { p0: pending }) };
 }
 
-/** El plan es opcional: sirve a quien quiere que Autopsia compruebe también que no falta nada. */
+/**
+ * El plan es opcional: sirve a quien quiere que Autopsia compruebe también que
+ * no falta nada. Las tareas de SpecKit no frenan: pueden ser de versiones futuras.
+ */
 function planStep(ports: Ports, scan: ScanSuccess): VerifyStep {
+  if (!ports.openFolder(scan.result.root).exists(PLAN_FILE)) return { id: 'plan', status: 'not-applicable', detail: t('verify.optionalPlan') };
   const progress = progressOf(ports, scan);
   if (!progress || progress.total === 0) return { id: 'plan', status: 'not-applicable', detail: t('verify.optionalPlan') };
   const { done, total, percent } = progress;

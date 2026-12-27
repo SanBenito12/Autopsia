@@ -52,6 +52,27 @@ describe('autopsia verify', () => {
     expect(report.steps.find((s) => s.id === 'tests')?.output).toContain('1 test roto');
   });
 
+  it('sin dependencias instaladas no dice que el código falle, sino qué falta', async () => {
+    scripts({ typecheck: OK, lint: 'herramienta-que-no-esta .', test: OK });
+    const report = await verifyProject(root);
+    expect(statuses(report)).toMatchObject({ lint: 'missing', tests: 'passed' });
+    expect(report.steps.find((s) => s.id === 'lint')?.detail).toContain('npm run lint');
+  });
+
+  it('enseña la salida sin colores y dice el archivo aunque quede lejos del final', async () => {
+    write('lint.js', "console.log('\\u001b[31msrc/a.ts format\\u001b[0m'); for (let i = 0; i < 40; i++) console.log('detalle ' + i + '\\n'); process.exit(1);");
+    scripts({ typecheck: OK, lint: 'node lint.js', test: OK });
+    const lines = (await verifyProject(root)).steps.find((s) => s.id === 'lint')?.output?.split('\n') ?? [];
+    expect(lines[0]).toBe('src/a.ts format');
+    expect(lines.join('')).not.toContain('\u001b');
+    expect(lines).toHaveLength(22);
+  });
+
+  it('comprobar no instala paquetes por su cuenta', async () => {
+    scripts({ typecheck: OK, lint: OK, test: 'node -e "process.exit(process.env.pnpm_config_verify_deps_before_run === \'false\' ? 0 : 1)"' });
+    expect(statuses(await verifyProject(root)).tests).toBe('passed');
+  });
+
   it('la falta de evidencia no cuenta como aprobado y nunca ejecuta scripts que modifican archivos', async () => {
     scripts({ lint: 'node -e "require(\'fs\').writeFileSync(\'tocado\',\'\')" --fix', test: 'echo "Error: no test specified" && exit 1' });
     write('tsconfig.json', '{}');

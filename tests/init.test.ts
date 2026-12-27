@@ -4,6 +4,7 @@ import * as path from 'path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openFolder } from '../src/infrastructure/project-folder';
 import { initProject, measureConfigCoverage, scanProject } from '../src/api';
+import { formatJson } from '../src/application/json-format';
 import { detectLayers } from '../src/application/init/layer-detection';
 import { buildConfig } from '../src/application/init/layered-config';
 import { AutopsiaConfig } from '../src/domain/types';
@@ -303,5 +304,23 @@ describe('capas que solo se detectaron', () => {
     expect(direction()).toMatchObject({ severity: 'warning', confidence: 'suggestion' });
     initProject(tmpRoot);
     expect(direction()).toMatchObject({ severity: 'error', confidence: 'confirmed' });
+  });
+});
+
+describe('formato de lo que guarda', () => {
+  const LIST = Array.from({ length: 6 }, (_, index) => `carpeta${index}/*`);
+  const save = (files: Record<string, string>) => {
+    for (const [file, text] of Object.entries(files)) fs.writeFileSync(path.join(tmpRoot, file), text);
+    return formatJson(openFolder(tmpRoot), { layers: [{ files: ['a'], patterns: LIST }], vacio: [] });
+  };
+
+  it('sigue la sangría y el ancho del proyecto, para no romper su lint', () => {
+    const wide = `"patterns": ["${LIST.join('", "')}"]`;
+    expect(6 + wide.length).toBe(102);
+    expect(save({ 'package.json': '{\n  "name": "a"\n}\n' })).toBe(
+      `{\n  "layers": [\n    {\n      "files": ["a"],\n      "patterns": [\n${LIST.map((item) => `        "${item}"`).join(',\n')}\n      ]\n    }\n  ],\n  "vacio": []\n}\n`);
+    expect(save({ 'biome.json': '{ "formatter": { "lineWidth": 102 } }' })).toContain(`\n      ${wide}\n`);
+    expect(save({ 'biome.json': '{ "formatter": { "lineWidth": 101 } }' })).not.toContain(wide);
+    expect(save({ 'package.json': '{\n\t"name": "a"\n}\n' })).toContain('\n\t"layers": [\n\t\t{\n\t\t\t"files": ["a"],');
   });
 });

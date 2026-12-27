@@ -50,6 +50,7 @@ describe('doctor and tsconfig readiness', () => {
   it('reports missing and circular extends, but not application type errors', () => {
     write('tsconfig.json', { extends: '@example/missing' });
     expect(diagnose(root).issues.map(i => i.code)).toContain('tsconfig-error');
+    expect(diagnose(root).issues.find(i => i.code === 'tsconfig-error')).toMatchObject({ file: 'tsconfig.json' });
     write('tsconfig.json', { extends: './base.json' }); write('base.json', { extends: './tsconfig.json' });
     expect(loadTsconfig(root).issues.some(i => /circular/i.test(i.detail!))).toBe(true);
     write('tsconfig.json', {}); write('App.tsx', 'export const x: number = "not a number";');
