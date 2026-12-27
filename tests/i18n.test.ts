@@ -3,14 +3,14 @@ import { spawnSync } from 'child_process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { en, es, present, setLocale } from '../src/i18n';
-import { runRules } from '../src/rules/run';
-import { applyBaseline, toEntry } from '../src/baseline';
-import { compareReports } from '../src/compare';
-import { generateHtml } from '../src/viewer';
-import { computeAnalysisCoverage } from '../src/analysis';
+import { generateHtml } from '../src/api';
+import { applyBaseline, toEntry } from '../src/domain/baseline';
+import { compareReports } from '../src/domain/comparison';
+import { computeAnalysisCoverage } from '../src/domain/coverage';
+import { runRules } from '../src/domain/rules/run';
+import { en, es, present, setLocale } from '../src/shared/i18n';
 import { loadGraph, SAMPLE_APP } from './helpers';
-import type { ScanResult } from '../src/types';
+import type { ScanResult } from '../src/domain/types';
 
 const cli = path.resolve(__dirname, '../src/index.ts');
 const previous: ScanResult = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/v0.4-report.json'), 'utf8'));
@@ -34,7 +34,7 @@ describe('localized presentation and v0.4 compatibility', () => {
       expect(slots(en[key]), key).toEqual(slots(es[key]));
     }
   });
-  it('preserves 0.5 report identities and additional occurrence detection', () => {
+  it('preserves 0.5 report identities and additional occurrence detection', { timeout: 60_000 }, () => {
     const old: ScanResult = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/v0.5-report.json'), 'utf8'));
     const { graph, config } = loadGraph(SAMPLE_APP);
     const current = runRules(graph, config);

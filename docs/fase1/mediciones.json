@@ -1,0 +1,626 @@
+{
+  "node": "v26.13.1",
+  "platform": "linux",
+  "cpu": "Intel(R) Core(TM) i3-1005G1 CPU @ 1.20GHz",
+  "ramMiB": 7110,
+  "commits": {
+    "Autopsia": "c6ed76e6626b8d0f4dc4f1bd1df7d0f8acfb9d06",
+    "zustand": "6fd8b3920fcfeab8d3b977db40e548ff66e5264b"
+  },
+  "results": {
+    "c6ed76e": {
+      "version": "0.6.0",
+      "Autopsia": {
+        "counts": {
+          "included": 99,
+          "excluded": 87,
+          "classified": 99,
+          "complete": true,
+          "resolved": 305,
+          "pending": 0,
+          "findings": 0
+        },
+        "medianMs": 2333.5,
+        "maxMs": 2644,
+        "peakKiB": 294536,
+        "samples": [
+          {
+            "ms": 2291,
+            "peakKiB": 290152
+          },
+          {
+            "ms": 2390,
+            "peakKiB": 294536
+          },
+          {
+            "ms": 2300,
+            "peakKiB": 288348
+          },
+          {
+            "ms": 2335,
+            "peakKiB": 288624
+          },
+          {
+            "ms": 2332,
+            "peakKiB": 288312
+          },
+          {
+            "ms": 2338,
+            "peakKiB": 292184
+          },
+          {
+            "ms": 2644,
+            "peakKiB": 291872
+          },
+          {
+            "ms": 2338,
+            "peakKiB": 289540
+          },
+          {
+            "ms": 2173,
+            "peakKiB": 290248
+          },
+          {
+            "ms": 2271,
+            "peakKiB": 290504
+          }
+        ]
+      },
+      "zustand": {
+        "counts": {
+          "included": 15,
+          "excluded": 37,
+          "classified": 15,
+          "complete": true,
+          "resolved": 23,
+          "pending": 0,
+          "findings": 38
+        },
+        "medianMs": 1992.5,
+        "maxMs": 2151,
+        "peakKiB": 276552,
+        "samples": [
+          {
+            "ms": 1840,
+            "peakKiB": 264492
+          },
+          {
+            "ms": 2100,
+            "peakKiB": 276552
+          },
+          {
+            "ms": 2056,
+            "peakKiB": 265148
+          },
+          {
+            "ms": 1800,
+            "peakKiB": 263004
+          },
+          {
+            "ms": 1959,
+            "peakKiB": 259332
+          },
+          {
+            "ms": 2119,
+            "peakKiB": 260376
+          },
+          {
+            "ms": 1814,
+            "peakKiB": 261384
+          },
+          {
+            "ms": 2151,
+            "peakKiB": 275356
+          },
+          {
+            "ms": 2026,
+            "peakKiB": 262692
+          },
+          {
+            "ms": 1788,
+            "peakKiB": 262172
+          }
+        ]
+      },
+      "sample-app": {
+        "counts": {
+          "included": 8,
+          "excluded": 0,
+          "classified": 8,
+          "complete": true,
+          "resolved": 9,
+          "pending": 0,
+          "findings": 5
+        },
+        "medianMs": 1173,
+        "maxMs": 1294,
+        "peakKiB": 237172,
+        "samples": [
+          {
+            "ms": 1181,
+            "peakKiB": 236108
+          },
+          {
+            "ms": 1262,
+            "peakKiB": 234428
+          },
+          {
+            "ms": 1158,
+            "peakKiB": 237172
+          },
+          {
+            "ms": 1152,
+            "peakKiB": 231936
+          },
+          {
+            "ms": 1266,
+            "peakKiB": 233664
+          },
+          {
+            "ms": 1127,
+            "peakKiB": 232996
+          },
+          {
+            "ms": 1248,
+            "peakKiB": 231680
+          },
+          {
+            "ms": 1165,
+            "peakKiB": 235788
+          },
+          {
+            "ms": 1151,
+            "peakKiB": 230132
+          },
+          {
+            "ms": 1294,
+            "peakKiB": 232644
+          }
+        ]
+      },
+      "watch": {
+        "counts": {
+          "included": 8,
+          "excluded": 0,
+          "classified": 8,
+          "complete": true,
+          "resolved": 9,
+          "pending": 0,
+          "findings": 5
+        },
+        "medianMs": 447,
+        "maxMs": 530,
+        "peakKiB": 316588,
+        "samples": [
+          {
+            "ms": 530,
+            "peakKiB": 273232
+          },
+          {
+            "ms": 465,
+            "peakKiB": 310480
+          },
+          {
+            "ms": 453,
+            "peakKiB": 310480
+          },
+          {
+            "ms": 439,
+            "peakKiB": 311100
+          },
+          {
+            "ms": 480,
+            "peakKiB": 311484
+          },
+          {
+            "ms": 475,
+            "peakKiB": 311612
+          },
+          {
+            "ms": 482,
+            "peakKiB": 311956
+          },
+          {
+            "ms": 435,
+            "peakKiB": 312468
+          },
+          {
+            "ms": 440,
+            "peakKiB": 313880
+          },
+          {
+            "ms": 478,
+            "peakKiB": 314776
+          },
+          {
+            "ms": 465,
+            "peakKiB": 315032
+          },
+          {
+            "ms": 445,
+            "peakKiB": 315032
+          },
+          {
+            "ms": 436,
+            "peakKiB": 315032
+          },
+          {
+            "ms": 485,
+            "peakKiB": 315036
+          },
+          {
+            "ms": 497,
+            "peakKiB": 316076
+          },
+          {
+            "ms": 466,
+            "peakKiB": 316332
+          },
+          {
+            "ms": 433,
+            "peakKiB": 316588
+          },
+          {
+            "ms": 430,
+            "peakKiB": 316588
+          },
+          {
+            "ms": 430,
+            "peakKiB": 316588
+          },
+          {
+            "ms": 474,
+            "peakKiB": 316588
+          },
+          {
+            "ms": 472,
+            "peakKiB": 316588
+          },
+          {
+            "ms": 431,
+            "peakKiB": 316588
+          },
+          {
+            "ms": 429,
+            "peakKiB": 316588
+          },
+          {
+            "ms": 434,
+            "peakKiB": 316588
+          },
+          {
+            "ms": 449,
+            "peakKiB": 316588
+          },
+          {
+            "ms": 479,
+            "peakKiB": 316588
+          },
+          {
+            "ms": 433,
+            "peakKiB": 316588
+          },
+          {
+            "ms": 433,
+            "peakKiB": 316588
+          },
+          {
+            "ms": 422,
+            "peakKiB": 316588
+          },
+          {
+            "ms": 426,
+            "peakKiB": 316588
+          }
+        ]
+      }
+    },
+    "npm": {
+      "version": "0.6.0",
+      "Autopsia": {
+        "counts": {
+          "included": 99,
+          "excluded": 87,
+          "classified": 99,
+          "complete": true,
+          "resolved": 305,
+          "pending": 0,
+          "findings": 0
+        },
+        "medianMs": 1819.5,
+        "maxMs": 2163,
+        "peakKiB": 274800,
+        "samples": [
+          {
+            "ms": 1773,
+            "peakKiB": 273244
+          },
+          {
+            "ms": 1616,
+            "peakKiB": 271160
+          },
+          {
+            "ms": 1781,
+            "peakKiB": 265044
+          },
+          {
+            "ms": 1714,
+            "peakKiB": 274800
+          },
+          {
+            "ms": 1904,
+            "peakKiB": 269896
+          },
+          {
+            "ms": 2163,
+            "peakKiB": 270404
+          },
+          {
+            "ms": 1843,
+            "peakKiB": 271664
+          },
+          {
+            "ms": 2042,
+            "peakKiB": 273396
+          },
+          {
+            "ms": 2003,
+            "peakKiB": 271148
+          },
+          {
+            "ms": 1796,
+            "peakKiB": 269692
+          }
+        ]
+      },
+      "zustand": {
+        "counts": {
+          "included": 15,
+          "excluded": 37,
+          "classified": 15,
+          "complete": true,
+          "resolved": 23,
+          "pending": 0,
+          "findings": 0
+        },
+        "medianMs": 1466.5,
+        "maxMs": 1893,
+        "peakKiB": 245416,
+        "samples": [
+          {
+            "ms": 1363,
+            "peakKiB": 242100
+          },
+          {
+            "ms": 1541,
+            "peakKiB": 235572
+          },
+          {
+            "ms": 1374,
+            "peakKiB": 238696
+          },
+          {
+            "ms": 1805,
+            "peakKiB": 238616
+          },
+          {
+            "ms": 1421,
+            "peakKiB": 239216
+          },
+          {
+            "ms": 1643,
+            "peakKiB": 242168
+          },
+          {
+            "ms": 1438,
+            "peakKiB": 238328
+          },
+          {
+            "ms": 1495,
+            "peakKiB": 235016
+          },
+          {
+            "ms": 1893,
+            "peakKiB": 245416
+          },
+          {
+            "ms": 1225,
+            "peakKiB": 239120
+          }
+        ]
+      },
+      "sample-app": {
+        "counts": {
+          "included": 8,
+          "excluded": 0,
+          "classified": 8,
+          "complete": true,
+          "resolved": 9,
+          "pending": 0,
+          "findings": 5
+        },
+        "medianMs": 719.5,
+        "maxMs": 790,
+        "peakKiB": 204984,
+        "samples": [
+          {
+            "ms": 732,
+            "peakKiB": 199356
+          },
+          {
+            "ms": 716,
+            "peakKiB": 200428
+          },
+          {
+            "ms": 790,
+            "peakKiB": 204076
+          },
+          {
+            "ms": 756,
+            "peakKiB": 204984
+          },
+          {
+            "ms": 720,
+            "peakKiB": 204828
+          },
+          {
+            "ms": 707,
+            "peakKiB": 198164
+          },
+          {
+            "ms": 719,
+            "peakKiB": 197788
+          },
+          {
+            "ms": 720,
+            "peakKiB": 203056
+          },
+          {
+            "ms": 716,
+            "peakKiB": 202892
+          },
+          {
+            "ms": 715,
+            "peakKiB": 198704
+          }
+        ]
+      },
+      "watch": {
+        "counts": {
+          "included": 8,
+          "excluded": 0,
+          "classified": 8,
+          "complete": true,
+          "resolved": 9,
+          "pending": 0,
+          "findings": 5
+        },
+        "medianMs": 342,
+        "maxMs": 368,
+        "peakKiB": 306784,
+        "samples": [
+          {
+            "ms": 368,
+            "peakKiB": 241028
+          },
+          {
+            "ms": 354,
+            "peakKiB": 246484
+          },
+          {
+            "ms": 352,
+            "peakKiB": 273620
+          },
+          {
+            "ms": 347,
+            "peakKiB": 273620
+          },
+          {
+            "ms": 346,
+            "peakKiB": 275440
+          },
+          {
+            "ms": 338,
+            "peakKiB": 275824
+          },
+          {
+            "ms": 348,
+            "peakKiB": 275880
+          },
+          {
+            "ms": 347,
+            "peakKiB": 276264
+          },
+          {
+            "ms": 342,
+            "peakKiB": 276648
+          },
+          {
+            "ms": 341,
+            "peakKiB": 276648
+          },
+          {
+            "ms": 342,
+            "peakKiB": 278780
+          },
+          {
+            "ms": 339,
+            "peakKiB": 279036
+          },
+          {
+            "ms": 343,
+            "peakKiB": 306556
+          },
+          {
+            "ms": 344,
+            "peakKiB": 306556
+          },
+          {
+            "ms": 339,
+            "peakKiB": 306556
+          },
+          {
+            "ms": 337,
+            "peakKiB": 306556
+          },
+          {
+            "ms": 342,
+            "peakKiB": 306556
+          },
+          {
+            "ms": 347,
+            "peakKiB": 306556
+          },
+          {
+            "ms": 341,
+            "peakKiB": 306688
+          },
+          {
+            "ms": 344,
+            "peakKiB": 306688
+          },
+          {
+            "ms": 348,
+            "peakKiB": 306688
+          },
+          {
+            "ms": 337,
+            "peakKiB": 306784
+          },
+          {
+            "ms": 341,
+            "peakKiB": 306784
+          },
+          {
+            "ms": 339,
+            "peakKiB": 306784
+          },
+          {
+            "ms": 337,
+            "peakKiB": 306784
+          },
+          {
+            "ms": 342,
+            "peakKiB": 306784
+          },
+          {
+            "ms": 345,
+            "peakKiB": 306784
+          },
+          {
+            "ms": 336,
+            "peakKiB": 306784
+          },
+          {
+            "ms": 337,
+            "peakKiB": 306784
+          },
+          {
+            "ms": 347,
+            "peakKiB": 306784
+          }
+        ]
+      }
+    }
+  }
+}

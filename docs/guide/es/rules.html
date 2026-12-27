@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reglas — Autopsia</title>
+<meta name="description" content="Autopsia comprueba arquitectura, bugs frecuentes, seguridad y clean code. Para cada regla: qué detecta, un ejemplo de código que la rompe, el fix, por qué importa en una app real, y cómo ignorarla cua">
+<meta name="theme-color" content="#0c0b0c">
+<meta property="og:title" content="Reglas — Autopsia">
+<meta property="og:image" content="https://sanbenito12.github.io/Autopsia/og.png">
+<link rel="canonical" href="https://sanbenito12.github.io/Autopsia/guide/es/rules.html">
+<link rel="alternate" hreflang="en" href="https://sanbenito12.github.io/Autopsia/guide/rules.html">
+<link rel="alternate" hreflang="es" href="https://sanbenito12.github.io/Autopsia/guide/es/rules.html">
+<link rel="icon" href="../../favicon.svg">
+<link rel="stylesheet" href="../../autopsia.css">
+<link rel="stylesheet" href="../../guide.css">
+<script src="../../guide.js" defer></script>
+</head>
+<body class="guide" data-copied="copiado" data-empty="Sin coincidencias">
+<a class="skip" href="#content">Ir al contenido</a>
+<header class="site">
+<a class="brand" href="../../index.es.html"><img src="../../logo.svg" alt="" width="32" height="32">Autopsia</a>
+<nav aria-label="Principal">
+<a href="index.html" aria-current="true">Docs</a>
+<a href="../../index.es.html#demo">Demo</a>
+<a href="../../index.es.html#download">Descargar</a>
+<a href="https://github.com/SanBenito12/Autopsia">GitHub</a>
+</nav>
+<a class="lang" href="../rules.html" lang="en" aria-label="English">EN</a>
+</header>
+<div class="shell">
+<div class="side">
+<input id="search" type="search" placeholder="Buscar en la guía" aria-label="Buscar en la guía" autocomplete="off">
+<div id="results" aria-live="polite"></div>
+<button id="contents" type="button" aria-expanded="false" hidden>Contenido</button>
+<nav id="pages" aria-label="Guía">
+<h2>Empezar</h2>
+<ul><li><a href="index.html">Primeros pasos</a></li>
+<li><a href="commands.html">Comandos</a></li>
+<li><a href="desktop.html">App de escritorio</a></li></ul>
+<h2>Referencia</h2>
+<ul><li><a href="configuration.html">Configuración</a></li>
+<li><a href="rules.html" aria-current="page">Reglas</a><ul><li><a href="#dependency-direction">dependency-direction</a></li><li><a href="#direct-data-access">direct-data-access</a></li><li><a href="#forbidden-external">forbidden-external</a></li><li><a href="#circular-deps">circular-deps</a></li><li><a href="#feature-boundaries">feature-boundaries</a></li><li><a href="#domain-purity">domain-purity</a></li><li><a href="#react-hooks">react-hooks</a></li><li><a href="#bug-risk">bug-risk</a></li><li><a href="#security">security</a></li><li><a href="#clean-code">clean-code</a></li><li><a href="#unused-export">unused-export</a></li><li><a href="#reglas-de-react-native-y-calidad">Reglas de React Native y calidad</a></li><li><a href="#comentarios-de-escape-referencia">Comentarios de escape (referencia)</a></li><li><a href="#imports-de-tipos">Imports de tipos</a></li></ul></li>
+<li><a href="ci.html">CI</a></li></ul>
+<h2>Recetas</h2>
+<ul><li><a href="feature-sliced.html">Feature-Sliced Design</a></li>
+<li><a href="features.html">Features aisladas</a></li>
+<li><a href="expo-router.html">Expo Router</a></li></ul>
+</nav>
+</div>
+<main id="content">
+<h1>Reglas</h1>
+<p>Autopsia comprueba arquitectura, bugs frecuentes, seguridad y clean code. Para cada regla: qué detecta, un ejemplo de código que la rompe, el fix, por qué importa en una app real, y cómo ignorarla cuando hay una razón legítima.</p>
+<p>Todas se configuran por proyecto en la sección <code>&quot;rules&quot;</code> del config:</p>
+<div class="code"><button type="button">copiar</button><pre><code>&quot;rules&quot;: {
+  &quot;dependency-direction&quot;: &quot;error&quot;,   <i>// falla --ci (default)</i>
+  &quot;direct-data-access&quot;: &quot;error&quot;,
+  &quot;forbidden-external&quot;: &quot;warning&quot;,   <i>// se reporta en amarillo, no falla</i>
+  &quot;circular-deps&quot;: &quot;off&quot;             <i>// no corre</i>
+}</code></pre></div>
+<p>Los imports <code>import type { … }</code> <strong>no cuentan</strong> para las reglas de dependencias, porque solo existen en tiempo de compilación. La excepción es <a href="#domain-purity"><code>domain-purity</code></a>: en el dominio, un tipo ajeno también acopla el diseño. Los barrels (<code>index.ts</code>) se resuelven al archivo real, así que re-exportar una violación no la &quot;lava&quot;.</p>
+<h2 id="dependency-direction"><a href="#dependency-direction">dependency-direction</a></h2>
+<p><strong>Qué detecta:</strong> una capa importando de una capa que no está en su lista <code>allowedDependencies</code>. El caso clásico: la UI saltándose el dominio para hablar directo con la capa de datos.</p>
+<p><strong>Malo</strong> — la pantalla importa el repositorio directamente:</p>
+<div class="code"><button type="button">copiar</button><pre><code><i>// src/presentation/screens/HomeScreen.tsx</i>
+import { EventRepository } from '../../data/repositories/EventRepository';
+
+export function HomeScreen() {
+  const repo = new EventRepository();        <i class="bad">// presentation → data ✖</i>
+  <i>// ...</i>
+}</code></pre></div>
+<p><strong>Bueno</strong> — la pantalla habla con un caso de uso del dominio, y es el caso de uso quien recibe el repositorio:</p>
+<div class="code"><button type="button">copiar</button><pre><code><i>// src/presentation/screens/HomeScreen.tsx</i>
+import { GetEventsUseCase } from '../../domain/usecases/GetEventsUseCase';
+
+export function HomeScreen({ getEvents }: { getEvents: GetEventsUseCase }) {
+  <i class="good">// presentation → domain ✔</i>
+}</code></pre></div>
+<p><strong>Por qué importa:</strong> cuando la UI conoce los repositorios, cada cambio en la capa de datos (nueva API, cambiar Supabase por otra cosa, agregar caché) obliga a tocar pantallas. Con la dirección correcta, ese cambio se queda en <code>data</code> y la UI ni se entera. También es lo que te permite testear un caso de uso con un repositorio falso en memoria.</p>
+<p><strong>Cómo ignorarla legítimamente:</strong> durante una migración por etapas puede haber imports que aún no puedes romper:</p>
+<div class="code"><button type="button">copiar</button><pre><code><i>// autopsia-ignore-next-line dependency-direction -- migración a usecases en curso, ticket ARQ-12</i>
+import { EventRepository } from '../../data/repositories/EventRepository';</code></pre></div>
+<h3 id="casos-frecuentes-logging-y-utilidades-transversales"><a href="#casos-frecuentes-logging-y-utilidades-transversales">Casos frecuentes: logging y utilidades transversales</a></h3>
+<p>Tarde o temprano una pantalla necesita el logger (o analytics, o feature flags) que vive en <code>infrastructure</code>, y esta regla lo marca. Es la duda más común al adoptar la herramienta — y tiene tres salidas válidas:</p>
+<p><strong>Malo</strong> — cada pantalla importa la implementación directamente:</p>
+<div class="code"><button type="button">copiar</button><pre><code><i>// src/presentation/screens/CheckoutScreen.tsx</i>
+import { SentryLogger } from '../../infrastructure/logging/SentryLogger';   <i class="bad">// ✖ presentation → infrastructure</i>
+
+export function CheckoutScreen() {
+  SentryLogger.error('pago rechazado');
+}</code></pre></div>
+<p><strong>Opción A — interfaz en el dominio + inyección.</strong> El contrato <code>Logger</code> vive en <code>domain</code> (o <code>domain/shared</code>); <code>infrastructure</code> lo implementa y el árbol de composición lo inyecta. Es la solución canónica: ninguna capa exterior conoce a otra capa exterior.</p>
+<div class="code"><button type="button">copiar</button><pre><code><i class="good">// src/domain/shared/Logger.ts — TypeScript puro ✔</i>
+export interface Logger {
+  error(message: string): void;
+}
+
+<i>// src/infrastructure/logging/SentryLogger.ts</i>
+import { Logger } from '../../domain/shared/Logger';   <i class="good">// infrastructure → domain ✔</i>
+export class SentryLogger implements Logger { /* ... */ }</code></pre></div>
+<div class="code"><button type="button">copiar</button><pre><code><i>// src/presentation/screens/CheckoutScreen.tsx</i>
+import { Logger } from '../../domain/shared/Logger';   <i class="good">// presentation → domain ✔</i>
+
+export function CheckoutScreen({ logger }: { logger: Logger }) {
+  logger.error('pago rechazado');
+}</code></pre></div>
+<p><strong>Opción B — hook <code>useLogger</code> en presentation.</strong> Un solo hook envuelve la implementación (recibida vía Context desde la raíz de la app) y todas las pantallas lo usan. El acoplamiento queda contenido en un archivo en vez de regado por 40:</p>
+<div class="code"><button type="button">copiar</button><pre><code><i>// src/presentation/hooks/useLogger.ts</i>
+import { createContext, useContext } from 'react';
+import { Logger } from '../../domain/shared/Logger';   <i class="good">// ✔ solo el contrato</i>
+
+export const LoggerContext = createContext&lt;Logger | null&gt;(null);
+export const useLogger = (): Logger =&gt; useContext(LoggerContext)!;
+
+<i>// App.tsx (raíz de composición) provee la impl de infrastructure UNA vez</i></code></pre></div>
+<div class="code"><button type="button">copiar</button><pre><code><i>// cualquier pantalla</i>
+const logger = useLogger();   <i class="good">// ✔ sin saber qué logger es</i></code></pre></div>
+<p><strong>Opción C — la excepción documentada.</strong> Si el proyecto es chico y montar inyección para un logger te parece sobreingeniería hoy, un <code>autopsia-ignore</code> con razón es una decisión legítima y visible en el código:</p>
+<div class="code"><button type="button">copiar</button><pre><code><i>// autopsia-ignore-next-line dependency-direction -- logger global consciente, evaluar DI si crece</i>
+import { SentryLogger } from '../../infrastructure/logging/SentryLogger';</code></pre></div>
+<p>La trampa a evitar es la cuarta opción silenciosa: apagar la regla entera porque el logger la dispara. Usa la excepción puntual, no <code>&quot;off&quot;</code>.</p>
+<h2 id="direct-data-access"><a href="#direct-data-access">direct-data-access</a></h2>
+<p><strong>Qué detecta:</strong> archivos de las capas listadas en <code>noDirectDataAccessIn</code> (típicamente <code>presentation</code>) importando módulos de red/datos (<code>dataAccessModules</code>: axios, Supabase, AsyncStorage…) o usando directamente <code>fetch</code>, <code>XMLHttpRequest</code>, <code>WebSocket</code>, <code>localStorage</code>, <code>sessionStorage</code> o <code>indexedDB</code>.</p>
+<p><strong>Malo</strong> — la pantalla hace la petición ella misma:</p>
+<div class="code"><button type="button">copiar</button><pre><code><i>// src/presentation/screens/HomeScreen.tsx</i>
+import axios from 'axios';
+
+export function HomeScreen() {
+  useEffect(() =&gt; {
+    axios.get('/events').then((r) =&gt; setEvents(r.data));   <i class="bad">// ✖</i>
+  }, []);
+}</code></pre></div>
+<p><strong>Bueno</strong> — la petición vive en un repositorio; la pantalla solo consume el resultado:</p>
+<div class="code"><button type="button">copiar</button><pre><code><i>// src/data/repositories/EventRepository.ts</i>
+import axios from 'axios';                                  <i class="good">// aquí sí ✔</i>
+
+export class EventRepository {
+  async getAll(): Promise&lt;Event[]&gt; {
+    const { data } = await axios.get('/events');
+    return data;
+  }
+}</code></pre></div>
+<p><strong>Por qué importa:</strong> este es el import que más duele a los 6 meses. Para testear esa pantalla necesitas mockear axios; cuando el backend cambia el shape de la respuesta, el cambio está regado por la UI; y agregar manejo de errores o retry consistente se vuelve imposible porque cada pantalla lo hace a su manera. Centralizado en repositorios, todo eso se arregla en un solo lugar.</p>
+<p><strong>Cómo ignorarla legítimamente:</strong> una pantalla de diagnóstico interna que hace ping a un healthcheck, por ejemplo:</p>
+<div class="code"><button type="button">copiar</button><pre><code><i>// autopsia-ignore-next-line direct-data-access -- pantalla de debug interna, no producción</i>
+import axios from 'axios';</code></pre></div>
+<h2 id="forbidden-external"><a href="#forbidden-external">forbidden-external</a></h2>
+<p><strong>Qué detecta:</strong> módulos npm prohibidos en una capa, según el <code>forbiddenExternal</code> de esa capa. El uso principal: mantener <code>domain</code> como TypeScript puro, libre de <code>react</code>, <code>react-native</code>, <code>axios</code>, <code>@supabase</code>…</p>
+<p><strong>Malo</strong> — un caso de uso que importa axios &quot;solo para una cosita&quot;:</p>
+<div class="code"><button type="button">copiar</button><pre><code><i>// src/domain/usecases/GetEventsUseCase.ts</i>
+import axios from 'axios';                                  <i class="bad">// ✖</i>
+
+export class GetEventsUseCase {
+  async execute() {
+    await axios.get('/health');   <i>// el dominio ahora depende de la red</i>
+    <i>// ...</i>
+  }
+}</code></pre></div>
+<p><strong>Bueno</strong> — el dominio define el contrato; la implementación con axios vive en <code>data</code>:</p>
+<div class="code"><button type="button">copiar</button><pre><code><i class="good">// src/domain/usecases/GetEventsUseCase.ts — TypeScript puro ✔</i>
+export interface HealthCheck {
+  ping(): Promise&lt;boolean&gt;;
+}
+
+export class GetEventsUseCase {
+  constructor(private health: HealthCheck) {}
+}</code></pre></div>
+<p><strong>Por qué importa:</strong> el dominio es la parte de tu app que debería sobrevivir a cualquier cambio de framework: son las reglas del negocio. Si importa React o axios, ya no puedes correrlo en un test de Node sin montar medio entorno, ni reusarlo (en una web, en un script) sin arrastrar dependencias móviles.</p>
+<p><strong>Cómo ignorarla legítimamente:</strong> una librería puramente utilitaria que decidiste permitir en dominio mientras la envuelves:</p>
+<div class="code"><button type="button">copiar</button><pre><code><i>// autopsia-ignore-next-line forbidden-external -- date-fns es puro, pendiente envolver en util propia</i>
+import { addDays } from 'date-fns';</code></pre></div>
+<p>(La alternativa más limpia: quitar ese módulo del <code>forbiddenExternal</code> de la capa si la decisión es permanente.)</p>
+<h2 id="circular-deps"><a href="#circular-deps">circular-deps</a></h2>
+<p><strong>Qué detecta:</strong> ciclos de imports — <code>A → B → A</code>, o cadenas más largas <code>A → B → C → A</code>. Se reporta cada ciclo una sola vez.</p>
+<p><strong>Malo</strong> — dos helpers que se importan mutuamente:</p>
+<div class="code"><button type="button">copiar</button><pre><code><i>// helperA.ts</i>
+import { b } from './helperB';
+export const a = () =&gt; b() + 1;
+
+<i>// helperB.ts</i>
+import { a } from './helperA';   <i class="bad">// ✖ ciclo A → B → A</i>
+export const b = () =&gt; a() - 1;</code></pre></div>
+<p><strong>Bueno</strong> — lo compartido se extrae a un tercer módulo del que ambos dependen:</p>
+<div class="code"><button type="button">copiar</button><pre><code><i>// shared.ts</i>
+export const base = 1;
+
+<i>// helperA.ts</i>
+import { base } from './shared';   <i class="good">// ✔ A → shared ← B</i>
+
+<i>// helperB.ts</i>
+import { base } from './shared';</code></pre></div>
+<p><strong>Por qué importa:</strong> los ciclos producen los bugs más raros de diagnosticar en JavaScript: un módulo que a veces es <code>undefined</code> según el orden de carga, especialmente con Metro/React Native. También hacen imposible extraer o testear un módulo sin arrastrar al otro.</p>
+<p><strong>Cómo ignorarla legítimamente:</strong> un ciclo conocido que no puedes romper todavía — marca <strong>una</strong> de sus aristas:</p>
+<div class="code"><button type="button">copiar</button><pre><code><i>// autopsia-ignore-next-line circular-deps -- ciclo legacy models&lt;-&gt;serializers, ticket ARQ-30</i>
+import { serialize } from './serializers';</code></pre></div>
+<h2 id="feature-boundaries"><a href="#feature-boundaries">feature-boundaries</a></h2>
+<p>Garantiza el aislamiento entre módulos o features e impone el uso de APIs Públicas (<code>index.ts</code>).
+Los archivos de una feature (o fuera de ellas) no pueden importar módulos internos o privados de otra feature; deben consumir el contrato expuesto en su punto de entrada (<code>index.ts</code> o <code>public.ts</code>).</p>
+<div class="code"><button type="button">copiar</button><pre><code><i>// Mal: importando archivos internos y privados entre features</i>
+<i>// src/features/checkout/screens/CheckoutScreen.tsx</i>
+import { internalTokenHelper } from '../../auth/internal/token';
+
+<i>// Bien: consumiendo a través de la API pública</i>
+<i>// src/features/checkout/screens/CheckoutScreen.tsx</i>
+import { useAuth, AuthToken } from '../../auth';</code></pre></div>
+<p>Opcionalmente, <code>allowedCrossImports</code> permite definir qué features pueden depender entre sí:</p>
+<div class="code"><button type="button">copiar</button><pre><code>{
+  &quot;features&quot;: {
+    &quot;patterns&quot;: [&quot;src/features/*&quot;, &quot;features/*&quot;],
+    &quot;enforcePublicApi&quot;: true,
+    &quot;allowedCrossImports&quot;: {
+      &quot;checkout&quot;: [&quot;auth&quot;, &quot;catalog&quot;],
+      &quot;auth&quot;: []
+    }
+  }
+}</code></pre></div>
+<p>Con <code>&quot;isolated&quot;: true</code>, una feature tampoco puede usar otra de su misma carpeta, ni por su <code>index.ts</code>. Es la regla de slices de <a href="feature-sliced.html">Feature-Sliced Design</a>.</p>
+<h2 id="domain-purity"><a href="#domain-purity">domain-purity</a></h2>
+<p>Nivel por defecto: <code>error</code>. Se aplica a las capas llamadas <code>domain</code>, <code>core</code>, <code>entities</code>, <code>model</code> o <code>business</code>. La Dependency Rule dice que el código interior no debe conocer nada del exterior, tampoco sus formatos de datos. Esta regla cubre lo que los imports por sí solos no muestran:</p>
+<ul>
+<li>globales del entorno como <code>fetch</code>, <code>localStorage</code>, <code>window</code> o <code>document</code>, y JSX;</li>
+<li>imports solo de tipos desde una capa que no está en <code>allowedDependencies</code>.</li>
+</ul>
+<div class="code"><button type="button">copiar</button><pre><code><i>// Malo: src/domain/usecases/getUser.ts</i>
+import type { UserRow } from '../../data/schema';
+export const getUser = (id: string): Promise&lt;UserRow&gt; =&gt; fetch(`/users/${id}`).then((r) =&gt; r.json());
+
+<i>// Bueno: el dominio declara el contrato y una capa exterior lo implementa</i>
+export interface User { id: string; name: string }
+export interface UserRepository { byId(id: string): Promise&lt;User&gt; }
+export const getUser = (id: string, users: UserRepository) =&gt; users.byId(id);</code></pre></div>
+<h2 id="react-hooks"><a href="#react-hooks">react-hooks</a></h2>
+<p>Nivel por defecto: <code>error</code>. React identifica los hooks por su orden de llamada, así que estos patrones rompen la app:</p>
+<ul>
+<li>un hook dentro de una condición, un bucle o un callback, o después de un <code>return</code> temprano;</li>
+<li>un <code>useEffect</code> sin arreglo de dependencias que cambia el estado: renderiza sin parar.</li>
+</ul>
+<div class="code"><button type="button">copiar</button><pre><code><i>// Malo</i>
+if (!user) return null;
+const [open, setOpen] = useState(false);
+
+<i>// Bueno: los hooks primero</i>
+const [open, setOpen] = useState(false);
+if (!user) return null;</code></pre></div>
+<p>No comprueba que el arreglo de dependencias esté completo. Para eso mantén <code>eslint-plugin-react-hooks</code>.</p>
+<h2 id="bug-risk"><a href="#bug-risk">bug-risk</a></h2>
+<p>Nivel por defecto: <code>warning</code>. Código que compila y suele fallar al ejecutarse:</p>
+<div class="table"><table><thead><tr><th>Patrón</th><th>Qué pasa</th></tr></thead><tbody><tr><td>Promesa sin <code>await</code>, <code>.catch()</code> ni <code>void</code></td><td>Si falla, nadie se entera</td></tr><tr><td><code>lista.forEach(async …)</code>, y también <code>filter</code>, <code>some</code>, <code>every</code>, <code>find</code> y <code>sort</code></td><td>Nada espera a las promesas; en <code>filter</code> siempre son verdaderas</td></tr><tr><td><code>new Promise(async …)</code></td><td>Los errores se pierden y la promesa no termina nunca</td></tr><tr><td>JSX en <code>.map()</code> sin <code>key</code>, o <code>key={index}</code> en una lista que cambia</td><td>Las filas intercambian su estado</td></tr><tr><td><code>{items.length &amp;&amp; &lt;Lista /&gt;}</code></td><td>Pinta un <code>0</code>; en React Native, fuera de <code>&lt;Text&gt;</code>, la app se cierra</td></tr><tr><td><code>items.push(x); setItems(items)</code></td><td>React no ve el cambio</td></tr><tr><td><code>if (estado = &#39;ok&#39;)</code></td><td>Asigna en vez de comparar</td></tr></tbody></table></div>
+<p>Las promesas sueltas solo se marcan cuando el análisis puede seguir la función llamada. Para una cobertura total activa <code>@typescript-eslint/no-floating-promises</code>.</p>
+<h2 id="security"><a href="#security">security</a></h2>
+<p>Nivel por defecto: <code>error</code>.</p>
+<div class="table"><table><thead><tr><th>Patrón</th><th>Opción más segura</th></tr></thead><tbody><tr><td><code>dangerouslySetInnerHTML</code>, <code>innerHTML</code>, <code>insertAdjacentHTML</code> o <code>document.write</code> con valores sin sanear</td><td>Texto normal, o DOMPurify</td></tr><tr><td><code>eval</code>, <code>new Function</code>, <code>setTimeout(&#39;código&#39;)</code></td><td>Una función o un mapa de operaciones</td></tr><tr><td>Tokens o contraseñas en <code>localStorage</code> / <code>sessionStorage</code></td><td>Una cookie <code>HttpOnly</code>, <code>Secure</code> y <code>SameSite</code></td></tr><tr><td>Secretos en variables públicas (<code>VITE_</code>, <code>NEXT_PUBLIC_</code>, <code>EXPO_PUBLIC_</code>…)</td><td>Leerlos solo en el servidor</td></tr><tr><td><code>postMessage(datos, &#39;*&#39;)</code></td><td>El origen exacto del destinatario</td></tr><tr><td>Tokens, contraseñas o valores de sesión creados con <code>Math.random()</code></td><td><code>crypto.randomUUID()</code></td></tr></tbody></table></div>
+<p>Busca patrones; no es una auditoría de seguridad: no sigue los datos entre archivos ni revisa tus dependencias.</p>
+<h2 id="clean-code"><a href="#clean-code">clean-code</a></h2>
+<p>Nivel por defecto: <code>warning</code>. Los límites se cambian en <a href="configuration.html#plataforma-y-límites"><code>limits</code></a>.</p>
+<div class="table"><table><thead><tr><th>Comprobación</th><th>Límite por defecto</th></tr></thead><tbody><tr><td>Líneas de código por función que no es componente ni hook</td><td>60</td></tr><tr><td>Líneas de código por archivo</td><td>500</td></tr><tr><td>Complejidad cognitiva por función</td><td>15</td></tr><tr><td>Bloques anidados</td><td>4</td></tr><tr><td>Parámetros</td><td>4</td></tr><tr><td><code>any</code> explícito, <code>@ts-ignore</code>, <code>@ts-nocheck</code></td><td>no permitidos</td></tr><tr><td>Copias exactas de una función</td><td>no permitidas</td></tr></tbody></table></div>
+<p>Las líneas vacías y los comentarios no cuentan. La complejidad cognitiva mide cuánto cuesta seguir el flujo: anidar pesa más que una serie plana de condiciones. Antes de subir el límite, prueba con returns tempranos y funciones con nombre. Los nombres y la calidad del diseño siguen necesitando revisión humana.</p>
+<h2 id="unused-export"><a href="#unused-export">unused-export</a></h2>
+<p>Nivel por defecto: <code>warning</code>. Una función, clase o constante exportada que ningún otro archivo importa. Hace creer que algo depende de ella y nadie se atreve a cambiarla.</p>
+<div class="code"><button type="button">copiar</button><pre><code><i>// src/domain/price.ts</i>
+export const formatPrice = (n: number) =&gt; `$${n}`;  <i class="good">// se usa en una pantalla ✔</i>
+export const roundPrice = (n: number) =&gt; Math.round(n);  <i class="bad">// ✖ nadie la importa</i></code></pre></div>
+<p>Quita <code>export</code> si solo se usa dentro del archivo, o bórrala. Para evitar falsas alarmas no mira:</p>
+<ul>
+<li>archivos que nadie importa, porque pueden ser una ruta o el punto de entrada;</li>
+<li>los <code>index.ts</code>, los tipos y los <code>export default</code>;</li>
+<li>nombres que aparecen en tus tests o en archivos que la configuración ignora.</li>
+</ul>
+<p><a id="memory-leak"></a><a id="render-bottleneck"></a><a id="runtime-safety"></a><a id="scrollview-map"></a><a id="flatlist-performance"></a><a id="component-size"></a></p>
+<h2 id="reglas-de-react-native-y-calidad"><a href="#reglas-de-react-native-y-calidad">Reglas de React Native y calidad</a></h2>
+<p>Todas son <code>warning</code> por defecto. Las propias de React Native no se ejecutan en paquetes web.</p>
+<div class="table"><table><thead><tr><th>Regla</th><th>Detecta</th></tr></thead><tbody><tr><td><code>memory-leak</code></td><td>Temporizadores, suscripciones o <code>Animated.loop()</code> en un <code>useEffect</code> que no se limpian al desmontar</td></tr><tr><td><code>render-bottleneck</code></td><td><code>value={{…}}</code> en un Provider sin <code>useMemo</code>, <code>.filter().map()</code> dentro del JSX, animaciones sin <code>useNativeDriver</code>, <code>console.log</code> en producción y <a href="#estado-derivado">estado derivado</a></td></tr><tr><td><code>runtime-safety</code></td><td><code>JSON.parse()</code> sin <code>try/catch</code>, <code>catch {}</code> vacíos, cargas que no terminan, <code>.sort()</code> sobre el estado y tokens en <code>AsyncStorage</code></td></tr><tr><td><code>scrollview-map</code></td><td>Listas dinámicas con <code>.map()</code> dentro de un <code>ScrollView</code></td></tr><tr><td><code>flatlist-performance</code></td><td><code>FlatList</code> sin <code>keyExtractor</code> o con <code>renderItem</code> creado en línea</td></tr><tr><td><code>component-size</code></td><td>Componentes o hooks que pasan del límite de líneas</td></tr></tbody></table></div>
+<p><a id="estado-derivado"></a></p>
+<h3 id="estado-derivado"><a href="#estado-derivado">Estado derivado</a></h3>
+<p>Un efecto que solo copia al estado algo que ya se puede calcular muestra primero el valor viejo y renderiza dos veces:</p>
+<div class="code"><button type="button">copiar</button><pre><code><i>// Malo</i>
+const [total, setTotal] = useState(0);
+useEffect(() =&gt; { setTotal(items.length); }, [items]);
+
+<i>// Bueno</i>
+const total = items.length;</code></pre></div>
+<p>Solo se avisa cuando el valor sale entero de las dependencias y nada más cambia ese estado.</p>
+<p><a id="ignore-comments"></a></p>
+<h2 id="comentarios-de-escape-referencia"><a href="#comentarios-de-escape-referencia">Comentarios de escape (referencia)</a></h2>
+<div class="code"><button type="button">copiar</button><pre><code><i>// autopsia-ignore-next-line &lt;regla&gt; [-- razón]   → suprime esa regla en la línea siguiente</i>
+<i>// autopsia-ignore-file &lt;regla&gt; [-- razón]        → suprime esa regla en todo el archivo (ponlo al inicio)</i></code></pre></div>
+<ul>
+<li>El nombre de regla es el de los títulos de esta página, por ejemplo <code>dependency-direction</code> o <code>clean-code</code>.</li>
+<li><strong>Sin nombre de regla se suprimen TODAS las reglas</strong> en esa línea/archivo. Funciona, pero es mala práctica: nombra la regla y deja la razón tras <code>--</code> para que la excepción quede documentada y revisable.</li>
+<li>Las violaciones suprimidas no se listan en el reporte; solo se muestra el conteo: <code>N suprimida(s) con comentarios autopsia-ignore</code>.</li>
+</ul>
+<p>¿Cuándo usar cada mecanismo?</p>
+<div class="table"><table><thead><tr><th>Situación</th><th>Herramienta</th></tr></thead><tbody><tr><td>Deuda heredada masiva al adoptar la herramienta</td><td><a href="index.html#adopting-autopsia-in-a-legacy-project">Baseline</a></td></tr><tr><td>Excepción puntual y justificada en una línea</td><td><code>autopsia-ignore-next-line</code> con regla y razón</td></tr><tr><td>Una regla no aplica (aún) a tu proyecto</td><td><code>&quot;rules&quot;: { &quot;&lt;regla&gt;&quot;: &quot;warning&quot; }</code> u <code>&quot;off&quot;</code> en el <a href="configuration.html">config</a></td></tr></tbody></table></div>
+<h2 id="imports-de-tipos"><a href="#imports-de-tipos">Imports de tipos</a></h2>
+<p>Se excluyen imports explícitos de tipos y bindings ordinarios resueltos exclusivamente a interfaces o aliases de tipos. Se siguen alias y reexportaciones con nombres. Si una declaración mezcla tipos y valores, conserva su arista completa. Clases, enums, namespaces, <code>export *</code>, imports de efectos secundarios y símbolos inciertos conservan dependencias.</p>
+<p>La evidencia permanece en JSON como <code>typeOnly</code>; las reglas y el grafo de ejecución la excluyen. No se reescribe tu código ni se reproduce todo el comportamiento de Metro.</p>
+
+<p class="edit"><a href="https://github.com/SanBenito12/Autopsia/edit/main/docs/rules.es.md">Proponer un cambio en esta página</a></p>
+<nav class="next"><a rel="prev" href="configuration.html">Configuración</a><a rel="next" href="ci.html">CI</a></nav>
+</main>
+</div>
+</body>
+</html>

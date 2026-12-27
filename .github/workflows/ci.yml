@@ -9,6 +9,7 @@ on:
 jobs:
   ci:
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
         node: [22, 24]
@@ -26,6 +27,12 @@ jobs:
 
       - name: Typecheck
         run: npx tsc --noEmit
+
+      - name: Autopsia audits itself
+        run: npm run scan:self
+
+      - name: Web guide is up to date
+        run: npm run docs:check
 
       - name: Tests
         run: npm test
@@ -51,3 +58,22 @@ jobs:
           node-version: 18
       - run: node dist/index.js --version
       - run: node dist/index.js scan fixtures/sample-app --html
+
+  desktop:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            desktop/package-lock.json
+      - run: npm ci
+      - run: npm ci
+        working-directory: desktop
+      - run: npm run typecheck
+        working-directory: desktop
+      - run: npm run build
+        working-directory: desktop

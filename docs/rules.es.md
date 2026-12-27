@@ -1,12 +1,10 @@
-[English](rules.md) · Español
-
-> Guía de la 0.6.0 local, aún sin publicar. [Instalación local y migración](migration-0.6.es.md).
-
 # Reglas
 
-Autopsia trae 4 reglas. Para cada una: qué detecta, un ejemplo de código que la rompe, el fix, por qué importa en una app real, y cómo ignorarla cuando hay una razón legítima.
+[English](rules.md) · Español
 
-Las 4 se configuran por proyecto en la sección `"rules"` del config:
+Autopsia comprueba arquitectura, bugs frecuentes, seguridad y clean code. Para cada regla: qué detecta, un ejemplo de código que la rompe, el fix, por qué importa en una app real, y cómo ignorarla cuando hay una razón legítima.
+
+Todas se configuran por proyecto en la sección `"rules"` del config:
 
 ```json
 "rules": {
@@ -17,9 +15,7 @@ Las 4 se configuran por proyecto en la sección `"rules"` del config:
 }
 ```
 
-Los imports `import type { … }` **no cuentan** para ninguna regla de dependencias: solo existen en tiempo de compilación y se excluyen de las reglas aunque pueden representar acoplamiento de diseño. Los barrels (`index.ts`) se resuelven al archivo real, así que re-exportar una violación no la "lava".
-
----
+Los imports `import type { … }` **no cuentan** para las reglas de dependencias, porque solo existen en tiempo de compilación. La excepción es [`domain-purity`](#domain-purity): en el dominio, un tipo ajeno también acopla el diseño. Los barrels (`index.ts`) se resuelven al archivo real, así que re-exportar una violación no la "lava".
 
 ## dependency-direction
 
@@ -121,11 +117,9 @@ import { SentryLogger } from '../../infrastructure/logging/SentryLogger';
 
 La trampa a evitar es la cuarta opción silenciosa: apagar la regla entera porque el logger la dispara. Usa la excepción puntual, no `"off"`.
 
----
-
 ## direct-data-access
 
-**Qué detecta:** archivos de las capas listadas en `noDirectDataAccessIn` (típicamente `presentation`) importando módulos de red/datos (`dataAccessModules`: axios, Supabase, AsyncStorage…).
+**Qué detecta:** archivos de las capas listadas en `noDirectDataAccessIn` (típicamente `presentation`) importando módulos de red/datos (`dataAccessModules`: axios, Supabase, AsyncStorage…) o usando directamente `fetch`, `XMLHttpRequest`, `WebSocket`, `localStorage`, `sessionStorage` o `indexedDB`.
 
 **Malo** — la pantalla hace la petición ella misma:
 
@@ -162,8 +156,6 @@ export class EventRepository {
 // autopsia-ignore-next-line direct-data-access -- pantalla de debug interna, no producción
 import axios from 'axios';
 ```
-
----
 
 ## forbidden-external
 
@@ -207,8 +199,6 @@ import { addDays } from 'date-fns';
 
 (La alternativa más limpia: quitar ese módulo del `forbiddenExternal` de la capa si la decisión es permanente.)
 
----
-
 ## circular-deps
 
 **Qué detecta:** ciclos de imports — `A → B → A`, o cadenas más largas `A → B → C → A`. Se reporta cada ciclo una sola vez.
@@ -247,8 +237,6 @@ import { base } from './shared';
 import { serialize } from './serializers';
 ```
 
----
-
 ## feature-boundaries
 
 Garantiza el aislamiento entre módulos o features e impone el uso de APIs Públicas (`index.ts`).
@@ -279,7 +267,138 @@ Opcionalmente, `allowedCrossImports` permite definir qué features pueden depend
 }
 ```
 
----
+Con `"isolated": true`, una feature tampoco puede usar otra de su misma carpeta, ni por su `index.ts`. Es la regla de slices de [Feature-Sliced Design](recipes/feature-sliced.es.md).
+
+## domain-purity
+
+Nivel por defecto: `error`. Se aplica a las capas llamadas `domain`, `core`, `entities`, `model` o `business`. La Dependency Rule dice que el código interior no debe conocer nada del exterior, tampoco sus formatos de datos. Esta regla cubre lo que los imports por sí solos no muestran:
+
+- globales del entorno como `fetch`, `localStorage`, `window` o `document`, y JSX;
+- imports solo de tipos desde una capa que no está en `allowedDependencies`.
+
+```ts
+// Malo: src/domain/usecases/getUser.ts
+import type { UserRow } from '../../data/schema';
+export const getUser = (id: string): Promise<UserRow> => fetch(`/users/${id}`).then((r) => r.json());
+
+// Bueno: el dominio declara el contrato y una capa exterior lo implementa
+export interface User { id: string; name: string }
+export interface UserRepository { byId(id: string): Promise<User> }
+export const getUser = (id: string, users: UserRepository) => users.byId(id);
+```
+
+## react-hooks
+
+Nivel por defecto: `error`. React identifica los hooks por su orden de llamada, así que estos patrones rompen la app:
+
+- un hook dentro de una condición, un bucle o un callback, o después de un `return` temprano;
+- un `useEffect` sin arreglo de dependencias que cambia el estado: renderiza sin parar.
+
+```tsx
+// Malo
+if (!user) return null;
+const [open, setOpen] = useState(false);
+
+// Bueno: los hooks primero
+const [open, setOpen] = useState(false);
+if (!user) return null;
+```
+
+No comprueba que el arreglo de dependencias esté completo. Para eso mantén `eslint-plugin-react-hooks`.
+
+## bug-risk
+
+Nivel por defecto: `warning`. Código que compila y suele fallar al ejecutarse:
+
+| Patrón | Qué pasa |
+|---|---|
+| Promesa sin `await`, `.catch()` ni `void` | Si falla, nadie se entera |
+| `lista.forEach(async …)`, y también `filter`, `some`, `every`, `find` y `sort` | Nada espera a las promesas; en `filter` siempre son verdaderas |
+| `new Promise(async …)` | Los errores se pierden y la promesa no termina nunca |
+| JSX en `.map()` sin `key`, o `key={index}` en una lista que cambia | Las filas intercambian su estado |
+| `{items.length && <Lista />}` | Pinta un `0`; en React Native, fuera de `<Text>`, la app se cierra |
+| `items.push(x); setItems(items)` | React no ve el cambio |
+| `if (estado = 'ok')` | Asigna en vez de comparar |
+
+Las promesas sueltas solo se marcan cuando el análisis puede seguir la función llamada. Para una cobertura total activa `@typescript-eslint/no-floating-promises`.
+
+## security
+
+Nivel por defecto: `error`.
+
+| Patrón | Opción más segura |
+|---|---|
+| `dangerouslySetInnerHTML`, `innerHTML`, `insertAdjacentHTML` o `document.write` con valores sin sanear | Texto normal, o DOMPurify |
+| `eval`, `new Function`, `setTimeout('código')` | Una función o un mapa de operaciones |
+| Tokens o contraseñas en `localStorage` / `sessionStorage` | Una cookie `HttpOnly`, `Secure` y `SameSite` |
+| Secretos en variables públicas (`VITE_`, `NEXT_PUBLIC_`, `EXPO_PUBLIC_`…) | Leerlos solo en el servidor |
+| `postMessage(datos, '*')` | El origen exacto del destinatario |
+| Tokens, contraseñas o valores de sesión creados con `Math.random()` | `crypto.randomUUID()` |
+
+Busca patrones; no es una auditoría de seguridad: no sigue los datos entre archivos ni revisa tus dependencias.
+
+## clean-code
+
+Nivel por defecto: `warning`. Los límites se cambian en [`limits`](configuration.es.md#plataforma-y-límites).
+
+| Comprobación | Límite por defecto |
+|---|---|
+| Líneas de código por función que no es componente ni hook | 60 |
+| Líneas de código por archivo | 500 |
+| Complejidad cognitiva por función | 15 |
+| Bloques anidados | 4 |
+| Parámetros | 4 |
+| `any` explícito, `@ts-ignore`, `@ts-nocheck` | no permitidos |
+| Copias exactas de una función | no permitidas |
+
+Las líneas vacías y los comentarios no cuentan. La complejidad cognitiva mide cuánto cuesta seguir el flujo: anidar pesa más que una serie plana de condiciones. Antes de subir el límite, prueba con returns tempranos y funciones con nombre. Los nombres y la calidad del diseño siguen necesitando revisión humana.
+
+## unused-export
+
+Nivel por defecto: `warning`. Una función, clase o constante exportada que ningún otro archivo importa. Hace creer que algo depende de ella y nadie se atreve a cambiarla.
+
+```ts
+// src/domain/price.ts
+export const formatPrice = (n: number) => `$${n}`;  // se usa en una pantalla ✔
+export const roundPrice = (n: number) => Math.round(n);  // ✖ nadie la importa
+```
+
+Quita `export` si solo se usa dentro del archivo, o bórrala. Para evitar falsas alarmas no mira:
+
+- archivos que nadie importa, porque pueden ser una ruta o el punto de entrada;
+- los `index.ts`, los tipos y los `export default`;
+- nombres que aparecen en tus tests o en archivos que la configuración ignora.
+
+<a id="memory-leak"></a><a id="render-bottleneck"></a><a id="runtime-safety"></a><a id="scrollview-map"></a><a id="flatlist-performance"></a><a id="component-size"></a>
+
+## Reglas de React Native y calidad
+
+Todas son `warning` por defecto. Las propias de React Native no se ejecutan en paquetes web.
+
+| Regla | Detecta |
+|---|---|
+| `memory-leak` | Temporizadores, suscripciones o `Animated.loop()` en un `useEffect` que no se limpian al desmontar |
+| `render-bottleneck` | `value={{…}}` en un Provider sin `useMemo`, `.filter().map()` dentro del JSX, animaciones sin `useNativeDriver`, `console.log` en producción y [estado derivado](#estado-derivado) |
+| `runtime-safety` | `JSON.parse()` sin `try/catch`, `catch {}` vacíos, cargas que no terminan, `.sort()` sobre el estado y tokens en `AsyncStorage` |
+| `scrollview-map` | Listas dinámicas con `.map()` dentro de un `ScrollView` |
+| `flatlist-performance` | `FlatList` sin `keyExtractor` o con `renderItem` creado en línea |
+| `component-size` | Componentes o hooks que pasan del límite de líneas |
+
+<a id="estado-derivado"></a>
+### Estado derivado
+
+Un efecto que solo copia al estado algo que ya se puede calcular muestra primero el valor viejo y renderiza dos veces:
+
+```tsx
+// Malo
+const [total, setTotal] = useState(0);
+useEffect(() => { setTotal(items.length); }, [items]);
+
+// Bueno
+const total = items.length;
+```
+
+Solo se avisa cuando el valor sale entero de las dependencias y nada más cambia ese estado.
 
 <a id="ignore-comments"></a>
 ## Comentarios de escape (referencia)
@@ -289,7 +408,7 @@ Opcionalmente, `allowedCrossImports` permite definir qué features pueden depend
 // autopsia-ignore-file <regla> [-- razón]        → suprime esa regla en todo el archivo (ponlo al inicio)
 ```
 
-- El nombre de regla es el de los títulos de esta página (`dependency-direction`, `direct-data-access`, `forbidden-external`, `circular-deps`).
+- El nombre de regla es el de los títulos de esta página, por ejemplo `dependency-direction` o `clean-code`.
 - **Sin nombre de regla se suprimen TODAS las reglas** en esa línea/archivo. Funciona, pero es mala práctica: nombra la regla y deja la razón tras `--` para que la excepción quede documentada y revisable.
 - Las violaciones suprimidas no se listan en el reporte; solo se muestra el conteo: `N suprimida(s) con comentarios autopsia-ignore`.
 
@@ -301,14 +420,8 @@ Opcionalmente, `allowedCrossImports` permite definir qué features pueden depend
 | Excepción puntual y justificada en una línea | `autopsia-ignore-next-line` con regla y razón |
 | Una regla no aplica (aún) a tu proyecto | `"rules": { "<regla>": "warning" }` u `"off"` en el [config](configuration.es.md) |
 
-## Idioma y alcance
-
-La salida predeterminada está en inglés. Usa `--lang es` antes o después de `scan` o `init` para mostrar español, incluido el HTML. El JSON y baseline v1 mantienen sus mensajes canónicos en español para conservar compatibilidad; los metadatos `diagnostic` son opcionales. Los reportes antiguos sin ellos muestran su texto original.
-
-Autopsia comprueba dependencias contra reglas configuradas. No certifica toda la arquitectura ni detecta llamadas globales a `fetch()`. Los imports exclusivamente de tipos se excluyen de las reglas.
-
-## Tipos y evidencia en 0.6
+## Imports de tipos
 
 Se excluyen imports explícitos de tipos y bindings ordinarios resueltos exclusivamente a interfaces o aliases de tipos. Se siguen alias y reexportaciones con nombres. Si una declaración mezcla tipos y valores, conserva su arista completa. Clases, enums, namespaces, `export *`, imports de efectos secundarios y símbolos inciertos conservan dependencias.
 
-Esto puede resolver ciclos aparentes de versiones anteriores. La evidencia permanece en JSON como `typeOnly`; las reglas y el grafo de ejecución la excluyen. No se reescribe tu código ni se reproduce todo el comportamiento de Metro.
+La evidencia permanece en JSON como `typeOnly`; las reglas y el grafo de ejecución la excluyen. No se reescribe tu código ni se reproduce todo el comportamiento de Metro.

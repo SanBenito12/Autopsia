@@ -4,6 +4,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const vm = require('node:vm');
+const parseJson = require('./parse-json.cjs');
 const root = path.resolve(__dirname, '..');
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'autopsia-package-'));
 function npm(args, cwd) {
@@ -15,10 +16,10 @@ function npm(args, cwd) {
 }
 try {
   // npm <= 11 prints an array; npm 12 prints an object keyed by package name.
-  const packOutput = JSON.parse(npm(['pack', '--ignore-scripts', '--json', '--pack-destination', temp], root));
+  const packOutput = parseJson(npm(['pack', '--ignore-scripts', '--json', '--pack-destination', temp], root), 'npm pack');
   const packed = Array.isArray(packOutput) ? packOutput[0] : Object.values(packOutput)[0];
   npm(['install', '--ignore-scripts', '--no-audit', '--no-fund', '--prefer-offline', '--prefix', temp, path.join(temp, packed.filename)], temp);
-  const installed = path.join(temp, 'node_modules', 'autopsia-rn');
+  const installed = path.join(temp, 'node_modules', require('../package.json').name);
   const cli = path.join(installed, 'dist', 'index.js');
   const run = (args) => spawnSync(process.execPath, [cli, ...args], { cwd: temp, encoding: 'utf8' });
   assert.equal(run(['--version']).stdout.trim(), require('../package.json').version);

@@ -1,20 +1,97 @@
 /**
  * API programática sin efectos al importarse (a diferencia de index.ts, que
- * arranca la CLI). La consume la app de escritorio.
+ * arranca la CLI). Conecta los casos de uso con el disco, el compilador y los
+ * procesos reales. La consumen la CLI y la app de escritorio.
  */
-export { scanProject } from './scan';
-export type { ScanProjectOptions, ScanOutcome, ScanSuccess, ScanError, ScanErrorCode } from './scan';
-export { diagnose } from './doctor';
-export type { DoctorReport, DoctorIssue } from './doctor';
-export { initProject, measureConfigCoverage } from './init';
-export type { InitOptions, InitResult, InitCoverage, DetectedLayer } from './init';
-export { saveBaseline, loadBaseline, baselinePath, BASELINE_FILE } from './baseline';
-export { compareReports, loadReport } from './compare';
-export { generateHtml, violationEdges } from './viewer';
-export { analysisCoveragePercent } from './reporter';
-export { startWatcher } from './watcher';
-export { ALL_RULES } from './rules/run';
-export { computeReadiness, computeFeatureHealth, inferFeatureOrFlow, ARCH_RULES, UI_QUALITY_RULES } from './readiness';
-export { present, setLocale, getLocale, format } from './i18n';
-export type { Locale } from './i18n';
-export * from './types';
+import { isDeepStrictEqual } from 'node:util';
+import { createGraphSession } from './infrastructure/scanner';
+import * as path from 'path';
+import * as doctor from './application/doctor';
+import * as init from './application/init';
+import { Ports } from './application/ports';
+import * as files from './application/project-files';
+import * as scan from './application/scan';
+import * as ci from './application/setup-ci';
+import * as verify from './application/verify';
+import { AutopsiaConfig, ScanResult, Violation } from './domain/types';
+import { analyzer } from './infrastructure/analyzer';
+import { runCommand } from './infrastructure/command-runner';
+import { loadD3 } from './infrastructure/d3-assets';
+import { openFolder } from './infrastructure/project-folder';
+import { renderHtml } from './presentation/viewer';
+
+const ports: Ports = { openFolder, analyzer, runCommand };
+
+export const scanProject = (scanPath: string, options?: scan.ScanProjectOptions): scan.ScanOutcome =>
+  scan.scanProject(ports, scanPath, options);
+export const diagnose = (root: string, config?: string, tsconfig?: string): doctor.DoctorReport =>
+  doctor.diagnose(ports, root, config, tsconfig);
+export const initProject = (root: string, force?: boolean, options?: init.InitOptions): init.InitResult =>
+  init.initProject(ports, root, force, options);
+export const measureConfigCoverage = (root: string, config: AutopsiaConfig): init.InitCoverage =>
+  init.measureConfigCoverage(ports, root, config);
+export const verifyProject = (root: string, options?: verify.VerifyOptions): Promise<verify.VerifyReport> =>
+  verify.verifyProject(ports, root, options);
+export const setupCi = (root: string, options?: { force?: boolean; dryRun?: boolean }): ci.SetupCiResult =>
+  ci.setupCi(openFolder(root), options);
+export const loadBaseline = (root: string) => files.loadBaseline(openFolder(root));
+export const saveBaseline = (root: string, violations: Violation[]): string => files.saveBaseline(openFolder(root), violations);
+/** La ruta es relativa a la carpeta actual, como cualquier argumento de la CLI. */
+export const loadReport = (file: string): ScanResult => files.loadReport(openFolder(path.resolve()), file);
+export const loadTsconfigIssues = (root: string) => analyzer.loadTsconfig(root).issues;
+export const generateHtml = (result: ScanResult): string => renderHtml(result, loadD3());
+
+export type { DoctorIssue, DoctorReport } from './application/doctor';
+export type { InitCoverage, InitOptions, InitPreset, InitResult } from './application/init';
+export type { DetectedLayer } from './application/init/layer-detection';
+export type { ScanError, ScanErrorCode, ScanOutcome, ScanProjectOptions, ScanSuccess } from './application/scan';
+export type { VerifyOptions, VerifyReport, VerifyStep, VerifyVerdict } from './application/verify';
+export { baselinePath } from './application/project-files';
+export { BASELINE_FILE } from './domain/baseline';
+export { compareReports } from './domain/comparison';
+export { analysisCoveragePercent } from './domain/coverage';
+export { ARCH_RULES, CLEAN_CODE_RULES, computeFeatureHealth, computeReadiness, inferFeatureOrFlow, UI_QUALITY_RULES } from './domain/readiness';
+export { ALL_RULES } from './domain/rules/run';
+export * from './domain/types';
+export { openInBrowser } from './infrastructure/browser';
+export { startWatcher } from './infrastructure/watcher';
+export { violationEdges } from './presentation/viewer';
+export { format, getLocale, present, setLocale } from './shared/i18n';
+export type { Locale } from './shared/i18n';
+export { affectedByLayer } from './domain/health';
+
+function comparable(outcome: scan.ScanOutcome) {
+  return outcome.ok ? { ...outcome, result: { ...outcome.result, scannedAt: '' } } : outcome;
+}
+
+/** La sesión solo conserva el último proyecto. scanProject siempre comienza desde cero. */
+export function createScanSession(mode = process.env.AUTOPSIA_INCREMENTAL) {
+  const cache = createGraphSession();
+  const local = { ...ports, analyzer: { ...analyzer, analyze: cache.analyze } };
+  let disabled = mode === 'off';
+  function disable() {
+    cache.clear();
+    disabled = true;
+  }
+  function run(target: string, options: scan.ScanProjectOptions = {}): scan.ScanOutcome {
+    if (disabled) return scanProject(target, options);
+    const silent = { ...options, onScanStart: undefined };
+    let outcome: scan.ScanOutcome;
+    try {
+      outcome = scan.scanProject(local, target, options);
+    } catch {
+      disable();
+      return scanProject(target, silent);
+    }
+    if (!outcome.ok) cache.clear();
+    if (mode !== 'verify') return outcome;
+    const reference = scanProject(target, silent);
+    if (!isDeepStrictEqual(comparable(reference), comparable(outcome))) disable();
+    return reference;
+  }
+  return {
+    scan: run, clear: cache.clear,
+    get reused() { return cache.reused; },
+    get disabled() { return disabled; },
+  };
+}

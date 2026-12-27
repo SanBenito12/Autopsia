@@ -2,9 +2,10 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { computeAnalysisCoverage, validateConfig } from '../src/analysis';
-import { buildGraph } from '../src/scanner';
-import { AutopsiaConfig } from '../src/types';
+import { validateConfig } from '../src/domain/config-validation';
+import { computeAnalysisCoverage } from '../src/domain/coverage';
+import { AutopsiaConfig } from '../src/domain/types';
+import { buildGraph } from '../src/infrastructure/scanner';
 
 let root: string;
 
@@ -41,6 +42,14 @@ describe('dependencias completas del scanner', () => {
     expect(coverage.resolvedInternalDependencies).toBe(1);
     expect(coverage.issues).toContainEqual(expect.objectContaining({kind: 'unanalyzable-import', line: 2}));
   });
+  it('un import a dist/ sin compilar no es un import roto; si dist/ existe, sí', () => {
+    write('src/presentation/run.ts', "import { api } from '../../dist/api';\nimport { gone } from '../domain/gone';\nconsole.info(api, gone);\n");
+    const broken = () => buildGraph(root, config).flatMap((node) => (node.dependencies ?? []).filter((d) => !d.resolved).map((d) => d.specifier));
+    expect(broken()).toEqual(['../domain/gone']);
+    write('dist/other.js', 'export {};\n');
+    expect(broken()).toEqual(['../../dist/api', '../domain/gone']);
+  });
+
   it('registra imports, reexports, require e import dinámico con línea', () => {
     write('src/domain/value.ts', 'export const value = 1;\n');
     write(

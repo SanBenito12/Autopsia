@@ -1,41 +1,54 @@
 import { utilityProcess, UtilityProcess } from 'electron';
 import * as path from 'path';
+import type { EngineResult } from '../shared/types';
+import type { EngineOperations } from './engine';
 
-type Pending = { resolve: (value: any) => void };
+type Operation = keyof EngineOperations;
+type Outcome<Op extends Operation> = ReturnType<EngineOperations[Op]>;
+type Reply = { id: number } & EngineResult<unknown>;
 
 /** Cliente del proceso utilitario engine.js; lo relanza si se cae. */
 export class EngineClient {
   private child: UtilityProcess | null = null;
-  private pending = new Map<number, Pending>();
+  private readonly pending = new Map<number, (result: EngineResult<unknown>) => void>();
   private nextId = 1;
 
-  private ensure(): UtilityProcess {
-    if (this.child) return this.child;
-    const child = utilityProcess.fork(path.join(__dirname, 'engine.js'), [], { serviceName: 'Autopsia Engine' });
-    child.on('message', (msg: { id: number; ok: boolean; value?: unknown; message?: string }) => {
-      const entry = this.pending.get(msg.id);
-      if (!entry) return;
-      this.pending.delete(msg.id);
-      entry.resolve(msg.ok ? { ok: true, value: msg.value } : { ok: false, message: msg.message });
-    });
-    child.on('exit', (code) => {
-      this.child = null;
-      for (const entry of this.pending.values()) entry.resolve({ ok: false, message: `Engine stopped (code ${code})` });
-      this.pending.clear();
-    });
-    this.child = child;
-    return child;
-  }
-
-  call<T>(op: string, ...args: unknown[]): Promise<{ ok: true; value: T } | { ok: false; message: string }> {
+  /** Pide una operación del motor; un fallo llega como `ok: false`, nunca como excepción. */
+  call<Op extends Operation>(op: Op, ...args: Parameters<EngineOperations[Op]>): Promise<EngineResult<Outcome<Op>>> {
     const id = this.nextId++;
     return new Promise((resolve) => {
-      this.pending.set(id, { resolve });
-      this.ensure().postMessage({ id, op, args });
+      // El motor responde a cada id con el valor de la operación pedida.
+      this.pending.set(id, (result) => resolve(result as EngineResult<Outcome<Op>>));
+      this.running().postMessage({ id, op, args });
     });
+  }
+
+  clearSession(): void {
+    if (this.child) void this.call('clearSession');
   }
 
   dispose(): void {
     this.child?.kill();
+  }
+
+  private running(): UtilityProcess {
+    this.child ??= this.start();
+    return this.child;
+  }
+
+  private start(): UtilityProcess {
+    const child = utilityProcess.fork(path.join(__dirname, 'engine.js'), [], { serviceName: 'Autopsia Engine' });
+    child.on('message', ({ id, ...result }: Reply) => this.settle(id, result));
+    child.on('exit', (code) => {
+      this.child = null;
+      for (const id of [...this.pending.keys()]) this.settle(id, { ok: false, message: `Engine stopped (code ${code})` });
+    });
+    return child;
+  }
+
+  private settle(id: number, result: EngineResult<unknown>): void {
+    const resolve = this.pending.get(id);
+    this.pending.delete(id);
+    resolve?.(result);
   }
 }

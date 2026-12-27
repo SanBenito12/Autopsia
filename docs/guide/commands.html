@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Commands — Autopsia</title>
+<meta name="description" content="Run them all from your project's folder with npx autopsia. To check another folder, add it at the end: npx autopsia view apps/mobile.">
+<meta name="theme-color" content="#0c0b0c">
+<meta property="og:title" content="Commands — Autopsia">
+<meta property="og:image" content="https://sanbenito12.github.io/Autopsia/og.png">
+<link rel="canonical" href="https://sanbenito12.github.io/Autopsia/guide/commands.html">
+<link rel="alternate" hreflang="en" href="https://sanbenito12.github.io/Autopsia/guide/commands.html">
+<link rel="alternate" hreflang="es" href="https://sanbenito12.github.io/Autopsia/guide/es/commands.html">
+<link rel="icon" href="../favicon.svg">
+<link rel="stylesheet" href="../autopsia.css">
+<link rel="stylesheet" href="../guide.css">
+<script src="../guide.js" defer></script>
+</head>
+<body class="guide" data-copied="copied" data-empty="No matches">
+<a class="skip" href="#content">Skip to content</a>
+<header class="site">
+<a class="brand" href="../index.html"><img src="../logo.svg" alt="" width="32" height="32">Autopsia</a>
+<nav aria-label="Main">
+<a href="index.html" aria-current="true">Docs</a>
+<a href="../index.html#demo">Demo</a>
+<a href="../index.html#download">Download</a>
+<a href="https://github.com/SanBenito12/Autopsia">GitHub</a>
+</nav>
+<a class="lang" href="es/commands.html" lang="es" aria-label="Español">ES</a>
+</header>
+<div class="shell">
+<div class="side">
+<input id="search" type="search" placeholder="Search the guide" aria-label="Search the guide" autocomplete="off">
+<div id="results" aria-live="polite"></div>
+<button id="contents" type="button" aria-expanded="false" hidden>Contents</button>
+<nav id="pages" aria-label="Guide">
+<h2>Start</h2>
+<ul><li><a href="index.html">Getting started</a></li>
+<li><a href="commands.html" aria-current="page">Commands</a><ul><li><a href="#every-day">Every day</a></li><li><a href="#setting-up">Setting up</a></li><li><a href="#in-ci">In CI</a></li><li><a href="#scan-every-option">scan: every option</a></li><li><a href="#language">Language</a></li><li><a href="#exit-codes">Exit codes</a></li></ul></li>
+<li><a href="desktop.html">Desktop app</a></li></ul>
+<h2>Reference</h2>
+<ul><li><a href="configuration.html">Configuration</a></li>
+<li><a href="rules.html">Rules</a></li>
+<li><a href="ci.html">CI</a></li></ul>
+<h2>Recipes</h2>
+<ul><li><a href="feature-sliced.html">Feature-Sliced Design</a></li>
+<li><a href="features.html">Isolated features</a></li>
+<li><a href="expo-router.html">Expo Router</a></li></ul>
+</nav>
+</div>
+<main id="content">
+<h1>Commands</h1>
+<p>Run them all from your project&#39;s folder with <code>npx autopsia</code>. To check another folder, add it at the end: <code>npx autopsia view apps/mobile</code>.</p>
+<h2 id="every-day"><a href="#every-day">Every day</a></h2>
+<div class="table"><table><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>autopsia</code></td><td>Checks the current folder, even with no configuration</td></tr><tr><td><code>autopsia view</code></td><td>Opens the interactive graph in the browser</td></tr><tr><td><code>autopsia watch</code></td><td>Checks again every time you save a file</td></tr><tr><td><code>autopsia accept</code></td><td>Accepts today&#39;s findings: only new ones will fail</td></tr><tr><td><code>autopsia compare before.json</code></td><td>Shows what changed since an earlier report</td></tr></tbody></table></div>
+<p>To compare, save a report first:</p>
+<div class="code"><button type="button">copy</button><pre><code>npx autopsia -o before.json
+<i># …make your changes…</i>
+npx autopsia compare before.json</code></pre></div>
+<p><code>compare</code> includes accepted findings and does not change what fails in CI.</p>
+<h2 id="setting-up"><a href="#setting-up">Setting up</a></h2>
+<div class="table"><table><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>autopsia init</code></td><td>Creates <code>autopsia.config.json</code> with the detected layers</td></tr><tr><td><code>autopsia doctor</code></td><td>Explains which files have no layer yet, and why</td></tr><tr><td><code>autopsia setup-ci</code></td><td>Creates the GitHub Actions workflow</td></tr></tbody></table></div>
+<p><code>init</code> takes <code>--preset react-native</code>, <code>expo</code>, <code>web</code> or <code>feature-sliced</code>; without it, it picks one for your project. With <code>--dry-run</code> it shows the proposal and writes nothing. It never touches an existing configuration unless you pass <code>--force</code>.</p>
+<p><code>doctor</code> only checks readiness, not the rules. The console shows up to ten problems; <code>-o doctor.json</code> saves them all.</p>
+<h2 id="in-ci"><a href="#in-ci">In CI</a></h2>
+<div class="table"><table><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>autopsia ci</code></td><td>Checks and fails if there are new errors</td></tr><tr><td><code>autopsia verify</code></td><td>The same plus the project&#39;s own types, lint and tests</td></tr></tbody></table></div>
+<p><code>verify</code> runs the scripts in your <code>package.json</code>, so use it only on projects you trust. It skips scripts that rewrite files (<code>--fix</code>, <code>--write</code>) or never end (<code>--watch</code>). If something is missing, such as tests, the result is incomplete rather than passed.</p>
+<h2 id="scan-every-option"><a href="#scan-every-option">scan: every option</a></h2>
+<p>The short commands are shortcuts for <code>scan</code>. When you need to combine options, use it directly:</p>
+<div class="table"><table><thead><tr><th>Option</th><th>What it does</th></tr></thead><tbody><tr><td><code>-c, --config &lt;file&gt;</code></td><td>Another configuration (default <code>autopsia.config.json</code>)</td></tr><tr><td><code>--tsconfig &lt;file&gt;</code></td><td>tsconfig used to resolve aliases</td></tr><tr><td><code>-o, --output &lt;file&gt;</code></td><td>Saves the full report as JSON</td></tr><tr><td><code>--html [file]</code></td><td>Creates the graph (default <code>autopsia-report.html</code>)</td></tr><tr><td><code>--open</code></td><td>Opens the graph when it finishes</td></tr><tr><td><code>--ci</code></td><td>Exits with 1 if there are new errors</td></tr><tr><td><code>--max-warnings &lt;n&gt;</code></td><td>With <code>--ci</code>, also fails on more than <code>n</code> new warnings</td></tr><tr><td><code>--compare &lt;file&gt;</code></td><td>Compares with an earlier JSON report</td></tr><tr><td><code>--update-baseline</code></td><td>Accepts the current findings</td></tr><tr><td><code>--no-baseline</code></td><td>Shows everything, accepted findings included</td></tr><tr><td><code>-w, --watch</code></td><td>Checks on every change</td></tr><tr><td><code>--format &lt;format&gt;</code></td><td><code>cli</code>, <code>github</code>, <code>json</code> or <code>sarif</code></td></tr></tbody></table></div>
+<p>With <code>json</code> and <code>sarif</code> the output is only the report, so you can pipe it into another program.</p>
+<div class="table"><table><thead><tr><th>Shortcut</th><th>Same as</th></tr></thead><tbody><tr><td><code>autopsia view</code></td><td><code>autopsia scan --html --open</code></td></tr><tr><td><code>autopsia watch</code></td><td><code>autopsia scan --watch</code></td></tr><tr><td><code>autopsia accept</code></td><td><code>autopsia scan --update-baseline</code></td></tr><tr><td><code>autopsia compare before.json</code></td><td><code>autopsia scan --compare before.json</code></td></tr><tr><td><code>autopsia ci</code></td><td><code>autopsia scan --ci</code></td></tr></tbody></table></div>
+<p>The only difference: <code>autopsia</code>, <code>view</code> and <code>watch</code> work without a configuration, using the detected layers; <code>scan</code>, <code>accept</code>, <code>compare</code> and <code>ci</code> require one.</p>
+<h2 id="language"><a href="#language">Language</a></h2>
+<p>In a terminal it follows your system language (English or Spanish). In CI and when the output is redirected it is always English, so it does not change between machines. <code>--lang en</code> or <code>--lang es</code> wins over everything else, before or after the command.</p>
+<p>JSON reports and the baseline always store the same text, whatever the language.</p>
+<h2 id="exit-codes"><a href="#exit-codes">Exit codes</a></h2>
+<div class="table"><table><thead><tr><th>Code</th><th>Meaning</th></tr></thead><tbody><tr><td><code>0</code></td><td>All good. Outside <code>ci</code>, also when there are findings</td></tr><tr><td><code>1</code></td><td>In CI, there are new errors or, with <code>strict: true</code>, the analysis is incomplete. In <code>doctor</code> and <code>verify</code>, something is missing</td></tr><tr><td><code>2</code></td><td>It could not check: the configuration is missing or invalid, or the path does not exist</td></tr></tbody></table></div>
+
+<p class="edit"><a href="https://github.com/SanBenito12/Autopsia/edit/main/docs/commands.md">Suggest a change to this page</a></p>
+<nav class="next"><a rel="prev" href="index.html">Getting started</a><a rel="next" href="desktop.html">Desktop app</a></nav>
+</main>
+</div>
+</body>
+</html>

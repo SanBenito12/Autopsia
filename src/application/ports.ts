@@ -1,0 +1,56 @@
+import { AnalysisIssue, AutopsiaConfig, FileNode, Platform, SourceInventory } from '../domain/types';
+
+/** Carpeta de un proyecto. Las rutas son relativas a ella ('' es la raíz); una absoluta se respeta. */
+export interface ProjectFolder {
+  readonly root: string;
+  exists(target: string): boolean;
+  isDirectory(target: string): boolean;
+  isFile(target: string): boolean;
+  /** Nombres ordenados de las subcarpetas; vacío si la carpeta no existe. */
+  folders(target: string): string[];
+  /** Nombres ordenados de los archivos; vacío si la carpeta no existe. */
+  files(target: string): string[];
+  readText(target: string): string;
+  /** Crea las carpetas intermedias que falten. */
+  writeText(target: string, text: string): void;
+}
+
+export interface TsconfigReport {
+  path: string;
+  issues: AnalysisIssue[];
+  malformed: boolean;
+}
+
+/** Motor que lee el código fuente del proyecto. */
+export interface SourceAnalyzer {
+  readonly typescriptVersion: string;
+  analyze(root: string, config: AutopsiaConfig, tsconfig?: string): {
+    graph: FileNode[]; inventory: SourceInventory; issues: AnalysisIssue[];
+  };
+  buildGraph(root: string, config: AutopsiaConfig, tsconfig?: string): FileNode[];
+  loadTsconfig(root: string, tsconfig?: string): TsconfigReport;
+  platformOf(root: string): Platform | undefined;
+}
+
+export interface Command {
+  label: string;
+  /** 'node' ejecuta con el mismo Node que corre Autopsia. */
+  program: string;
+  args: string[];
+}
+
+export interface CommandResult {
+  /** null si no llegó a terminar por sí mismo */
+  code: number | null;
+  timedOut: boolean;
+  output: string;
+}
+
+export type CommandRunner = (command: Command, root: string, timeoutSeconds: number) => Promise<CommandResult>;
+
+/** Todo lo que los casos de uso necesitan del exterior. */
+export interface Ports {
+  openFolder(root: string): ProjectFolder;
+  analyzer: SourceAnalyzer;
+  runCommand: CommandRunner;
+}

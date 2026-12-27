@@ -1,0 +1,79 @@
+{
+  "strict": true,
+  "ignore": ["fixtures", "tests", "demo", "desktop/release", "docs/assets", "docs/autopsia.js", "docs/clinic.js", "docs/guide", "docs/guide.js", "docs/monitor.js", "docs/xray.js"],
+  "layers": [
+    {
+      "name": "desktop-shared",
+      "patterns": ["desktop/src/shared/*"],
+      "allowedDependencies": ["domain"]
+    },
+    {
+      "name": "desktop-main",
+      "patterns": ["desktop/src/main/*", "desktop/src/preload/*"],
+      "allowedDependencies": ["composition", "desktop-shared"]
+    },
+    {
+      "name": "desktop-platform",
+      "patterns": ["desktop/src/renderer/src/platform/*"],
+      "allowedDependencies": ["desktop-shared"],
+      "forbiddenExternal": ["electron"]
+    },
+    {
+      "name": "desktop-ui",
+      "patterns": ["renderer/src/views/*", "renderer/src/components/*", "renderer/src/graph/*", "renderer/src/hooks/*", "renderer/src/lib/*"],
+      "files": ["desktop/src/renderer/src/App.tsx", "desktop/src/renderer/src/main.tsx"],
+      "allowedDependencies": ["desktop-platform", "desktop-shared"],
+      "forbiddenExternal": ["electron", "fs", "child_process"]
+    },
+    {
+      "name": "shared",
+      "patterns": ["src/shared/i18n/*"],
+      "allowedDependencies": [],
+      "forbiddenExternal": ["fs", "child_process", "ts-morph", "chalk", "commander"]
+    },
+    {
+      "name": "domain",
+      "patterns": ["src/domain/*"],
+      "allowedDependencies": ["shared"],
+      "forbiddenExternal": ["fs", "child_process", "ts-morph", "chalk", "commander"]
+    },
+    {
+      "name": "application",
+      "patterns": ["src/application/*"],
+      "allowedDependencies": ["domain", "shared"],
+      "forbiddenExternal": ["fs", "child_process", "ts-morph", "chalk", "commander"]
+    },
+    {
+      "name": "infrastructure",
+      "patterns": ["src/infrastructure/*"],
+      "allowedDependencies": ["application", "domain", "shared"],
+      "forbiddenExternal": ["chalk", "commander"]
+    },
+    {
+      "name": "presentation",
+      "patterns": ["src/presentation/*"],
+      "allowedDependencies": ["application", "domain", "shared"],
+      "forbiddenExternal": ["ts-morph", "commander"]
+    },
+    {
+      "name": "composition",
+      "files": ["src/api.ts"],
+      "allowedDependencies": ["application", "domain", "infrastructure", "presentation", "shared"]
+    },
+    {
+      "name": "cli",
+      "patterns": ["src/cli/*"],
+      "files": ["src/index.ts"],
+      "allowedDependencies": ["composition", "application", "domain", "presentation", "shared"],
+      "forbiddenExternal": ["ts-morph"]
+    },
+    {
+      "name": "tooling",
+      "patterns": ["scripts/*"],
+      "files": ["desktop/electron.vite.config.ts", "docs/benchmark.cjs"],
+      "allowedDependencies": ["composition"]
+    }
+  ],
+  "dataAccessModules": ["fs", "child_process"],
+  "noDirectDataAccessIn": ["domain", "application", "presentation", "desktop-ui"]
+}

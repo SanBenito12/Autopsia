@@ -2,12 +2,12 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { buildGraph } from '../src/scanner';
-import { runRules } from '../src/rules/run';
-import { detectConfigSmells } from '../src/smells';
-import { validateConfig } from '../src/analysis';
-import { scanProject } from '../src/scan';
-import { AutopsiaConfig } from '../src/types';
+import { scanProject } from '../src/api';
+import { validateConfig } from '../src/domain/config-validation';
+import { runRules } from '../src/domain/rules/run';
+import { detectConfigSmells } from '../src/domain/smells';
+import { AutopsiaConfig } from '../src/domain/types';
+import { buildGraph } from '../src/infrastructure/scanner';
 
 let root: string;
 const config: AutopsiaConfig = {
@@ -391,7 +391,7 @@ export function SafeLoginScreen({ items, bus }: { items: string[]; bus: { subscr
     expect(safeViolations).toEqual([]);
 
     const planIds = outcome.result.readiness?.remediationPlan?.map((s) => s.id) ?? [];
-    expect(planIds).toEqual(['runtime-safety', 'memory-leak', 'render-bottleneck']);
+    expect(planIds).toEqual(['runtime-safety', 'memory-leak', 'render-bottleneck', 'clean-code']);
   });
 
   it('detects cleartext-http, hardcoded-secret, async-effect-race and missing-keyboard-avoiding without false positives', () => {
@@ -449,7 +449,7 @@ export const MAPS_KEY = '${dummySecret}';
       `import React, { useEffect, useState } from 'react';
 import { TextInput } from 'react-native';
 
-const KeyboardAwareScreen = ({ children }: any) => children;
+const KeyboardAwareScreen = ({ children }: { children: React.ReactNode }) => children;
 const DEV_URL = 'http://localhost:3000/health';
 
 export function SafeRegisterScreen({ fetchProfile }: { fetchProfile: () => Promise<string> }) {
@@ -459,8 +459,12 @@ export function SafeRegisterScreen({ fetchProfile }: { fetchProfile: () => Promi
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
-      const res = await fetchProfile();
-      if (!cancelled) setName(res);
+      try {
+        const res = await fetchProfile();
+        if (!cancelled) setName(res);
+      } catch {
+        if (!cancelled) setName('');
+      }
     };
     load();
     return () => {

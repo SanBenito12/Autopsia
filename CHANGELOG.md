@@ -1,5 +1,59 @@
 # Changelog
 
+## [0.8.0] - Unreleased
+
+### Added
+- **Shorter name**: the package is now `autopsia`, so the command is `npx autopsia`. `autopsia-rn` keeps working and gets the same versions.
+- **Short commands**: `npx autopsia` checks the folder even without a configuration and offers to save one. `watch`, `accept`, `compare` and `ci` replace the longest `scan` options, which still work. A mistyped command suggests the closest one.
+- **Feature-Sliced Design**: `init --preset feature-sliced`, detected automatically, and `features.isolated` to keep slices from using each other.
+- **Unused exports (`unused-export`)** and **derived state** in effects (reported under `render-bottleneck`), both as warnings.
+- **SARIF output** (`--format sarif`) for GitHub's Security tab.
+- **Web guide** with search, in English and Spanish, and `llms.txt` for AI assistants.
+- Desktop app for Linux (AppImage).
+- **Clean code rule (`clean-code`)**: cognitive complexity, function and file size, nesting, parameter count, explicit `any`, TypeScript suppressions and copied functions, with configurable `limits` and a Clean Code verdict in the report.
+- **Bug, hook and security rules (`bug-risk`, `react-hooks`, `security`)**: unhandled promises, async iterators, missing keys, mutated state, conditional hooks, endless effects, unsanitized HTML, browser-stored tokens, public secrets and more.
+- **Domain purity rule (`domain-purity`)**: runtime globals, JSX and outer-layer types inside the domain.
+- **Web and JavaScript support**: `.js`, `.jsx`, `.mjs`, `.cjs`, `.mts` and `.cts` files, platform detected from the closest `package.json` (or set with `platform`), and `init --preset web`, used automatically for web projects. `.vue`, `.svelte` and `.astro` files are reported as not analyzed.
+- **`autopsia verify`**: one verdict from the scan plus the project's own type check, lint and tests. Missing evidence is reported as incomplete.
+- `scan --max-warnings <n>` and a working `scan --format json`.
+- Autopsia audits itself: `npm run scan:self` checks the CLI and the desktop app against `autopsia.config.json` in CI, with no exceptions or baseline.
+
+### Changed
+- New logo in the website, the desktop app, the HTML report and the README.
+- The HTML report and the desktop app share the website's style. The graph no longer overlaps file names.
+- The terminal uses the system's language. In CI and when the output is piped it stays in English unless you pass `--lang`.
+- `watch` and `view --watch` reuse the previous analysis, so they answer faster after each change.
+- The engine is split into domain, application, infrastructure and presentation layers connected in `src/api.ts`. Rules, messages, report formats and baselines are unchanged.
+- Scans of large projects are faster: each file's syntax tree is walked once and shared by all checks.
+- The engine uses ts-morph 29 with TypeScript 6.0 (previously 5.5), which scans large projects about 40% faster and understands newer `tsconfig.json` options. Findings are unchanged.
+- Autopsia itself is type-checked and compiled with TypeScript 7.
+
+### Fixed
+- **Fewer false alarms in real React Native apps**, checked against Rocket.Chat, Bluesky and the Obytes template:
+  - `memory-leak` accepts React Navigation's `navigation.addListener`, emitters that return the listener, lists of timers, abort signals and conditional subscriptions. A one-shot `setTimeout` outside an effect is no longer a leak.
+  - Race conditions are only reported in effects that can run again, not with `[]`.
+  - `!!items.length && …` and placeholders such as `Array(10).fill(0).map(…)` are accepted.
+  - Stories, `e2e` and hidden folders are not analyzed.
+- Imports of `dist/` or another build folder are no longer reported as broken in a project that has not been built yet.
+- On Windows, `verify` now also stops the processes started by a script that exceeds the time limit.
+- `app/` is treated as routes only with Expo Router. Otherwise it is read as the source folder, as in many React Native apps.
+- `init` requires `index.ts` in features only if the project already uses it, and lets screens use services when there is no domain layer.
+- JavaScript projects were reported as clean without being analyzed.
+- `runtime-safety` missed loading states named `setLoading`, and treated `JSON.parse` inside a `catch` as protected.
+- React Native advice was reported in web projects.
+- `@/` imports without `paths` in `tsconfig.json` were treated as npm packages.
+- GitHub annotations did not escape special characters.
+- Changing the line count of an oversized component no longer invalidates its baseline entry.
+- Long reports were cut off when the output was piped and the command exited with an error code.
+- A missing path in `doctor`, and invalid JSON in a report, baseline or `package.json`, now say which file is wrong.
+- In projects without `tsconfig.json`, unhandled promises from Node and other ambient types were only found when Autopsia ran from the project folder.
+- A truncated HTML report shows the error instead of a blank page.
+- Desktop: a failed scan no longer leaves the window loading forever, failed actions show an error, and code previews can no longer read sibling folders of the project.
+
+### Upgrade notes
+- `domain-purity`, `react-hooks` and `security` default to `error`, `direct-data-access` now includes browser storage, and JavaScript files count. A CI that passed may fail. Review the findings, then use `autopsia accept` for existing debt or set the level in `rules`.
+- `unused-export` and derived state are warnings: they do not fail CI by themselves, but they count toward `--max-warnings`. Run `autopsia accept` or set `"unused-export": "off"` if you need more time.
+
 ## [0.6.0] - 2026-10-16
 
 ### Added

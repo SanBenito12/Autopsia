@@ -2,14 +2,63 @@
 
 [English](getting-started.md) · Español
 
-> Guía de la 0.6.0 local, aún sin publicar. [Instalación local y migración](migration-0.6.es.md).
+Autopsia lee tu proyecto React Native, React o TypeScript y te dice qué dependencias rompen tu arquitectura, dónde se fuga memoria y qué patrones suelen acabar en un bug. Todo corre en tu equipo: no sube código a ningún lado.
 
-Evita nuevas violaciones sin arreglar toda la deuda heredada primero. Requiere Node 18 o superior. Ejecuta los comandos desde la raíz del proyecto.
+Necesitas Node 18 o superior. No hay que instalar nada.
+
+## 1. Revisa tu proyecto
+
+Desde la carpeta de tu app:
+
+```bash
+npx autopsia
+```
+
+Si no tienes configuración, Autopsia reconoce tus capas por el nombre de las carpetas y te ofrece guardarlas en `autopsia.config.json`. Acéptalas si encajan con tu proyecto.
+
+El resultado muestra qué parte del proyecto pudo comprobar, los hallazgos con su archivo y línea, y qué arreglar primero.
+
+## 2. Míralo como grafo
+
+```bash
+npx autopsia view
+```
+
+Abre en el navegador un archivo HTML con todos tus archivos agrupados por capa. Las líneas rojas son los imports que rompen una regla. El archivo funciona sin conexión y puedes compartirlo; antes revisa que sus rutas no digan nada privado. [Mira un ejemplo](https://sanbenito12.github.io/Autopsia/report.es.html).
+
+¿Prefieres una ventana en vez de la terminal? Usa la [app de escritorio](desktop.es.md).
+
+<a id="adopting-autopsia-in-a-legacy-project"></a>
+## 3. Acepta lo de hoy y bloquea lo nuevo
+
+No hace falta arreglar todo antes de empezar. Acepta los hallazgos actuales una vez:
+
+```bash
+npx autopsia accept
+```
+
+Eso crea `autopsia-baseline.json`. Guárdalo en Git junto a `autopsia.config.json`. A partir de ahí solo falla lo nuevo; lo aceptado sigue a la vista en cada revisión.
+
+Cuando arregles algo, ejecuta `accept` otra vez y sube el archivo en el mismo cambio. No lo automatices en CI: aceptaría también los errores nuevos.
+
+## 4. Protege tus pull requests
+
+```bash
+npx autopsia setup-ci
+```
+
+Crea el workflow de GitHub Actions. Cada pull request recibe los errores nuevos sobre la línea que los causa. Más detalles en [CI](ci.es.md).
+
+## Qué significan los resultados
+
+- **Cobertura.** Porcentaje de archivos que pertenecen a una capa. Un archivo sin capa no se compara con las reglas de dependencias, así que una cobertura baja significa que falta ajustar la configuración. `npx autopsia doctor` dice qué archivos faltan.
+- **Salud por capa.** Porcentaje de archivos sin hallazgos, incluidos los aceptados. No es una nota general de calidad.
+- **Análisis completo.** Todos los archivos tienen una sola capa y todos los imports internos se encontraron. Con `strict: true`, un análisis incompleto también falla en CI.
 
 <a id="what-is-clean-architecture"></a>
 ## ¿Qué es Clean Architecture?
 
-Organiza el código en capas con direcciones de dependencia explícitas. Una configuración habitual es:
+Separar el código en capas y decidir quién puede usar a quién:
 
 ```text
 presentation → domain ← data
@@ -17,66 +66,16 @@ presentation → domain ← data
              infrastructure
 ```
 
-La interfaz usa contratos y casos de uso del dominio. Datos e infraestructura implementan esos contratos. El dominio no importa React ni clientes de red. Son límites configurables, no una evaluación de todos los aspectos del diseño del software.
+La interfaz usa los casos de uso del dominio. Datos e infraestructura cumplen los contratos que el dominio define. El dominio no conoce React ni la red. Así puedes cambiar de API sin tocar pantallas y probar la lógica sin montar la app.
 
-## 1. Previsualiza y revisa la configuración
+Autopsia comprueba las capas que tú definas; no exige estos nombres ni esta forma.
 
-```bash
-npx autopsia-rn@0.6.0 init --preset react-native --dry-run --lang es
-# Revisa la propuesta y después guárdala:
-npx autopsia-rn@0.6.0 init --preset react-native --lang es
-```
+## Hasta dónde llega
 
-Autopsia reconoce nombres comunes bajo `src/` y `src/features/<feature>/`. El preset optativo añade application/composición y subcarpetas inequívocas de shared. Las carpetas ambiguas quedan pendientes. Omite `--preset` para conservar el detector anterior. Sin una estructura reconocible, genera un ejemplo que debes adaptar.
+Es análisis estático: encuentra patrones conocidos leyendo el código, sin ejecutarlo. No demuestra que tu app no tenga bugs ni sustituye a TypeScript, ESLint o tus pruebas. Para reunir todo eso en un solo resultado usa `npx autopsia verify`.
 
-Revisa `patterns`, `files`, `allowedDependencies` y `dataAccessModules`. Conserva tu configuración existente salvo que quieras reemplazarla deliberadamente con `--force`. La previsualización nunca escribe, incluso con `--force`.
+## Sigue por aquí
 
-## 2. Comprueba la preparación
-
-```bash
-npx autopsia-rn@0.6.0 doctor . --lang es --output doctor.json
-```
-
-Doctor explica archivos sin clasificar, coincidencias ambiguas, imports internos sin resolver y fallos de carga de tsconfig. No modifica el proyecto ni evalúa las reglas de dependencias: para eso ejecuta scan. El JSON contiene todas las incidencias; la consola muestra hasta diez.
-
-Una cobertura baja indica trabajo pendiente en la configuración. El baseline no perdona archivos sin capa, patrones ambiguos, dependencias internas sin resolver ni imports calculados en CI estricto. Consulta [configuración](configuration.es.md).
-
-## 3. Analiza las dependencias
-
-```bash
-npx autopsia-rn@0.6.0 scan . --lang es
-npx autopsia-rn@0.6.0 scan . --lang es --html --open
-```
-
-La consola muestra cobertura, hallazgos con línea de origen y archivos con más violaciones. El HTML independiente colorea archivos por capa y resalta dependencias internas infractoras en rojo. [Explora el reporte de ejemplo](https://sanbenito12.github.io/Autopsia/report.es.html).
-
-Para reproducir el fixture público de ocho archivos desde este repositorio, ejecuta `npm ci` y `npm run scan:fixture`: contiene cinco violaciones intencionales. El [ejemplo antes/después](before-after.md) elimina una y compara los resultados.
-
-La salud por capa es el porcentaje de archivos clasificados sin violaciones, incluida la deuda tolerada. Las capas vacías muestran `N/A`. No es una puntuación general de calidad.
-
-<a id="adopting-autopsia-in-a-legacy-project"></a>
-## Adoptar Autopsia con deuda heredada
-
-Después de revisar configuración, cobertura y hallazgos, registra la deuda actual una vez:
-
-```bash
-npx autopsia-rn@0.6.0 scan . --update-baseline --lang es
-npx autopsia-rn@0.6.0 scan . --ci --lang es
-```
-
-Versiona `autopsia.config.json` y `autopsia-baseline.json`. CI falla por errores nuevos o análisis incompleto cuando `strict: true`. La deuda tolerada permanece visible y no falla por sí sola.
-
-Después de corregir deuda, revisa y regenera el baseline en el mismo cambio. No lo regeneres automáticamente en CI: aceptarías deuda nueva. Las ocurrencias adicionales cuentan como nuevas; mover líneas de código no.
-
-Usa `--no-baseline` para inspeccionar toda la deuda. Los baselines siguen en versión 1 y mantienen sus campos canónicos en español.
-
-## Idiomas y límites
-
-Inglés es el idioma por defecto; `--lang en|es` funciona antes o después del subcomando y cambia consola y HTML. El JSON mantiene texto canónico español y metadatos opcionales de diagnóstico. Los reportes antiguos sin metadatos conservan su texto original.
-
-Autopsia analiza reglas de dependencias configuradas para archivos TS/TSX incluidos. Excluye imports explícitos de tipos y símbolos resueltos exclusivamente como tipos; conserva imports mixtos y casos inciertos. No reproduce todas las transformaciones de Metro. El acceso a datos se detecta mediante imports de módulos configurados, no mediante llamadas globales a `fetch()`. ESLint y TypeScript siguen siendo útiles junto a Autopsia.
-
-- [Reglas y correcciones](rules.es.md)
-- [Configuración y opciones](configuration.es.md)
-- [CI y baseline](ci.es.md)
-- [Migración 0.5 → 0.6](migration-0.6.es.md)
+- [Todos los comandos](commands.es.md)
+- [Configuración](configuration.es.md)
+- [Reglas, con ejemplos y arreglos](rules.es.md)

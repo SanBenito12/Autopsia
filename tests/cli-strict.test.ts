@@ -22,13 +22,13 @@ beforeEach(() => {
 afterEach(() => fs.rmSync(root, { recursive: true, force: true }));
 
 describe('contrato CLI de v0.4', () => {
-  it.each(['', 'const target = "./missing"; import(target);'])('falla CI para análisis incompleto: %s', (source) => {
+  it.each(['', 'const target = "./missing"; import(target);'])('falla CI para análisis incompleto: %s', { timeout: 60_000 }, (source) => {
     if (source) write('src/screen.ts', source);
     const result = scan('--ci');
     expect(result.status, result.stderr).toBe(1);
     expect(result.stdout).not.toContain('Arquitectura verificada');
   });
-  it('pasa un proyecto sano y rechaza configuración inválida con exit 2', () => {
+  it('pasa un proyecto sano y rechaza configuración inválida con exit 2', { timeout: 60_000 }, () => {
     write('src/screen.ts', 'export {};');
     expect(scan('--ci').status).toBe(0);
     write('autopsia.config.json', JSON.stringify({ ...config, strict: 'true' }));

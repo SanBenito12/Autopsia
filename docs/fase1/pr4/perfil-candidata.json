@@ -1,0 +1,41 @@
+{
+  "files": 8,
+  "phases": {
+    "addSourceFileAtPathIfExists": {
+      "calls": 8,
+      "ms": 201.27
+    },
+    "inventorySources": {
+      "calls": 1,
+      "ms": 23.84
+    },
+    "resolveImports": {
+      "calls": 8,
+      "ms": 4328.74
+    },
+    "collectCodeFacts": {
+      "calls": 8,
+      "ms": 128.33
+    },
+    "duplicateFunctionFacts": {
+      "calls": 1,
+      "ms": 59.37
+    },
+    "analyze": {
+      "calls": 1,
+      "ms": 4793.94
+    },
+    "runRules": {
+      "calls": 1,
+      "ms": 6.84
+    },
+    "scanProject": {
+      "calls": 1,
+      "ms": 4818.99
+    },
+    "generateHtml": {
+      "calls": 1,
+      "ms": 4.8
+    }
+  }
+}

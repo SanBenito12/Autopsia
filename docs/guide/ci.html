@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CI with GitHub Actions — Autopsia</title>
+<meta name="description" content="On every pull request, Autopsia compares your project with what you already accepted. If a new error appears, the check fails and points at its line. Accepted findings stay visible without getting in ">
+<meta name="theme-color" content="#0c0b0c">
+<meta property="og:title" content="CI with GitHub Actions — Autopsia">
+<meta property="og:image" content="https://sanbenito12.github.io/Autopsia/og.png">
+<link rel="canonical" href="https://sanbenito12.github.io/Autopsia/guide/ci.html">
+<link rel="alternate" hreflang="en" href="https://sanbenito12.github.io/Autopsia/guide/ci.html">
+<link rel="alternate" hreflang="es" href="https://sanbenito12.github.io/Autopsia/guide/es/ci.html">
+<link rel="icon" href="../favicon.svg">
+<link rel="stylesheet" href="../autopsia.css">
+<link rel="stylesheet" href="../guide.css">
+<script src="../guide.js" defer></script>
+</head>
+<body class="guide" data-copied="copied" data-empty="No matches">
+<a class="skip" href="#content">Skip to content</a>
+<header class="site">
+<a class="brand" href="../index.html"><img src="../logo.svg" alt="" width="32" height="32">Autopsia</a>
+<nav aria-label="Main">
+<a href="index.html" aria-current="true">Docs</a>
+<a href="../index.html#demo">Demo</a>
+<a href="../index.html#download">Download</a>
+<a href="https://github.com/SanBenito12/Autopsia">GitHub</a>
+</nav>
+<a class="lang" href="es/ci.html" lang="es" aria-label="Español">ES</a>
+</header>
+<div class="shell">
+<div class="side">
+<input id="search" type="search" placeholder="Search the guide" aria-label="Search the guide" autocomplete="off">
+<div id="results" aria-live="polite"></div>
+<button id="contents" type="button" aria-expanded="false" hidden>Contents</button>
+<nav id="pages" aria-label="Guide">
+<h2>Start</h2>
+<ul><li><a href="index.html">Getting started</a></li>
+<li><a href="commands.html">Commands</a></li>
+<li><a href="desktop.html">Desktop app</a></li></ul>
+<h2>Reference</h2>
+<ul><li><a href="configuration.html">Configuration</a></li>
+<li><a href="rules.html">Rules</a></li>
+<li><a href="ci.html" aria-current="page">CI</a><ul><li><a href="#the-quick-way">The quick way</a></li><li><a href="#writing-it-by-hand">Writing it by hand</a></li><li><a href="#projects-with-debt">Projects with debt</a></li><li><a href="#findings-in-the-security-tab">Findings in the Security tab</a></li><li><a href="#what-makes-the-check-fail">What makes the check fail</a></li><li><a href="#validating-a-change-to-autopsia">Validating a change to Autopsia</a></li></ul></li></ul>
+<h2>Recipes</h2>
+<ul><li><a href="feature-sliced.html">Feature-Sliced Design</a></li>
+<li><a href="features.html">Isolated features</a></li>
+<li><a href="expo-router.html">Expo Router</a></li></ul>
+</nav>
+</div>
+<main id="content">
+<h1>CI with GitHub Actions</h1>
+<p>On every pull request, Autopsia compares your project with what you already accepted. If a new error appears, the check fails and points at its line. Accepted findings stay visible without getting in the way.</p>
+<h2 id="the-quick-way"><a href="#the-quick-way">The quick way</a></h2>
+<div class="code"><button type="button">copy</button><pre><code>npx autopsia setup-ci</code></pre></div>
+<p>Creates <code>.github/workflows/autopsia.yml</code>. With <code>--dry-run</code> it shows the file without writing it.</p>
+<h2 id="writing-it-by-hand"><a href="#writing-it-by-hand">Writing it by hand</a></h2>
+<div class="code"><button type="button">copy</button><pre><code>name: Architecture
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  autopsia:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check architecture
+        run: npx --yes autopsia@0.8.0 ci --html autopsia-report.html
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: autopsia-report
+          path: autopsia-report.html</code></pre></div>
+<p>Pinning the version (<code>@0.8.0</code>) keeps an update from changing the result without notice. <code>if: always()</code> keeps the graph when the check fails, which is when you want it most. If your tsconfig extends a package, install dependencies first.</p>
+<h2 id="projects-with-debt"><a href="#projects-with-debt">Projects with debt</a></h2>
+<ol>
+<li><p>On your machine, once, create the configuration and accept what is there:</p>
+<div class="code"><button type="button">copy</button><pre><code>npx autopsia init
+npx autopsia accept</code></pre></div>
+</li>
+<li><p>Commit <code>autopsia.config.json</code> and <code>autopsia-baseline.json</code>.</p>
+</li>
+<li><p>When you fix something, run <code>accept</code> again in the same pull request, so it cannot come back.</p>
+</li>
+</ol>
+<p>The file should shrink over time. If a change makes it grow, that is a decision the team should discuss. Never run <code>accept</code> inside CI: it would accept new errors.</p>
+<h2 id="findings-in-the-security-tab"><a href="#findings-in-the-security-tab">Findings in the Security tab</a></h2>
+<p>With the SARIF format, GitHub keeps the history of each finding under <em>Security → Code scanning</em>. It is free for public repositories.</p>
+<div class="code"><button type="button">copy</button><pre><code>permissions:
+  contents: read
+  security-events: write
+steps:
+  - uses: actions/checkout@v4
+  - run: npx --yes autopsia@0.8.0 ci --format sarif &gt; autopsia.sarif
+  - uses: github/codeql-action/upload-sarif@v4
+    if: always()
+    with:
+      sarif_file: autopsia.sarif</code></pre></div>
+<h2 id="what-makes-the-check-fail"><a href="#what-makes-the-check-fail">What makes the check fail</a></h2>
+<ul>
+<li>New errors.</li>
+<li>An incomplete analysis, if your configuration has <code>strict: true</code>: files without a layer, imports that cannot be found or a tsconfig that does not load.</li>
+</ul>
+<p>Warnings do not fail it. To limit them, use <code>--max-warnings 0</code>. Exit codes are listed in <a href="commands.html#exit-codes">Commands</a>.</p>
+<h2 id="validating-a-change-to-autopsia"><a href="#validating-a-change-to-autopsia">Validating a change to Autopsia</a></h2>
+<p>If you contribute to the project, use Node 22 or 24: <code>npm ci</code>, <code>npm test</code>, <code>npm run scan:self</code>, <code>npm run build</code>, <code>npm run test:package</code> and <code>npm run docs:check</code>.</p>
+
+<p class="edit"><a href="https://github.com/SanBenito12/Autopsia/edit/main/docs/ci.md">Suggest a change to this page</a></p>
+<nav class="next"><a rel="prev" href="rules.html">Rules</a><a rel="next" href="feature-sliced.html">Feature-Sliced Design</a></nav>
+</main>
+</div>
+</body>
+</html>

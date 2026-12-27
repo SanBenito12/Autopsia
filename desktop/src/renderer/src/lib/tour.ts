@@ -1,15 +1,12 @@
 import { driver, type DriveStep } from 'driver.js';
 import 'driver.js/dist/driver.css';
+import { readPreference, savePreference } from '../platform/preferences';
 import type { T } from './i18n';
 
 const SEEN_KEY = 'tour-seen-v1';
 
-export function tourSeen(): boolean {
-  try { return localStorage.getItem(SEEN_KEY) === '1'; } catch { return true; }
-}
-function markSeen(): void {
-  try { localStorage.setItem(SEEN_KEY, '1'); } catch {}
-}
+export const tourSeen = (): boolean => readPreference(SEEN_KEY) === '1';
+const markSeen = (): void => savePreference(SEEN_KEY, '1');
 
 /**
  * Tour guiado. Con un proyecto abierto recorre la pantalla del caso; sin
@@ -51,7 +48,8 @@ export function startTour(t: T, hasProject: boolean): void {
     stagePadding: 6,
     stageRadius: 10,
     overlayOpacity: 0.55,
-    smoothScroll: true,
+    animate: !matchMedia("(prefers-reduced-motion: reduce)").matches,
+    smoothScroll: !matchMedia("(prefers-reduced-motion: reduce)").matches,
     onDestroyed: markSeen,
   });
   tour.drive();

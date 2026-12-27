@@ -5,13 +5,11 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import {
-  scanProject, diagnose, initProject, measureConfigCoverage, saveBaseline, loadBaseline,
-  compareReports, loadReport, generateHtml, violationEdges, analysisCoveragePercent,
-  present, setLocale, format, ScanResult,
+  createScanSession, scanProject, diagnose, initProject, measureConfigCoverage, saveBaseline, loadBaseline,
+  compareReports, loadReport, generateHtml, violationEdges, analysisCoveragePercent, affectedByLayer,
+  present, setLocale, format, DoctorIssue, ScanOutcome, ScanResult, ScanSuccess, Violation,
 } from '@core/api';
-import type { InitPreset, Lang } from '../shared/types';
-
-type Request = { id: number; op: string; args: unknown[] };
+import type { DoctorIssueView, DoctorView, InitPreset, InitPreview, Lang, ReportComparison, ScanResponse } from '../shared/types';
 
 function presentResult(result: ScanResult, lang: Lang): ScanResult {
   return {
@@ -19,16 +17,22 @@ function presentResult(result: ScanResult, lang: Lang): ScanResult {
     violations: result.violations.map((v) => present(v, lang)),
     tolerated: result.tolerated?.map((v) => present(v, lang)),
     configWarnings: result.configWarnings?.map((w) => present(w, lang)),
-    analysis: result.analysis
-      ? { ...result.analysis, issues: result.analysis.issues.map((i) => present(i, lang)) }
-      : undefined,
+    analysis: result.analysis && { ...result.analysis, issues: result.analysis.issues.map((i) => present(i, lang)) },
   };
 }
 
-function scan(root: string, lang: Lang) {
+/** Escaneo que debe salir bien para seguir: su error se muestra tal cual. */
+function successful(outcome: ScanOutcome): ScanSuccess {
+  if (!outcome.ok) throw new Error(outcome.error.message.trim());
+  return outcome;
+}
+
+const session = createScanSession();
+
+function scan(root: string, lang: Lang): ScanResponse {
   setLocale(lang);
   const started = Date.now();
-  const outcome = scanProject(root);
+  const outcome = session.scan(root);
   if (!outcome.ok) {
     const { error } = outcome;
     return { ok: false, error: { ...error, message: error.message.trim(), issues: error.issues?.map((i) => present(i, lang)) } };
@@ -38,92 +42,90 @@ function scan(root: string, lang: Lang) {
     result: presentResult(outcome.result, lang),
     configPath: outcome.configPath,
     edges: violationEdges(outcome.result),
+    affectedByLayer: affectedByLayer(outcome.result),
     coveragePercent: analysisCoveragePercent(outcome.result),
     hasBaseline: loadBaseline(outcome.result.root) !== null,
     durationMs: Date.now() - started,
   };
 }
 
-function doctor(root: string, lang: Lang) {
+function doctor(root: string, lang: Lang): DoctorView {
   setLocale(lang);
-  const report = diagnose(root);
+  const { status, configPath, tsconfigPath, typescriptVersion, totalFiles, coverage, detected, issues, warnings } = diagnose(root);
+  const view = (issue: DoctorIssue): DoctorIssueView => {
+    const { message, detail } = present(issue, lang);
+    return { code: issue.code, file: issue.file, line: issue.line, message, detail, recommendation: format(issue.recommendationCode, {}, lang) };
+  };
   return {
-    status: report.status,
-    configPath: report.configPath,
-    tsconfigPath: report.tsconfigPath,
-    typescriptVersion: report.typescriptVersion,
-    totalFiles: report.totalFiles,
-    classifiedFiles: report.coverage?.classifiedFiles ?? null,
-    detected: report.detected.map((d) => ({ name: d.name, folders: d.folders })),
-    issues: report.issues.map((issue) => {
-      const shown = present(issue, lang);
-      return { code: issue.code, file: issue.file, line: issue.line, message: shown.message, detail: shown.detail,
-        recommendation: format(issue.recommendationCode, {}, lang) };
-    }),
-    warnings: report.warnings.map((w) => {
-      const shown = present(w, lang);
-      return { code: w.code, file: w.file, line: w.line, message: shown.message, detail: shown.detail,
-        recommendation: format(w.recommendationCode, {}, lang) };
-    }),
+    status, configPath, tsconfigPath, typescriptVersion, totalFiles,
+    classifiedFiles: coverage?.classifiedFiles ?? null,
+    detected: detected.map(({ name, folders }) => ({ name, folders })),
+    issues: issues.map(view),
+    warnings: warnings.map(view),
   };
 }
 
 const presetOption = (preset: InitPreset) => (preset === 'auto' ? undefined : preset);
 
-function initPreview(root: string, preset: InitPreset) {
-  const preview = initProject(root, false, { preset: presetOption(preset), dryRun: true });
-  const config = preview.config!;
+function initPreview(root: string, preset: InitPreset): InitPreview {
+  const { config, configPath, example } = initProject(root, false, { preset: presetOption(preset), dryRun: true });
+  if (!config) throw new Error(`No configuration could be generated for ${root}`);
   return {
-    configExists: fs.existsSync(preview.configPath),
-    configPath: preview.configPath,
+    configExists: fs.existsSync(configPath),
+    configPath,
     json: JSON.stringify(config, null, 2),
-    example: preview.example === true,
+    example: example === true,
     coverage: measureConfigCoverage(root, config),
   };
 }
 
-function initWrite(root: string, preset: InitPreset, force: boolean) {
-  const result = initProject(root, force, { preset: presetOption(preset) });
-  if (result.status === 'exists') throw new Error('autopsia.config.json already exists');
-  return { configPath: result.configPath };
+function initWrite(root: string, preset: InitPreset, force: boolean): { configPath: string } {
+  const { status, configPath } = initProject(root, force, { preset: presetOption(preset) });
+  if (status === 'exists') throw new Error('autopsia.config.json already exists');
+  return { configPath };
 }
 
-function updateBaseline(root: string) {
-  const outcome = scanProject(root, { baseline: false });
-  if (!outcome.ok) throw new Error(outcome.error.message.trim());
-  return { file: saveBaseline(outcome.result.root, outcome.allViolations), count: outcome.allViolations.length };
+function updateBaseline(root: string): { file: string; count: number } {
+  const { result, allViolations } = successful(scanProject(root, { baseline: false }));
+  return { file: saveBaseline(result.root, allViolations), count: allViolations.length };
 }
 
-function compare(root: string, reportPath: string, lang: Lang) {
+function compare(root: string, reportPath: string, lang: Lang): ReportComparison {
   setLocale(lang);
   const previous = loadReport(reportPath);
-  const outcome = scanProject(root);
-  if (!outcome.ok) throw new Error(outcome.error.message.trim());
-  const comparison = compareReports(previous, outcome.result);
-  const tr = (list: typeof comparison.added) => list.map((v) => present(v, lang));
-  return { ...comparison, added: tr(comparison.added), resolved: tr(comparison.resolved), persistent: tr(comparison.persistent) };
+  const comparison = compareReports(previous, successful(scanProject(root)).result);
+  const translate = (violations: Violation[]) => violations.map((v) => present(v, lang));
+  return {
+    ...comparison,
+    added: translate(comparison.added),
+    resolved: translate(comparison.resolved),
+    persistent: translate(comparison.persistent),
+  };
 }
 
-function exportReport(root: string, outPath: string, kind: 'json' | 'html', lang: Lang) {
+function exportReport(root: string, outPath: string, kind: 'json' | 'html', lang: Lang): string {
   setLocale(lang);
-  const outcome = scanProject(root);
-  if (!outcome.ok) throw new Error(outcome.error.message.trim());
+  const { result } = successful(scanProject(root));
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
-  const body = kind === 'html' ? generateHtml(outcome.result) : JSON.stringify(outcome.result, null, 2) + '\n';
-  fs.writeFileSync(outPath, body, 'utf-8');
+  fs.writeFileSync(outPath, kind === 'html' ? generateHtml(result) : `${JSON.stringify(result, null, 2)}\n`, 'utf-8');
   return outPath;
 }
 
-const ops: Record<string, (...args: any[]) => unknown> = {
-  scan, doctor, initPreview, initWrite, updateBaseline, compare, exportReport,
-};
+const operations = { clearSession: session.clear, scan, doctor, initPreview, initWrite, updateBaseline, compare, exportReport };
+/** Contrato con EngineClient, que comprueba los argumentos de cada operación al compilar. */
+export type EngineOperations = typeof operations;
 
-process.parentPort.on('message', (event) => {
-  const { id, op, args } = event.data as Request;
+interface Request {
+  id: number;
+  op: keyof EngineOperations;
+  args: never[];
+}
+
+process.parentPort.on('message', ({ data }: { data: Request }) => {
+  const { id, op, args } = data;
   try {
-    const handler = ops[op];
-    if (!handler) throw new Error(`Unknown engine op: ${op}`);
-    process.parentPort.postMessage({ id, ok: true, value: handler(...args) });
+    const operation: (...args: never[]) => unknown = operations[op];
+    process.parentPort.postMessage({ id, ok: true, value: operation(...args) });
   } catch (error) {
     process.parentPort.postMessage({ id, ok: false, message: error instanceof Error ? error.message : String(error) });
   }

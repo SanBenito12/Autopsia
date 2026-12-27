@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { AutopsiaConfig, FileNode } from '../src/types';
-import { buildGraph } from '../src/scanner';
+import { AutopsiaConfig, FileNode } from '../src/domain/types';
+import { buildGraph } from '../src/infrastructure/scanner';
 
 export const SAMPLE_APP = path.resolve(__dirname, '../fixtures/sample-app');
 export const ALIAS_APP = path.resolve(__dirname, '../fixtures/alias-app');

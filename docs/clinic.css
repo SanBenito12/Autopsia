@@ -1,0 +1,218 @@
+.motto {
+  font: bold clamp(1rem, 1.36vw, 1.24rem)/1.4 var(--mono);
+  color: #fff;
+}
+.intro h1 {
+  margin-bottom: 16px;
+}
+.instrument {
+  background: #111012;
+  border: 1px solid var(--line);
+}
+.tools,
+.planes,
+.scrub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 22px;
+  font: 0.9rem/1.5 var(--mono);
+  padding: 14px 0;
+}
+.tools button {
+  padding: 6px 0;
+}
+.tools label,
+.scrub {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.tools label {
+  margin-left: auto;
+}
+.instrument .tools,
+.planes {
+  padding: 12px 18px;
+}
+input {
+  accent-color: var(--red);
+}
+.tools button[aria-pressed="true"],
+.tools button:hover {
+  color: #fff;
+}
+.samples button[aria-pressed="true"] {
+  border-bottom: 2px solid var(--red);
+}
+button:disabled {
+  color: #767075;
+  cursor: default;
+}
+#scan3d {
+  display: block;
+  touch-action: none;
+  cursor: grab;
+  width: 100%;
+  height: clamp(340px, 43vw, 540px);
+  background:
+    radial-gradient(ellipse, #17232d66, transparent 70%),
+    radial-gradient(#353137 0.7px, transparent 1px) center/18px 18px;
+}
+#scan3d:active {
+  cursor: grabbing;
+}
+.planes {
+  justify-content: center;
+  gap: 8px 18px;
+  font-size: 0.84rem;
+  color: #8f80ff;
+}
+.planes span:nth-child(2) {
+  color: #34c6c0;
+}
+.planes span:nth-child(3) {
+  color: #f2b04f;
+}
+.planes span:nth-child(4) {
+  color: #5aa2ff;
+}
+.planes span:before {
+  content: "◆ ";
+  font-size: 0.75em;
+}
+#scan-file,
+#editor {
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid #393337;
+  background: #131214;
+  color: #eee;
+  font: 1rem/1.65 var(--mono);
+  padding: 12px;
+}
+#scan-file {
+  appearance: none;
+  background: #131214
+    url("data:image/svg+xml,%3Csvg width='14' height='9' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%23eee'/%3E%3C/svg%3E")
+    no-repeat right 12px center;
+  padding-right: 38px;
+  font-size: 0.9rem;
+}
+#scan-readout,
+#result,
+#memory p,
+#bench details,
+#compare details,
+#playground details {
+  color: #b7afb1;
+  font-size: 0.93rem;
+  overflow-wrap: anywhere;
+}
+#editor {
+  display: block;
+  resize: vertical;
+  width: 100%;
+  height: 275px;
+  background: #0e0d0f;
+  border: none;
+  padding: 16px 20px;
+  tab-size: 2;
+  color: #f7d6c3;
+}
+#result {
+  padding: 18px 0;
+}
+#result p {
+  margin: 5px 0 12px;
+}
+#result button {
+  text-align: left;
+}
+#run {
+  color: #171015;
+  background: var(--red);
+  padding: 8px 16px;
+}
+#run:hover {
+  background: #fff;
+}
+main details {
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
+}
+main summary {
+  color: #ece8e6;
+}
+main summary:before {
+  content: "+ ";
+  color: var(--red);
+}
+main details[open] summary:before {
+  content: "− ";
+}
+main details[open] summary {
+  margin-bottom: 14px;
+}
+main details p {
+  margin-bottom: 12px;
+}
+#trace {
+  width: 100%;
+  display: block;
+}
+.scrub input {
+  flex: 1;
+}
+.bench {
+  display: grid;
+  grid-template-columns: 1fr 2fr auto;
+  gap: 10px;
+  align-items: center;
+  font-size: 0.93rem;
+}
+.bench i {
+  grid-column: 1/-1;
+  height: 13px;
+  background: var(--red);
+  margin-bottom: 25px;
+}
+#pipeline {
+  overflow: visible;
+}
+.bench i:last-child {
+  width: 79.79%;
+}
+@media (max-width: 620px) {
+  .tools label {
+    margin: 0;
+  }
+  .tools,
+  .planes {
+    gap: 8px 14px;
+  }
+  .tools,
+  .bench,
+  #scan-file {
+    font-size: 0.83rem;
+  }
+  .bench {
+    grid-template-columns: 1fr auto;
+  }
+  .bench span {
+    grid-column: 1/-1;
+    grid-row: auto;
+  }
+  .bench b {
+    grid-column: 2;
+  }
+  .bench b:first-of-type {
+    grid-row: 1;
+  }
+  .bench b:last-of-type {
+    grid-row: 4;
+  }
+  #editor {
+    padding: 12px;
+  }
+}

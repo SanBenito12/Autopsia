@@ -1,7 +1,7 @@
 
   Scanning fixtures/sample-app ...
 
-  🔬 AUTOPSIA — Architecture report
+  AUTOPSIA — Architecture report
   fixtures/sample-app · 8 files analyzed
 
   Evaluated file health
@@ -14,6 +14,22 @@
   Architecture coverage        100% (8 / 8 files)
   Internal dependencies           9 resolved · 0 unresolved
   ✔ COMPLETE ANALYSIS — all included files and dependencies checked
+
+  Readiness phases & Clean Architecture
+  ✖ Clean Architecture: FAILING (active violations)
+  ✔ Clean Code: NO FINDINGS
+    ✔ Phase 1 · Layers & coverage    
+    ✖ Phase 2 · Clean Architecture   (5)
+    ✔ Phase 3 · Flows & UI quality   
+    ✖ Phase 4 · Production (static)  (5)
+  Static analysis reduces risk; it does not prove the absence of bugs. Use autopsia verify to add types, lint and tests.
+
+  Health by flow / feature
+  home             ░░░░░░░░░░ 0% (1 · presentation · 2 arch)
+  profile          ██████████ 100% (1 · presentation)
+
+  Prioritized production action plan
+  Priority 3 · Decouple Clean Architecture (5 in 3 files) [home]
 
   ✖ dependency-direction — 2 violation(s)
     src/domain/usecases/GetEventsUseCase.ts:3
@@ -47,5 +63,5 @@
 
   JSON report saved to fixtures/sample-app/before.json
 
-  Tip: add --html --open to explore the interactive graph
+  Open the interactive graph: npx autopsia view
 

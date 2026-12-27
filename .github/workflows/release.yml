@@ -1,0 +1,73 @@
+name: Release
+
+# Al publicar un release en GitHub (etiqueta vX.Y.Z), sube el paquete a npm y adjunta la app.
+# npm usa "trusted publishing": no hay tokens guardados. En npmjs.com, en cada paquete
+# (autopsia y autopsia-rn), Settings → Trusted publisher → este repositorio y release.yml.
+# npm solo deja configurarlo en paquetes que ya existen: la primera versión de `autopsia`
+# se publica a mano con `npm publish`, y este workflow se la salta porque ya está.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  npm:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: The tag matches both versions
+        run: |
+          test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+          test "v$(node -p "require('./desktop/package.json').version")" = "$GITHUB_REF_NAME"
+      - run: npm ci
+      # El mismo contenido con los dos nombres: autopsia-rn sigue vivo para quien ya lo usa.
+      # prepublishOnly compila, prueba y comprueba el paquete instalado.
+      - name: Publish
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          for name in autopsia autopsia-rn; do
+            if npm view "$name@$version" version >/dev/null 2>&1; then
+              echo "$name@$version ya está publicado"
+              continue
+            fi
+            npm pkg set name="$name"
+            npm publish
+          done
+
+  desktop:
+    strategy:
+      matrix:
+        include:
+          - os: macos-latest
+            target: mac
+            files: desktop/release/*.dmg
+          - os: ubuntu-latest
+            target: linux
+            files: desktop/release/*.AppImage
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm ci
+        working-directory: desktop
+      - run: npm run build
+        working-directory: desktop
+      - run: npx electron-builder --${{ matrix.target }} --publish never
+        working-directory: desktop
+      - run: gh release upload "$GITHUB_REF_NAME" ${{ matrix.files }}
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -12,7 +12,7 @@ import type {
   ReportComparison,
   ScanResult,
   Violation,
-} from '../../../src/types';
+} from '../../../src/domain/types';
 
 export type {
   AnalysisIssue,
@@ -30,7 +30,7 @@ export type {
   Violation,
 };
 export type Lang = 'es' | 'en';
-export type InitPreset = 'auto' | 'react-native' | 'expo';
+export type InitPreset = 'auto' | 'react-native' | 'expo' | 'web' | 'feature-sliced';
 
 export type ProjectStatus = 'clean' | 'issues' | 'no-config' | 'error' | 'unknown';
 
@@ -50,6 +50,7 @@ export interface ScanOk {
   /** Aristas source|target que violan reglas (para pintar el grafo). */
   edges: string[];
   coveragePercent: number;
+  affectedByLayer: Record<string, number>;
   hasBaseline: boolean;
   durationMs: number;
 }
@@ -100,6 +101,7 @@ export interface CodeSnippet {
 export type EngineResult<T> = { ok: true; value: T } | { ok: false; message: string };
 
 export interface AutopsiaApi {
+  readonly platform: string;
   pickFolder(): Promise<string | null>;
   scan(root: string, lang: Lang): Promise<EngineResult<ScanResponse>>;
   doctor(root: string, lang: Lang): Promise<EngineResult<DoctorView>>;
@@ -118,7 +120,7 @@ export interface AutopsiaApi {
   renameRecent(root: string, name: string): Promise<RecentProject[]>;
   rememberStatus(root: string, status: ProjectStatus, newCount?: number): Promise<RecentProject[]>;
   watch(root: string | null): Promise<void>;
-  onWatchChange(listener: (file: string) => void): () => void;
+  onWatchChange(listener: (file: string, root: string) => void): () => void;
   onMenu(listener: (command: MenuCommand) => void): () => void;
   onOpenPath(listener: (root: string) => void): () => void;
   pathForFile(file: File): string;

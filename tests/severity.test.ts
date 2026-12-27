@@ -2,9 +2,12 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { runRules, ruleLevel, ALL_RULES } from '../src/rules/run';
-import { buildConfig, detectLayers, initProject } from '../src/init';
-import { AutopsiaConfig } from '../src/types';
+import { openFolder } from '../src/infrastructure/project-folder';
+import { initProject } from '../src/api';
+import { detectLayers } from '../src/application/init/layer-detection';
+import { buildConfig } from '../src/application/init/layered-config';
+import { ALL_RULES, ruleLevel, runRules } from '../src/domain/rules/run';
+import { AutopsiaConfig } from '../src/domain/types';
 import { loadGraph, SAMPLE_APP } from './helpers';
 
 const QUALITY_RULES: string[] = [
@@ -14,6 +17,9 @@ const QUALITY_RULES: string[] = [
   'memory-leak',
   'render-bottleneck',
   'runtime-safety',
+  'bug-risk',
+  'clean-code',
+  'unused-export',
 ];
 
 describe('severidad configurable por regla', () => {
@@ -23,7 +29,7 @@ describe('severidad configurable por regla', () => {
     return { ...baseConfig, rules };
   }
 
-  it('sin sección rules la arquitectura es error y la calidad de React Native solo avisa', () => {
+  it('sin sección rules la arquitectura es error y la calidad solo avisa', () => {
     const violations = runRules(graph, baseConfig);
     expect(violations).toHaveLength(5);
     expect(violations.every((v) => v.severity === 'error')).toBe(true);
@@ -83,7 +89,7 @@ describe('autopsia init genera la sección rules', () => {
 
   it('buildConfig incluye todas las reglas con default "error" explícito', () => {
     fs.mkdirSync(path.join(tmpRoot, 'src/domain'), { recursive: true });
-    const config = buildConfig(detectLayers(tmpRoot));
+    const config = buildConfig(detectLayers(openFolder(tmpRoot)));
     expect(config.rules).toEqual({
       'dependency-direction': 'error',
       'direct-data-access': 'error',
@@ -96,6 +102,12 @@ describe('autopsia init genera la sección rules', () => {
       'memory-leak': 'warning',
       'render-bottleneck': 'warning',
       'runtime-safety': 'warning',
+      'domain-purity': 'error',
+      'react-hooks': 'error',
+      'bug-risk': 'warning',
+      security: 'error',
+      'clean-code': 'warning',
+      'unused-export': 'warning',
     });
   });
 

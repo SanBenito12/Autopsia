@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Configuration — Autopsia</title>
+<meta name="description" content="autopsia.config.json lives in the scanned project root. npx autopsia init creates it with the layers it detects; this page explains each field for when you want to adjust it.">
+<meta name="theme-color" content="#0c0b0c">
+<meta property="og:title" content="Configuration — Autopsia">
+<meta property="og:image" content="https://sanbenito12.github.io/Autopsia/og.png">
+<link rel="canonical" href="https://sanbenito12.github.io/Autopsia/guide/configuration.html">
+<link rel="alternate" hreflang="en" href="https://sanbenito12.github.io/Autopsia/guide/configuration.html">
+<link rel="alternate" hreflang="es" href="https://sanbenito12.github.io/Autopsia/guide/es/configuration.html">
+<link rel="icon" href="../favicon.svg">
+<link rel="stylesheet" href="../autopsia.css">
+<link rel="stylesheet" href="../guide.css">
+<script src="../guide.js" defer></script>
+</head>
+<body class="guide" data-copied="copied" data-empty="No matches">
+<a class="skip" href="#content">Skip to content</a>
+<header class="site">
+<a class="brand" href="../index.html"><img src="../logo.svg" alt="" width="32" height="32">Autopsia</a>
+<nav aria-label="Main">
+<a href="index.html" aria-current="true">Docs</a>
+<a href="../index.html#demo">Demo</a>
+<a href="../index.html#download">Download</a>
+<a href="https://github.com/SanBenito12/Autopsia">GitHub</a>
+</nav>
+<a class="lang" href="es/configuration.html" lang="es" aria-label="Español">ES</a>
+</header>
+<div class="shell">
+<div class="side">
+<input id="search" type="search" placeholder="Search the guide" aria-label="Search the guide" autocomplete="off">
+<div id="results" aria-live="polite"></div>
+<button id="contents" type="button" aria-expanded="false" hidden>Contents</button>
+<nav id="pages" aria-label="Guide">
+<h2>Start</h2>
+<ul><li><a href="index.html">Getting started</a></li>
+<li><a href="commands.html">Commands</a></li>
+<li><a href="desktop.html">Desktop app</a></li></ul>
+<h2>Reference</h2>
+<ul><li><a href="configuration.html" aria-current="page">Configuration</a><ul><li><a href="#layers">Layers</a></li><li><a href="#strict-analysis">Strict analysis</a></li><li><a href="#data-modules-ignores-and-severity">Data modules, ignores and severity</a></li><li><a href="#platform-and-limits">Platform and limits</a></li><li><a href="#baseline-and-comparisons">Baseline and comparisons</a></li><li><a href="#features">Features</a></li><li><a href="#presets-and-exact-paths">Presets and exact paths</a></li><li><a href="#doctor-report-as-json">doctor report as JSON</a></li></ul></li>
+<li><a href="rules.html">Rules</a></li>
+<li><a href="ci.html">CI</a></li></ul>
+<h2>Recipes</h2>
+<ul><li><a href="feature-sliced.html">Feature-Sliced Design</a></li>
+<li><a href="features.html">Isolated features</a></li>
+<li><a href="expo-router.html">Expo Router</a></li></ul>
+</nav>
+</div>
+<main id="content">
+<h1>Configuration</h1>
+<p><code>autopsia.config.json</code> lives in the scanned project root. <code>npx autopsia init</code> creates it with the layers it detects; this page explains each field for when you want to adjust it.</p>
+<div class="code"><button type="button">copy</button><pre><code>{
+  &quot;layers&quot;: [
+    { &quot;name&quot;: &quot;presentation&quot;, &quot;patterns&quot;: [&quot;src/presentation/*&quot;], &quot;allowedDependencies&quot;: [&quot;domain&quot;] },
+    { &quot;name&quot;: &quot;domain&quot;, &quot;patterns&quot;: [&quot;src/domain/*&quot;], &quot;allowedDependencies&quot;: [], &quot;forbiddenExternal&quot;: [&quot;react&quot;, &quot;react-native&quot;, &quot;axios&quot;, &quot;@supabase&quot;] },
+    { &quot;name&quot;: &quot;data&quot;, &quot;patterns&quot;: [&quot;src/data/*&quot;], &quot;allowedDependencies&quot;: [&quot;domain&quot;, &quot;infrastructure&quot;] },
+    { &quot;name&quot;: &quot;infrastructure&quot;, &quot;patterns&quot;: [&quot;src/infrastructure/*&quot;], &quot;allowedDependencies&quot;: [&quot;domain&quot;] }
+  ],
+  &quot;dataAccessModules&quot;: [&quot;axios&quot;, &quot;@supabase/supabase-js&quot;, &quot;@react-native-async-storage/async-storage&quot;],
+  &quot;noDirectDataAccessIn&quot;: [&quot;presentation&quot;],
+  &quot;strict&quot;: true,
+  &quot;ignore&quot;: [&quot;src/legacy&quot;],
+  &quot;rules&quot;: {
+    &quot;dependency-direction&quot;: &quot;error&quot;,
+    &quot;direct-data-access&quot;: &quot;error&quot;,
+    &quot;forbidden-external&quot;: &quot;error&quot;,
+    &quot;circular-deps&quot;: &quot;error&quot;
+  }
+}</code></pre></div>
+<h2 id="layers"><a href="#layers">Layers</a></h2>
+<div class="table"><table><thead><tr><th>Field</th><th>Behavior</th></tr></thead><tbody><tr><td><code>name</code></td><td>Unique layer name used in reports and dependency restrictions.</td></tr><tr><td><code>patterns</code></td><td>Case-insensitive path patterns. <code>*</code> matches any characters including subdirectories. Without <code>*</code>, matching uses a substring.</td></tr><tr><td><code>allowedDependencies</code></td><td>Allowed target layers. <code>[]</code> forbids other-layer dependencies. Omission means unrestricted. Same-layer imports remain allowed.</td></tr><tr><td><code>forbiddenExternal</code></td><td>Forbidden package names or package prefixes: <code>@supabase</code> matches <code>@supabase/supabase-js</code>.</td></tr></tbody></table></div>
+<p>The first matching layer classifies a file, but multiple matches are reported as ambiguous and fail strict CI. Resolve overlaps instead of relying on ordering. Unclassified files are not checked against layer rules and reduce analysis coverage.</p>
+<p>Default directions: <code>presentation → domain</code>, <code>data → domain + infrastructure</code>, <code>infrastructure → domain</code>, and no outward dependencies from <code>domain</code>. Infrastructure may implement domain contracts. Configure composition roots and shared utilities explicitly for your own project.</p>
+<p><code>init</code> recognizes typical folders directly under <code>src/</code> and one feature level under <code>src/features/</code>. It reports up to five unclassified examples when coverage is below 80%. It does not infer inter-feature boundaries or monorepo policies.</p>
+<p>Custom patterns can match <code>app/*</code>, <code>src/components/*</code>, or <code>packages/domain/*</code>; these require manual configuration when initialization does not recognize them.</p>
+<h2 id="strict-analysis"><a href="#strict-analysis">Strict analysis</a></h2>
+<p>Generated configs use <code>strict: true</code>. In CI it requires a non-empty scan, exactly one layer per included file, resolved internal dependencies and valid configuration. Computed <code>import(variable)</code> and <code>require(variable)</code> prevent complete analysis. String literals and templates without interpolation are supported.</p>
+<p>With strict mode disabled, coverage issues are reported but do not independently fail CI. Invalid configuration is still rejected. Type-only dependencies are recorded for analysis but excluded from dependency rules.</p>
+<h2 id="data-modules-ignores-and-severity"><a href="#data-modules-ignores-and-severity">Data modules, ignores and severity</a></h2>
+<p><code>dataAccessModules</code> lists external packages considered data/network access. <code>noDirectDataAccessIn</code> lists layers where importing those packages, or using globals such as <code>fetch</code> and <code>localStorage</code>, is forbidden. Add the clients your project actually uses.</p>
+<p><code>ignore</code> adds paths to exclusions. Built-in exclusions include <code>node_modules</code>, <code>dist</code>, <code>build</code>, <code>coverage</code>, <code>e2e</code>, <code>__tests__</code>, <code>__mocks__</code>, hidden folders (<code>.git</code>, <code>.storybook</code>…), <code>*.stories.*</code>, and colocated <code>*.test.*</code> / <code>*.spec.*</code> files. Excluded files are outside the coverage denominator.</p>
+<p>Each rule accepts <code>error</code> (fails CI for new violations), <code>warning</code> (reported without failing), or <code>off</code> (not evaluated). When omitted, <code>dependency-direction</code>, <code>direct-data-access</code>, <code>forbidden-external</code>, <code>circular-deps</code>, <code>feature-boundaries</code>, <code>domain-purity</code>, <code>react-hooks</code> and <code>security</code> default to <code>error</code>; the others default to <code>warning</code>. Configuration lists must contain non-empty strings; <code>strict</code> must be boolean and <code>rules</code> an object.</p>
+<h2 id="platform-and-limits"><a href="#platform-and-limits">Platform and limits</a></h2>
+<p>Both are optional. These are the default limits:</p>
+<div class="code"><button type="button">copy</button><pre><code>&quot;platform&quot;: &quot;web&quot;,
+&quot;limits&quot;: {
+  &quot;componentLines&quot;: 250,
+  &quot;hookLines&quot;: 150,
+  &quot;functionLines&quot;: 60,
+  &quot;fileLines&quot;: 500,
+  &quot;cognitiveComplexity&quot;: 15,
+  &quot;nestingDepth&quot;: 4,
+  &quot;parameters&quot;: 4
+}</code></pre></div>
+<p><code>platform</code> accepts <code>react-native</code>, <code>web</code> or <code>node</code>. When omitted, each file uses the closest <code>package.json</code>, so set it only when detection is wrong. Unknown limits and values that are not positive integers are rejected.</p>
+<p>In a TypeScript project, JavaScript files are analyzed only when they belong to a layer; the rest are reported without reducing coverage. In a project without TypeScript, all JavaScript counts. Tool configuration such as <code>eslint.config.js</code> and generated folders such as <code>.next</code> are skipped.</p>
+<h2 id="baseline-and-comparisons"><a href="#baseline-and-comparisons">Baseline and comparisons</a></h2>
+<p><code>autopsia-baseline.json</code> is separate from the configuration. <code>accept</code> records the current findings in it; commit and review it. <code>--no-baseline</code> ignores it for one check.</p>
+<p><code>compare before.json</code> reports new, resolved and persistent occurrences, including tolerated debt, plus classified-file coverage changes. It does not alter CI decisions or update the baseline. Compare the same project and configuration; changing rules or patterns also changes results. Reports without coverage metadata show <code>N/A</code>.</p>
+<h2 id="features"><a href="#features">Features</a></h2>
+<p>Isolates independent folders such as <code>src/features/cart</code> and <code>src/features/login</code>:</p>
+<div class="code"><button type="button">copy</button><pre><code>&quot;features&quot;: {
+  &quot;patterns&quot;: [&quot;src/features/*&quot;],
+  &quot;enforcePublicApi&quot;: true,
+  &quot;allowedCrossImports&quot;: { &quot;checkout&quot;: [&quot;auth&quot;] },
+  &quot;isolated&quot;: false
+}</code></pre></div>
+<div class="table"><table><thead><tr><th>Field</th><th>Behavior</th></tr></thead><tbody><tr><td><code>patterns</code></td><td>Where the features live</td></tr><tr><td><code>enforcePublicApi</code></td><td>From outside, only their <code>index.ts</code> can be imported (on by default; <code>init</code> turns it off if your features have no <code>index.ts</code> yet)</td></tr><tr><td><code>allowedCrossImports</code></td><td>Which features each one may use. Features not listed have no limit</td></tr><tr><td><code>isolated</code></td><td>No feature may use another one in the same folder. This is the <a href="feature-sliced.html">Feature-Sliced Design</a> rule</td></tr></tbody></table></div>
+<h2 id="presets-and-exact-paths"><a href="#presets-and-exact-paths">Presets and exact paths</a></h2>
+<p><code>init --preset react-native --dry-run</code> previews the proposal without writing; omit <code>--dry-run</code> to create it. The presets are <code>react-native</code>, <code>expo</code>, <code>web</code> and <a href="feature-sliced.html"><code>feature-sliced</code></a>. Without <code>--preset</code>, <code>init</code> picks one from the project&#39;s structure and <code>package.json</code>. No mode overwrites without <code>--force</code>.</p>
+<p>The <code>web</code> preset recognizes <code>src/</code>, a Next project without <code>src/</code>, and Remix&#39;s <code>app/</code>. If a <code>domain</code> layer exists it keeps the layers below. Otherwise it proposes one layer per usual folder:</p>
+<div class="table"><table><thead><tr><th>Layer</th><th>allowedDependencies</th></tr></thead><tbody><tr><td>pages</td><td>features, components, hooks, application, services, domain, shared</td></tr><tr><td>features</td><td>components, hooks, application, services, domain, shared</td></tr><tr><td>components</td><td>hooks, domain, shared</td></tr><tr><td>hooks</td><td>application, services, domain, shared</td></tr><tr><td>application</td><td>domain</td></tr><tr><td>services</td><td>domain, shared</td></tr><tr><td>domain, shared</td><td>[]</td></tr><tr><td>composition (<code>app</code>, <code>routes</code>, <code>App.tsx</code>, <code>main.tsx</code>, <code>*.config.ts</code>…)</td><td>All other detected layers</td></tr></tbody></table></div>
+<p>The <code>react-native</code> preset, and <code>web</code> when there is a <code>domain</code> layer, use these directions:</p>
+<div class="table"><table><thead><tr><th>Layer</th><th>allowedDependencies</th></tr></thead><tbody><tr><td>presentation</td><td>application, domain</td></tr><tr><td>application</td><td>domain</td></tr><tr><td>data</td><td>infrastructure, domain</td></tr><tr><td>infrastructure</td><td>domain</td></tr><tr><td>domain</td><td>[]</td></tr><tr><td>composition</td><td>All other detected layers</td></tr></tbody></table></div>
+<p>Only present target layers are included. The preset adds <code>src/application</code>, <code>src/features/*/application</code>, <code>src/app</code>, <code>src/di</code> and the root <code>App.tsx</code>. Under <code>src/shared</code> and <code>src/features/*/shared</code>, only <code>presentation</code>, <code>application</code>, <code>domain</code>, <code>data</code> and <code>infrastructure</code> subfolders are recognized. Ambiguous folders such as <code>utils</code>, <code>context</code>, <code>store</code> and <code>config</code> remain pending; inter-feature boundaries are not inferred.</p>
+<div class="code"><button type="button">copy</button><pre><code>{ &quot;name&quot;: &quot;composition&quot;, &quot;files&quot;: [&quot;App.tsx&quot;], &quot;patterns&quot;: [&quot;src/app/*&quot;, &quot;src/di/*&quot;], &quot;allowedDependencies&quot;: [&quot;presentation&quot;, &quot;domain&quot;] }</code></pre></div>
+<p><code>files</code> is optional: exact paths relative to the root, case-sensitive and using <code>/</code>. Absolute paths, wildcards, empty segments, <code>.</code> and <code>..</code> are rejected. A layer needs at least one entry in <code>patterns</code> or <code>files</code>; both can be combined. <code>files: [&quot;App.tsx&quot;]</code> does not match <code>src/App.tsx</code>. Matches across different layers remain ambiguous, whether exact or pattern-based.</p>
+<h2 id="doctor-report-as-json"><a href="#doctor-report-as-json"><code>doctor</code> report as JSON</a></h2>
+<p><code>npx autopsia doctor -o doctor.json</code> stores <code>schemaVersion</code>, <code>status</code> (<code>ready</code>, <code>incomplete</code> or <code>error</code>), the configuration paths, <code>coverage</code>, <code>detected</code> and <code>issues</code>. Each issue has a code, a message, a recommendation and its location. Ambiguous layers include the patterns that match.</p>
+
+<p class="edit"><a href="https://github.com/SanBenito12/Autopsia/edit/main/docs/configuration.md">Suggest a change to this page</a></p>
+<nav class="next"><a rel="prev" href="desktop.html">Desktop app</a><a rel="next" href="rules.html">Rules</a></nav>
+</main>
+</div>
+</body>
+</html>

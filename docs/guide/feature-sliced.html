@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Feature-Sliced Design — Autopsia</title>
+<meta name="description" content="Feature-Sliced Design (FSD) organises a frontend into ordered layers. Each one may only use the layers below it:">
+<meta name="theme-color" content="#0c0b0c">
+<meta property="og:title" content="Feature-Sliced Design — Autopsia">
+<meta property="og:image" content="https://sanbenito12.github.io/Autopsia/og.png">
+<link rel="canonical" href="https://sanbenito12.github.io/Autopsia/guide/feature-sliced.html">
+<link rel="alternate" hreflang="en" href="https://sanbenito12.github.io/Autopsia/guide/feature-sliced.html">
+<link rel="alternate" hreflang="es" href="https://sanbenito12.github.io/Autopsia/guide/es/feature-sliced.html">
+<link rel="icon" href="../favicon.svg">
+<link rel="stylesheet" href="../autopsia.css">
+<link rel="stylesheet" href="../guide.css">
+<script src="../guide.js" defer></script>
+</head>
+<body class="guide" data-copied="copied" data-empty="No matches">
+<a class="skip" href="#content">Skip to content</a>
+<header class="site">
+<a class="brand" href="../index.html"><img src="../logo.svg" alt="" width="32" height="32">Autopsia</a>
+<nav aria-label="Main">
+<a href="index.html" aria-current="true">Docs</a>
+<a href="../index.html#demo">Demo</a>
+<a href="../index.html#download">Download</a>
+<a href="https://github.com/SanBenito12/Autopsia">GitHub</a>
+</nav>
+<a class="lang" href="es/feature-sliced.html" lang="es" aria-label="Español">ES</a>
+</header>
+<div class="shell">
+<div class="side">
+<input id="search" type="search" placeholder="Search the guide" aria-label="Search the guide" autocomplete="off">
+<div id="results" aria-live="polite"></div>
+<button id="contents" type="button" aria-expanded="false" hidden>Contents</button>
+<nav id="pages" aria-label="Guide">
+<h2>Start</h2>
+<ul><li><a href="index.html">Getting started</a></li>
+<li><a href="commands.html">Commands</a></li>
+<li><a href="desktop.html">Desktop app</a></li></ul>
+<h2>Reference</h2>
+<ul><li><a href="configuration.html">Configuration</a></li>
+<li><a href="rules.html">Rules</a></li>
+<li><a href="ci.html">CI</a></li></ul>
+<h2>Recipes</h2>
+<ul><li><a href="feature-sliced.html" aria-current="page">Feature-Sliced Design</a><ul><li><a href="#set-it-up">Set it up</a></li><li><a href="#what-it-catches">What it catches</a></li><li><a href="#when-two-entities-need-each-other">When two entities need each other</a></li></ul></li>
+<li><a href="features.html">Isolated features</a></li>
+<li><a href="expo-router.html">Expo Router</a></li></ul>
+</nav>
+</div>
+<main id="content">
+<h1>Feature-Sliced Design</h1>
+<p><a href="https://feature-sliced.design">Feature-Sliced Design</a> (FSD) organises a frontend into ordered layers. Each one may only use the layers below it:</p>
+<div class="code"><button type="button">copy</button><pre><code>app → pages → widgets → features → entities → shared</code></pre></div>
+<p>Inside a layer there are independent folders called slices: <code>features/cart</code>, <code>features/login</code>. A slice cannot use another slice of its own layer, and from outside you only enter through its <code>index.ts</code>.</p>
+<h2 id="set-it-up"><a href="#set-it-up">Set it up</a></h2>
+<div class="code"><button type="button">copy</button><pre><code>npx autopsia init --preset feature-sliced</code></pre></div>
+<p>If your project has <code>src/entities</code> and <code>src/shared</code> next to <code>features</code>, <code>widgets</code> or <code>pages</code>, you do not need the preset: Autopsia recognises it. The configuration includes only the layers that exist:</p>
+<div class="code"><button type="button">copy</button><pre><code>{
+  &quot;layers&quot;: [
+    { &quot;name&quot;: &quot;app&quot;, &quot;patterns&quot;: [&quot;src/app/*&quot;], &quot;allowedDependencies&quot;: [&quot;pages&quot;, &quot;features&quot;, &quot;entities&quot;, &quot;shared&quot;] },
+    { &quot;name&quot;: &quot;pages&quot;, &quot;patterns&quot;: [&quot;src/pages/*&quot;], &quot;allowedDependencies&quot;: [&quot;features&quot;, &quot;entities&quot;, &quot;shared&quot;] },
+    { &quot;name&quot;: &quot;features&quot;, &quot;patterns&quot;: [&quot;src/features/*&quot;], &quot;allowedDependencies&quot;: [&quot;entities&quot;, &quot;shared&quot;] },
+    { &quot;name&quot;: &quot;entities&quot;, &quot;patterns&quot;: [&quot;src/entities/*&quot;], &quot;allowedDependencies&quot;: [&quot;shared&quot;] },
+    { &quot;name&quot;: &quot;shared&quot;, &quot;patterns&quot;: [&quot;src/shared/*&quot;], &quot;allowedDependencies&quot;: [] }
+  ],
+  &quot;features&quot;: {
+    &quot;patterns&quot;: [&quot;src/pages/*&quot;, &quot;src/features/*&quot;, &quot;src/entities/*&quot;],
+    &quot;enforcePublicApi&quot;: true,
+    &quot;isolated&quot;: true
+  }
+}</code></pre></div>
+<h2 id="what-it-catches"><a href="#what-it-catches">What it catches</a></h2>
+<div class="code"><button type="button">copy</button><pre><code><i>// src/entities/user/model.ts</i>
+import { cart } from '../../features/cart';        <i class="bad">// ✖ dependency-direction: goes up a layer</i>
+
+<i>// src/features/login/ui.tsx</i>
+import { user } from '../../entities/user/model';  <i class="bad">// ✖ feature-boundaries: skips the index</i>
+import { cart } from '../cart';                    <i class="bad">// ✖ feature-boundaries: a slice of its own layer</i>
+import { user } from '../../entities/user';        <i class="good">// ✔</i></code></pre></div>
+<h2 id="when-two-entities-need-each-other"><a href="#when-two-entities-need-each-other">When two entities need each other</a></h2>
+<p>FSD allows a crossing if the other entity publishes it on purpose in an <code>@x</code> folder. Autopsia respects it:</p>
+<div class="code"><button type="button">copy</button><pre><code><i>// src/entities/artist/model.ts</i>
+import type { Song } from '../song/@x/artist';     <i class="good">// ✔</i></code></pre></div>
+
+<p class="edit"><a href="https://github.com/SanBenito12/Autopsia/edit/main/docs/recipes/feature-sliced.md">Suggest a change to this page</a></p>
+<nav class="next"><a rel="prev" href="ci.html">CI</a><a rel="next" href="features.html">Isolated features</a></nav>
+</main>
+</div>
+</body>
+</html>

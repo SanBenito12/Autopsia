@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkForbiddenExternal } from '../src/rules/forbidden-external';
+import { checkForbiddenExternal } from '../src/domain/rules/forbidden-external';
 import { loadGraph, rel, SAMPLE_APP } from './helpers';
 
 describe('forbidden-external', () => {

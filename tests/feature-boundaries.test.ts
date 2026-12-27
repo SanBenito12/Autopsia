@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { checkFeatureBoundaries } from '../src/rules/feature-boundaries';
-import { AutopsiaConfig, FileNode } from '../src/types';
+import { checkFeatureBoundaries } from '../src/domain/rules/feature-boundaries';
+import { AutopsiaConfig, FileNode } from '../src/domain/types';
 
 describe('Regla feature-boundaries', () => {
   const baseConfig: AutopsiaConfig = {

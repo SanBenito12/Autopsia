@@ -2,8 +2,8 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { describe, expect, it } from 'vitest';
-import { checkDirectDataAccess } from '../src/rules/direct-data-access';
-import { buildGraph } from '../src/scanner';
+import { checkDirectDataAccess } from '../src/domain/rules/direct-data-access';
+import { buildGraph } from '../src/infrastructure/scanner';
 import { loadGraph, rel, SAMPLE_APP } from './helpers';
 
 describe('direct-data-access', () => {

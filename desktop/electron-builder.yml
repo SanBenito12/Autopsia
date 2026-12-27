@@ -6,6 +6,7 @@ directories:
 files:
   - out/**
   - package.json
+  - build/icon.png
 asarUnpack:
   - node_modules/typescript/**
 mac:
@@ -25,3 +26,14 @@ mac:
         LSItemContentTypes: [public.folder]
 dmg:
   title: Autopsia
+linux:
+  syncDesktopName: true
+  category: Development
+  synopsis: Architecture checks for React Native and TypeScript
+  target:
+    - target: AppImage
+      arch: [x64]
+  icon: build/icon.png
+appImage:
+  # Mismo patrón de nombre que los .dmg: los enlaces de descarga no dependen del sistema.
+  artifactName: ${productName}-${version}.${ext}

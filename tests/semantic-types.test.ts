@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { buildGraph } from '../src/scanner';
-import { runRules } from '../src/rules/run';
-import { AutopsiaConfig } from '../src/types';
+import { runRules } from '../src/domain/rules/run';
+import { AutopsiaConfig } from '../src/domain/types';
+import { buildGraph } from '../src/infrastructure/scanner';
 
 let root: string;
 const config: AutopsiaConfig = { layers: [{ name: 'all', patterns: ['*'] }], dataAccessModules: ['client'], noDirectDataAccessIn: ['all'] };
@@ -47,5 +47,15 @@ describe('semantic type-only dependencies', () => {
     expect(runRules(buildGraph(root, strict), strict)).toHaveLength(0);
     write('consumer.ts', "import { Response, client } from 'client'; client();");
     expect(runRules(buildGraph(root, strict), strict).map(v => v.rule)).toEqual(['direct-data-access', 'forbidden-external']);
+  });
+  it('loads ambient @types packages with and without a tsconfig, so unhandled Node promises are found', () => {
+    write('node_modules/@types/runtime/index.d.ts', "declare module 'disk' { export function save(): Promise<void>; }");
+    write('consumer.ts', "import { save } from 'disk';\nexport function run(): void {\n  save();\n}\n");
+    const floating = () => runRules(buildGraph(root, config), config).filter(v => v.rule === 'bug-risk').map(v => v.line);
+    expect(floating()).toEqual([3]);
+    write('tsconfig.json', '{ "compilerOptions": { "module": "commonjs" } }');
+    expect(floating()).toEqual([3]);
+    write('tsconfig.json', '{ "compilerOptions": { "module": "commonjs", "types": [] } }');
+    expect(floating()).toEqual([]);
   });
 });

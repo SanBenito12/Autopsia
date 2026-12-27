@@ -15,5 +15,5 @@ export function displayPath(root: string, file: string): string {
   const pkg = file.lastIndexOf('/node_modules/');
   if (pkg >= 0) return file.slice(pkg + '/node_modules/'.length);
   if (file.startsWith(root + '/')) return file.slice(root.length + 1);
-  return file.replace(/^\/Users\/[^/]+/, '~');
+  return file.replace(/^\/(?:Users|home)\/[^/]+/, '~');
 }

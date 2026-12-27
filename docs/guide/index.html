@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Getting started — Autopsia</title>
+<meta name="description" content="Autopsia reads your React Native, React or TypeScript project and tells you which dependencies break your architecture, where memory leaks and which patterns tend to become bugs. Everything runs on yo">
+<meta name="theme-color" content="#0c0b0c">
+<meta property="og:title" content="Getting started — Autopsia">
+<meta property="og:image" content="https://sanbenito12.github.io/Autopsia/og.png">
+<link rel="canonical" href="https://sanbenito12.github.io/Autopsia/guide/">
+<link rel="alternate" hreflang="en" href="https://sanbenito12.github.io/Autopsia/guide/">
+<link rel="alternate" hreflang="es" href="https://sanbenito12.github.io/Autopsia/guide/es/">
+<link rel="icon" href="../favicon.svg">
+<link rel="stylesheet" href="../autopsia.css">
+<link rel="stylesheet" href="../guide.css">
+<script src="../guide.js" defer></script>
+</head>
+<body class="guide" data-copied="copied" data-empty="No matches">
+<a class="skip" href="#content">Skip to content</a>
+<header class="site">
+<a class="brand" href="../index.html"><img src="../logo.svg" alt="" width="32" height="32">Autopsia</a>
+<nav aria-label="Main">
+<a href="index.html" aria-current="true">Docs</a>
+<a href="../index.html#demo">Demo</a>
+<a href="../index.html#download">Download</a>
+<a href="https://github.com/SanBenito12/Autopsia">GitHub</a>
+</nav>
+<a class="lang" href="es/index.html" lang="es" aria-label="Español">ES</a>
+</header>
+<div class="shell">
+<div class="side">
+<input id="search" type="search" placeholder="Search the guide" aria-label="Search the guide" autocomplete="off">
+<div id="results" aria-live="polite"></div>
+<button id="contents" type="button" aria-expanded="false" hidden>Contents</button>
+<nav id="pages" aria-label="Guide">
+<h2>Start</h2>
+<ul><li><a href="index.html" aria-current="page">Getting started</a><ul><li><a href="#1-check-your-project">1. Check your project</a></li><li><a href="#2-see-it-as-a-graph">2. See it as a graph</a></li><li><a href="#3-accept-today-block-what-is-new">3. Accept today, block what is new</a></li><li><a href="#4-protect-your-pull-requests">4. Protect your pull requests</a></li><li><a href="#what-the-results-mean">What the results mean</a></li><li><a href="#what-is-clean-architecture">What is Clean Architecture?</a></li><li><a href="#what-it-does-not-do">What it does not do</a></li><li><a href="#next">Next</a></li></ul></li>
+<li><a href="commands.html">Commands</a></li>
+<li><a href="desktop.html">Desktop app</a></li></ul>
+<h2>Reference</h2>
+<ul><li><a href="configuration.html">Configuration</a></li>
+<li><a href="rules.html">Rules</a></li>
+<li><a href="ci.html">CI</a></li></ul>
+<h2>Recipes</h2>
+<ul><li><a href="feature-sliced.html">Feature-Sliced Design</a></li>
+<li><a href="features.html">Isolated features</a></li>
+<li><a href="expo-router.html">Expo Router</a></li></ul>
+</nav>
+</div>
+<main id="content">
+<h1>Getting started</h1>
+<p>Autopsia reads your React Native, React or TypeScript project and tells you which dependencies break your architecture, where memory leaks and which patterns tend to become bugs. Everything runs on your machine: your code is never uploaded.</p>
+<p>You need Node 18 or later. There is nothing to install.</p>
+<h2 id="1-check-your-project"><a href="#1-check-your-project">1. Check your project</a></h2>
+<p>From your app&#39;s folder:</p>
+<div class="code"><button type="button">copy</button><pre><code>npx autopsia</code></pre></div>
+<p>If you have no configuration, Autopsia recognises your layers from the folder names and offers to save them to <code>autopsia.config.json</code>. Accept them if they match your project.</p>
+<p>The result shows how much of the project could be checked, the findings with their file and line, and what to fix first.</p>
+<h2 id="2-see-it-as-a-graph"><a href="#2-see-it-as-a-graph">2. See it as a graph</a></h2>
+<div class="code"><button type="button">copy</button><pre><code>npx autopsia view</code></pre></div>
+<p>Opens an HTML file in your browser with every file grouped by layer. Red lines are imports that break a rule. The file works offline and can be shared; check first that its paths reveal nothing private. <a href="https://sanbenito12.github.io/Autopsia/report.html">See an example</a>.</p>
+<p>Prefer a window to a terminal? Use the <a href="desktop.html">desktop app</a>.</p>
+<p><a id="adopting-autopsia-in-a-legacy-project"></a></p>
+<h2 id="3-accept-today-block-what-is-new"><a href="#3-accept-today-block-what-is-new">3. Accept today, block what is new</a></h2>
+<p>You do not have to fix everything before you start. Accept the current findings once:</p>
+<div class="code"><button type="button">copy</button><pre><code>npx autopsia accept</code></pre></div>
+<p>This creates <code>autopsia-baseline.json</code>. Commit it next to <code>autopsia.config.json</code>. From then on only new findings fail; accepted ones stay visible in every check.</p>
+<p>When you fix something, run <code>accept</code> again and commit the file in the same change. Do not automate it in CI: it would accept new errors too.</p>
+<h2 id="4-protect-your-pull-requests"><a href="#4-protect-your-pull-requests">4. Protect your pull requests</a></h2>
+<div class="code"><button type="button">copy</button><pre><code>npx autopsia setup-ci</code></pre></div>
+<p>Creates the GitHub Actions workflow. Each pull request gets new errors on the line that causes them. See <a href="ci.html">CI</a> for details.</p>
+<h2 id="what-the-results-mean"><a href="#what-the-results-mean">What the results mean</a></h2>
+<ul>
+<li><strong>Coverage.</strong> Share of files that belong to a layer. A file without a layer is not checked against dependency rules, so low coverage means the configuration needs work. <code>npx autopsia doctor</code> lists the missing files.</li>
+<li><strong>Layer health.</strong> Share of files without findings, accepted ones included. It is not an overall quality score.</li>
+<li><strong>Complete analysis.</strong> Every file has exactly one layer and every internal import was found. With <code>strict: true</code>, an incomplete analysis also fails in CI.</li>
+</ul>
+<p><a id="what-is-clean-architecture"></a></p>
+<h2 id="what-is-clean-architecture"><a href="#what-is-clean-architecture">What is Clean Architecture?</a></h2>
+<p>Splitting code into layers and deciding who may use whom:</p>
+<div class="code"><button type="button">copy</button><pre><code>presentation → domain ← data
+                  ↑       ↓
+             infrastructure</code></pre></div>
+<p>The interface calls the domain&#39;s use cases. Data and infrastructure fulfil contracts the domain defines. The domain knows nothing about React or the network. You can change your API without touching screens, and test logic without mounting the app.</p>
+<p>Autopsia checks the layers you define; it does not require these names or this shape.</p>
+<h2 id="what-it-does-not-do"><a href="#what-it-does-not-do">What it does not do</a></h2>
+<p>This is static analysis: it finds known patterns by reading code, without running it. It does not prove your app is free of bugs or replace TypeScript, ESLint or your tests. To gather all of that into one result, use <code>npx autopsia verify</code>.</p>
+<h2 id="next"><a href="#next">Next</a></h2>
+<ul>
+<li><a href="commands.html">Every command</a></li>
+<li><a href="configuration.html">Configuration</a></li>
+<li><a href="rules.html">Rules, with examples and fixes</a></li>
+</ul>
+
+<p class="edit"><a href="https://github.com/SanBenito12/Autopsia/edit/main/docs/getting-started.md">Suggest a change to this page</a></p>
+<nav class="next"><span></span><a rel="next" href="commands.html">Commands</a></nav>
+</main>
+</div>
+</body>
+</html>

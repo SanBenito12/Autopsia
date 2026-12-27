@@ -1,0 +1,83 @@
+import { spawnSync } from 'child_process';
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { verifyProject, VerifyReport } from '../src/api';
+
+let root: string;
+const write = (file: string, text: string) => {
+  fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+  fs.writeFileSync(path.join(root, file), text);
+};
+const scripts = (value: Record<string, string>) => write('package.json', JSON.stringify({ name: 'app', scripts: value }));
+const statuses = (report: VerifyReport) => Object.fromEntries(report.steps.map((s) => [s.id, s.status]));
+const OK = 'node -e "process.exit(0)"';
+
+beforeEach(() => {
+  root = fs.mkdtempSync(path.join(os.tmpdir(), 'autopsia-verify-'));
+  write('src/domain/a.ts', 'export const a = 1;\n');
+  write('autopsia.config.json', JSON.stringify({
+    layers: [{ name: 'domain', patterns: ['src/domain/*'], allowedDependencies: [] }], dataAccessModules: [], noDirectDataAccessIn: [],
+  }));
+});
+afterEach(() => fs.rmSync(root, { recursive: true, force: true }));
+
+describe('autopsia verify', () => {
+  it('solo aprueba cuando todas las comprobaciones pasan', async () => {
+    scripts({ typecheck: OK, lint: OK, test: OK });
+    const report = await verifyProject(root);
+    expect(statuses(report)).toEqual({ scan: 'passed', types: 'passed', lint: 'passed', tests: 'passed' });
+    expect(report.verdict).toBe('passed');
+  });
+
+  it('falla y muestra la salida cuando un script falla', async () => {
+    scripts({ typecheck: OK, lint: OK, test: 'node -e "console.log(\'1 test roto\');process.exit(1)"' });
+    const report = await verifyProject(root);
+    expect(report.verdict).toBe('failed');
+    expect(report.steps.find((s) => s.id === 'tests')?.output).toContain('1 test roto');
+  });
+
+  it('la falta de evidencia no cuenta como aprobado y nunca ejecuta scripts que modifican archivos', async () => {
+    scripts({ lint: 'node -e "require(\'fs\').writeFileSync(\'tocado\',\'\')" --fix', test: 'echo "Error: no test specified" && exit 1' });
+    write('tsconfig.json', '{}');
+    const report = await verifyProject(root);
+    expect(statuses(report)).toEqual({ scan: 'passed', types: 'missing', lint: 'missing', tests: 'missing' });
+    expect(report.verdict).toBe('incomplete');
+    expect(fs.existsSync(path.join(root, 'tocado'))).toBe(false);
+  });
+
+  it('comprueba cada proyecto cuando el tsconfig raíz solo tiene references', async () => {
+    fs.symlinkSync(path.join(__dirname, '../node_modules'), path.join(root, 'node_modules'), 'junction');
+    write('tsconfig.json', '{ "files": [], "references": [{ "path": "./tsconfig.app.json" }] }');
+    write('tsconfig.app.json', '{ "compilerOptions": { "strict": true, "types": [] }, "include": ["src"] }');
+    for (const typecheck of [undefined, 'tsc --noEmit']) {
+      scripts({ lint: OK, test: OK, ...(typecheck && { typecheck }) });
+      write('src/domain/a.ts', 'export const a: number = 1;\n');
+      expect(statuses(await verifyProject(root)).types).toBe('passed');
+      write('src/domain/a.ts', 'export const a: number = "texto";\n');
+      expect(statuses(await verifyProject(root)).types).toBe('failed');
+    }
+  }, 60_000);
+
+  it('detiene lo que supera el tiempo límite', async () => {
+    scripts({ lint: OK, test: 'node -e "setInterval(() => {}, 1000)"' });
+    const report = await verifyProject(root, { timeoutSeconds: 3 });
+    expect(statuses(report)).toMatchObject({ types: 'not-applicable', tests: 'failed' });
+  });
+});
+
+describe('compuertas de scan en la CLI', () => {
+  const cli = (...args: string[]) => spawnSync(process.execPath,
+    [require.resolve('tsx/cli'), path.join(__dirname, '../src/index.ts'), 'scan', root, ...args], { encoding: 'utf-8' });
+
+  it('--max-warnings falla solo por encima del máximo y --format json emite JSON puro', { timeout: 60000 }, () => {
+    write('src/domain/a.ts', 'export const a = (x: any) => x;\n');
+    const strict = cli('--ci', '--max-warnings', '0', '--format', 'json');
+    expect(strict.status).toBe(1);
+    expect(JSON.parse(strict.stdout).violations).toHaveLength(1);
+    expect(cli('--ci', '--max-warnings', '1').status).toBe(0);
+    expect(cli('--max-warnings', 'cero').status).toBe(2);
+    expect(cli('--format', 'xml').status).toBe(2);
+  });
+});

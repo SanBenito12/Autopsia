@@ -4,6 +4,7 @@ import type { AutopsiaApi, MenuCommand } from '../shared/types';
 const invoke = (channel: string) => (...args: unknown[]) => ipcRenderer.invoke(channel, ...args);
 
 const api: AutopsiaApi = {
+  platform: process.platform,
   pickFolder: invoke('pickFolder') as AutopsiaApi['pickFolder'],
   scan: invoke('scan') as AutopsiaApi['scan'],
   doctor: invoke('doctor') as AutopsiaApi['doctor'],
@@ -23,7 +24,7 @@ const api: AutopsiaApi = {
   rememberStatus: invoke('rememberStatus') as AutopsiaApi['rememberStatus'],
   watch: invoke('watch') as AutopsiaApi['watch'],
   onWatchChange(listener) {
-    const handler = (_e: unknown, file: string) => listener(file);
+    const handler = (_e: unknown, file: string, root: string) => listener(file, root);
     ipcRenderer.on('watch:change', handler);
     return () => ipcRenderer.removeListener('watch:change', handler);
   },

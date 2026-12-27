@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { DoctorView, FeatureHealth, Lang, ReadinessPhase, RemediationStep, RemediationStepId, ScanOk } from '@shared/types';
-import { api } from '../lib/api';
+import { api } from '../platform/api';
 import type { Key, T } from '../lib/i18n';
 import { displayPath } from '../lib/layers';
-import { buildStepAiPrompt } from '../lib/guides';
+import { buildStepAiPrompt } from '../lib/ai-prompts';
+import { errorMessage } from '../lib/errors';
+import { keyed } from '../lib/keyed';
 import type { PushToast } from '../components/Toasts';
 import type { Category } from './Findings';
 
@@ -20,6 +22,7 @@ const REMEDIATION_LABELS: Record<RemediationStepId, { title: Key; desc: Key; cat
   architecture: { title: 'remediationStepArchitecture', desc: 'remediationStepArchitectureDesc', category: 'arch' },
   'render-bottleneck': { title: 'remediationStepRenderBottleneck', desc: 'remediationStepRenderBottleneckDesc', category: 'perf' },
   'ui-lists-size': { title: 'remediationStepUiListsSize', desc: 'remediationStepUiListsSizeDesc', category: 'ui' },
+  'clean-code': { title: 'remediationStepCleanCode', desc: 'remediationStepCleanCodeDesc', category: 'ui' },
 };
 
 export function Doctor({
@@ -45,14 +48,21 @@ export function Doctor({
 
   const run = useCallback(async () => {
     setRunning(true);
-    const res = await api.doctor(root, lang);
-    setRunning(false);
-    if (res.ok) { setReport(res.value); setError(null); } else setError(res.message);
+    setError(null);
+    try {
+      const res = await api.doctor(root, lang);
+      if (res.ok) setReport(res.value);
+      setError(res.ok ? null : res.message);
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setRunning(false);
+    }
   }, [root, lang]);
 
   useEffect(() => { run(); }, [run]);
 
-  if (!report) {
+  if (!report || error) {
     return error
       ? <div className="error-state"><div><h2>{t('scanFailed')}</h2><p>{error}</p><button className="btn" onClick={run}>{t('tryAgain')}</button></div></div>
       : <div className="loading"><div><div className="band"><span /></div>{t('doctorRunning')}</div></div>;
@@ -66,7 +76,7 @@ export function Doctor({
     <div className="page">
       <div className="page-inner">
         <div className="status-line">
-          <h2 className={report.status}>{title}</h2>
+          <h2 className={report.status}>{report.status === 'ready' ? '✓ ' : '⚠ '}{title}</h2>
           <button className="btn quiet" onClick={run} disabled={running}>{running ? t('doctorRunning') : t('doctorRun')}</button>
         </div>
         <p className="lead">
@@ -218,8 +228,8 @@ export function Doctor({
           <section className="section">
             <h3>{t('configWarningsTitle', warnings.length)}</h3>
             <p>{t('configWarningsBody')}</p>
-            {warnings.map((w, i) => (
-              <div className="issue selectable" key={`w-${i}`}>
+            {keyed(warnings, (w) => `${w.code}:${w.message}`).map(({ key, item: w }) => (
+              <div className="issue selectable" key={key}>
                 <span className="code">{w.code}</span>
                 <div>
                   <div>{w.message}</div>
@@ -230,8 +240,8 @@ export function Doctor({
           </section>
         )}
 
-        {report.issues.map((issue, i) => (
-          <div className="issue selectable" key={i}>
+        {keyed(report.issues, (issue) => `${issue.file}:${issue.line}:${issue.message}`).map(({ key, item: issue }) => (
+          <div className="issue selectable" key={key}>
             <span className="code">{issue.code}</span>
             <div>
               {issue.file && (

@@ -2,13 +2,16 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { printGitHubAnnotations, writeGitHubSummary } from '../src/reporter';
-import { buildExpoConfig, detectPackageJsonDataAccess, initProject } from '../src/init';
-import { buildGraph } from '../src/scanner';
-import { computeAnalysisCoverage } from '../src/analysis';
-import { generateHtml } from '../src/viewer';
-import { checkFeatureBoundaries } from '../src/rules/feature-boundaries';
-import { AutopsiaConfig, ScanResult, Violation } from '../src/types';
+import { openFolder } from '../src/infrastructure/project-folder';
+import { generateHtml, initProject } from '../src/api';
+import { detectPackageJsonDataAccess } from '../src/application/init/data-access';
+import { buildExpoConfig } from '../src/application/init/expo-config';
+import { writeGitHubSummary } from '../src/cli/output';
+import { computeAnalysisCoverage } from '../src/domain/coverage';
+import { checkFeatureBoundaries } from '../src/domain/rules/feature-boundaries';
+import { AutopsiaConfig, ScanResult, Violation } from '../src/domain/types';
+import { buildGraph } from '../src/infrastructure/scanner';
+import { printGitHubAnnotations } from '../src/presentation/github';
 
 describe('Funcionalidades v0.6.0', () => {
   let tmpRoot: string;
@@ -92,7 +95,7 @@ describe('Funcionalidades v0.6.0', () => {
 
       expect(fs.existsSync(summaryFile)).toBe(true);
       const content = fs.readFileSync(summaryFile, 'utf-8');
-      expect(content).toContain('🔬 Autopsia Architecture Report');
+      expect(content).toContain('Autopsia Architecture Report');
       expect(content).toContain('`presentation` | 100%');
       expect(content).toContain('`domain` | 80%');
       expect(content).toContain('circular-deps');
@@ -108,7 +111,7 @@ describe('Funcionalidades v0.6.0', () => {
       fs.mkdirSync(path.join(tmpRoot, 'services'), { recursive: true });
       fs.mkdirSync(path.join(tmpRoot, 'features'), { recursive: true });
 
-      const config = buildExpoConfig(tmpRoot);
+      const config = buildExpoConfig(openFolder(tmpRoot));
 
       const layerNames = config.layers.map((l) => l.name);
       expect(layerNames).toContain('routes');
@@ -191,7 +194,7 @@ describe('Funcionalidades v0.6.0', () => {
         })
       );
 
-      const detected = detectPackageJsonDataAccess(tmpRoot);
+      const detected = detectPackageJsonDataAccess(openFolder(tmpRoot));
       expect(detected.dataAccessModules).toContain('react-native-mmkv');
       expect(detected.dataAccessModules).toContain('@react-native-firebase/firestore');
       expect(detected.dataAccessModules).toContain('expo-sqlite');

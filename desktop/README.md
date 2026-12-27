@@ -1,8 +1,8 @@
-# Autopsia Desktop (macOS)
+# Autopsia Desktop (macOS and Linux)
 
-Native-feeling desktop app for Autopsia. It runs the same engine as the CLI (`../src`) in a background process, so results match `npx autopsia-rn scan`.
+Native-feeling desktop app for Autopsia. It runs the same engine as the CLI (`../src`) in a background process, so results match `npx autopsia scan`.
 
-This folder is **not** part of the `autopsia-rn` npm package (the root `package.json` only publishes `dist/` and the READMEs).
+This folder is **not** part of the `autopsia` npm package (the root `package.json` only publishes `dist/` and the READMEs).
 
 ## Develop
 
@@ -16,14 +16,15 @@ npx electron . ../fixtures/sample-app   # after `npm run build`, open a folder d
 ## Package
 
 ```bash
-npm run dist:mac       # release/Autopsia-<version>-arm64.dmg and release/Autopsia-<version>.dmg (x64)
+npm run dist:mac       # on a Mac: release/Autopsia-<version>-arm64.dmg and release/Autopsia-<version>.dmg (Intel)
+npm run dist:linux     # on Linux: release/Autopsia-<version>.AppImage
 ```
 
-Builds are unsigned for now: on first launch, right-click the app → Open.
+macOS builds are not signed by Apple: the first time, open the app once, then go to System Settings → Privacy & Security → Open Anyway.
 
 ## Layout
 
-- `src/main` — window, native menu, IPC, recent projects, file watcher
+- `src/main` — window, native menu, IPC, recent projects, project files
 - `src/main/engine.ts` — utility process that runs scan / doctor / init / baseline via `../src/api.ts`
 - `src/preload` — typed `window.autopsia` bridge
-- `src/renderer` — React UI (findings, dependency graph, doctor, configuration, guided tour with driver.js)
+- `src/renderer` — React UI (findings, dependency graph, doctor, configuration, guided tour with driver.js); only `platform/` touches the preload bridge and browser storage

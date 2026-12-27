@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkDependencyDirection } from '../src/rules/dependency-direction';
+import { checkDependencyDirection } from '../src/domain/rules/dependency-direction';
 import { ALIAS_APP, loadGraph, rel } from './helpers';
 
 describe('resolución de path aliases (@/*) vía tsconfig del proyecto', () => {
