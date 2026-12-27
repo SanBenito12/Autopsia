@@ -9,7 +9,6 @@ export const en: Record<string, Guide> = {
       'Have the imported layer implement the contract and wire them together at the composition root (App.tsx, src/app or src/di).',
       'If the import is a deliberate decision, add a one-off exception with the reason; do not turn the whole rule off.',
     ],
-    ignoreReason: 'reason and ticket',
     badCode: `// ❌ In presentation/screens/LoginScreen.tsx
 import { authService } from '../../data/sources/authService';`,
     goodCode: `// ✅ In presentation/screens/LoginScreen.tsx
@@ -22,7 +21,6 @@ import type { AuthRepository } from '../../domain/repositories/AuthRepository';`
       'Expose a use case or hook the screen consumes without knowing which library is behind it.',
       'For an internal debug screen, a one-off exception with a reason is fine.',
     ],
-    ignoreReason: 'internal screen, not production',
     badCode: `const res = await fetch('https://api.myapp.com/login');`,
     goodCode: `const session = await loginUseCase.execute(email, password);`,
   },
@@ -32,7 +30,6 @@ import type { AuthRepository } from '../../domain/repositories/AuthRepository';`
       'Define an interface for what you need in this layer and keep the package-based implementation in an outer layer.',
       'If the package is a pure utility and the decision is permanent, remove it from forbiddenExternal in the configuration.',
     ],
-    ignoreReason: 'pure package, wrap later',
   },
   'circular-deps': {
     why: 'Cycles cause modules that are sometimes undefined depending on load order, especially with Metro, and make it impossible to test or move one file without the other.',
@@ -41,7 +38,6 @@ import type { AuthRepository } from '../../domain/repositories/AuthRepository';`
       'If one side only needs types, use import type. The type dependency remains visible and drops out of the runtime cycle.',
       'If the cycle is legacy and cannot be broken yet, mark a single edge with an exception.',
     ],
-    ignoreReason: 'legacy cycle, ticket',
   },
   'feature-boundaries': {
     why: 'Importing another feature’s internal files couples both to details that can change without notice. The public API (index.ts) is the stable contract between features.',
@@ -49,7 +45,6 @@ import type { AuthRepository } from '../../domain/repositories/AuthRepository';`
       'Import from the feature’s index.ts and export there what should really be public.',
       'If two features must depend on each other, declare it in features.allowedCrossImports.',
     ],
-    ignoreReason: 'moving to public API',
   },
   'scrollview-map': {
     why: 'A <ScrollView> with .map() mounts and keeps every list item in memory at the same time. As the list grows (feed, catalog, history), it drops frames on the React Native JS/UI threads and spikes memory usage.',
@@ -58,7 +53,6 @@ import type { AuthRepository } from '../../domain/repositories/AuthRepository';`
       'If you have content above or below the list, pass it via ListHeaderComponent and ListFooterComponent instead of nesting inside a ScrollView.',
       'If the array is strictly bounded to a handful of items, declare it as an UPPERCASE constant or add a one-off exception.',
     ],
-    ignoreReason: 'bounded short list',
     badCode: `<ScrollView>
   {items.map((item) => <ItemRow key={item.id} item={item} />)}
 </ScrollView>`,
@@ -74,7 +68,6 @@ import type { AuthRepository } from '../../domain/repositories/AuthRepository';`
       'Provide a stable keyExtractor based on the item ID: keyExtractor={(item) => String(item.id)}.',
       'Hoist renderItem outside the component or wrap it in useCallback, and wrap the row component in React.memo.',
     ],
-    ignoreReason: 'small static list',
     badCode: `<FlatList data={items} renderItem={({ item }) => <Row item={item} />} />`,
     goodCode: `const renderItem = useCallback(({ item }: { item: Item }) => <Row item={item} />, []);
 <FlatList data={items} keyExtractor={(item) => item.id} renderItem={renderItem} />`,
@@ -85,7 +78,6 @@ import type { AuthRepository } from '../../domain/repositories/AuthRepository';`
       'Extract state, effects and form validation into a dedicated hook (e.g. useLoginForm) or use case in domain/application.',
       'Split the JSX into smaller subcomponents (header, form fields, empty state, modals) in separate files.',
     ],
-    ignoreReason: 'large screen pending split',
   },
   'memory-leak': {
     why: 'Check whether the resource remains active after leaving the screen. An active task may retain references and consume battery.',
@@ -94,7 +86,6 @@ import type { AuthRepository } from '../../domain/repositories/AuthRepository';`
       'For subscriptions (subscribe, addEventListener), return the cleanup: return () => sub.remove() or return () => unsubscribe().',
       'For Animated.loop(...), keep the animation reference (const loop = Animated.loop(...)) and stop it on unmount: return () => loop.stop().',
     ],
-    ignoreReason: 'manually managed timer',
     badCode: `useEffect(() => {
   Animated.loop(Animated.timing(pulse, { toValue: 1, useNativeDriver: true })).start();
   const id = setTimeout(() => focusInput(), 200);
@@ -113,7 +104,6 @@ import type { AuthRepository } from '../../domain/repositories/AuthRepository';`
       'Move .filter().map() or .sort() transformations into useMemo.',
       'Remove console.log / console.debug from production code or guard them behind __DEV__.',
     ],
-    ignoreReason: 'non-critical render path',
     badCode: `return (
   <RentalContext.Provider value={{ activeRental, remainingSeconds, startRental }}>
     {children}
@@ -133,7 +123,6 @@ return <RentalContext.Provider value={value}>{children}</RentalContext.Provider>
       'Never mutate state or props with list.sort() or list.reverse(); clone first with [...list].sort(...).',
       'Store access/refresh tokens in expo-secure-store or react-native-keychain instead of plaintext AsyncStorage.',
     ],
-    ignoreReason: 'validated upstream or non-sensitive',
     badCode: `const data = JSON.parse(rawStorage);
 try {
   setIsQrLoading(true);
@@ -157,7 +146,6 @@ try {
       'Define an interface in domain for what you need, plus the types the business owns.',
       'Implement that interface in data or infrastructure and translate external formats there.',
     ],
-    ignoreReason: 'migration in progress, ticket',
     badCode: `// domain/getUser.ts
 const user = await fetch('/api/user');`,
     goodCode: `// domain/UserRepository.ts
@@ -170,7 +158,6 @@ export interface UserRepository { get(): Promise<User>; }`,
       'Put the condition inside the hook, not around it.',
       'Always pass a dependency array to effects that change state.',
     ],
-    ignoreReason: 'the condition is constant for the whole component lifetime',
     badCode: `if (!open) return null;
 const [name, setName] = useState('');`,
     goodCode: `const [name, setName] = useState('');
@@ -183,7 +170,6 @@ if (!open) return null;`,
       'Use the item id as key, never the position when the list changes.',
       'Create copies of state instead of modifying it.',
     ],
-    ignoreReason: 'verified: this case cannot happen',
     badCode: `{items.length && <List />}
 saveUser(user);`,
     goodCode: `{items.length > 0 && <List />}
@@ -196,7 +182,6 @@ try { await saveUser(user); } catch (e) { showError(e); }`,
       'Keep the session in an HttpOnly cookie set by the server.',
       'Keep secrets on the server, without public prefixes.',
     ],
-    ignoreReason: 'own content, no user data',
     badCode: `<div dangerouslySetInnerHTML={{ __html: comment }} />`,
     goodCode: `<div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(comment) }} />`,
   },
@@ -207,7 +192,6 @@ try { await saveUser(user); } catch (e) { showError(e); }`,
       'Use early returns instead of nesting.',
       'Group parameters in an object and replace any with the real type.',
     ],
-    ignoreReason: 'to be split, ticket',
     badCode: `function price(a: any, b, c, d, e) { if (a) { if (b) { /* … */ } } }`,
     goodCode: `function price({ item, discount }: PriceInput): number {
   if (!item) return 0;
@@ -220,7 +204,6 @@ try { await saveUser(user); } catch (e) { showError(e); }`,
       'Remove the export keyword if it is only used inside the file.',
       'Delete it if nothing uses it any more.',
     ],
-    ignoreReason: 'used by another package in this repository',
     badCode: `export const formatPrice = (n: number) => \`$\${n}\`; // nobody imports it`,
     goodCode: `const formatPrice = (n: number) => \`$\${n}\`;`,
   },
@@ -231,7 +214,6 @@ try { await saveUser(user); } catch (e) { showError(e); }`,
       'Register the middleware with use() before the route: in Hono, order matters.',
       'If the route must be public, add it to except in the contract.',
     ],
-    ignoreReason: 'webhook with a verified signature',
     badCode: `app.post('/users', async (c) => {
   const user = await c.req.json();
   return c.json(await saveUser(user));
@@ -248,7 +230,6 @@ try { await saveUser(user); } catch (e) { showError(e); }`,
       'Mock only the dependencies, never the code you want to test.',
       'Break the code on purpose: if the test stays green, it is not useful.',
     ],
-    ignoreReason: 'only checks that it does not throw',
     badCode: `it('creates the user', async () => {
   const user = await createUser({ name: 'Ana' });
   expect(user).toBeDefined();
@@ -265,7 +246,6 @@ try { await saveUser(user); } catch (e) { showError(e); }`,
       'Install the package or declare the permission the library needs.',
       'Put specific routes before the ones with parameters.',
     ],
-    ignoreReason: 'another module registers the screen at startup',
     badCode: `navigation.navigate('OrderDetail'); // nobody registers OrderDetail`,
     goodCode: `<Stack.Screen name="OrderDetail" component={OrderDetailScreen} />
 // …
@@ -277,7 +257,6 @@ navigation.navigate('OrderDetail');`,
       'Fix the address or the method in the app.',
       'Create the route in the backend if it does not exist yet.',
     ],
-    ignoreReason: 'another service publishes this route',
     badCode: `fetch(\`\${API}/api/order\`);      // the backend has /api/orders`,
     goodCode: `fetch(\`\${API}/api/orders\`);`,
   },
@@ -287,7 +266,6 @@ navigation.navigate('OrderDetail');`,
       'Connect the button to its real action.',
       'Remove or disable it until the feature exists.',
     ],
-    ignoreReason: 'only stops the tap from reaching the background',
     badCode: `<Pressable onPress={() => {}}><Text>Pay</Text></Pressable>`,
     goodCode: `<Pressable onPress={() => pay(order)}><Text>Pay</Text></Pressable>`,
   },
@@ -298,7 +276,6 @@ navigation.navigate('OrderDetail');`,
       'Sign the release build with your own key.',
       'Require a session on routes that change data.',
     ],
-    ignoreReason: 'public route on purpose',
     badCode: `const API = 'http://localhost:3000';`,
     goodCode: `const API = __DEV__ ? 'http://localhost:3000' : 'https://api.myapp.com';`,
   },

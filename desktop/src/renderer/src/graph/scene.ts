@@ -33,7 +33,7 @@ const overlaps = (a: Box, b: Box): boolean =>
 
 function drawDefs(svg: Svg): void {
   const defs = svg.append('defs');
-  for (const [id, color] of [['arrow', 'var(--rule-strong)'], ['arrow-v', 'var(--eosin)']]) {
+  for (const [id, color] of [['arrow', 'var(--rule-strong)'], ['arrow-v', 'var(--error)']]) {
     defs.append('marker').attr('id', id).attr('viewBox', '0 -4 8 8').attr('refX', 7).attr('markerWidth', 5).attr('markerHeight', 5)
       .attr('orient', 'auto').append('path').attr('d', 'M0,-4L8,0L0,4').attr('fill', color);
   }
@@ -114,7 +114,7 @@ function drawNames(svg: Svg, nodes: GraphNode[]) {
 function drawFiles(stage: Group, { layers, nodes, links }: GraphModel, onSelect: (id: string) => void) {
   const link = stage.append('g').selectAll<SVGPathElement, GraphLink>('path').data(links).join('path')
     .attr('fill', 'none')
-    .attr('stroke', (d) => (d.violation ? 'var(--eosin)' : 'var(--rule-strong)'))
+    .attr('stroke', (d) => (d.violation ? 'var(--error)' : 'var(--rule-strong)'))
     .attr('stroke-width', (d) => (d.violation ? 1.8 : 0.8))
     .attr('marker-end', (d) => `url(#${d.violation ? 'arrow-v' : 'arrow'})`)
     .attr('class', (d) => `g-link ${d.violation ? 'violation' : ''}`);
@@ -124,8 +124,8 @@ function drawFiles(stage: Group, { layers, nodes, links }: GraphModel, onSelect:
     .attr('class', 'g-ring').attr('r', radiusOf);
   const node = stage.append('g').selectAll<SVGCircleElement, GraphNode>('circle').data(nodes).join('circle')
     .attr('r', radiusOf)
-    .attr('fill', (d) => (d.bad ? 'var(--eosin)' : layerColor(layers, d.layer)))
-    .attr('stroke', 'var(--glass)').attr('stroke-width', 1.5)
+    .attr('fill', (d) => (d.bad ? 'var(--error)' : layerColor(layers, d.layer)))
+    .attr('stroke', 'var(--surface)').attr('stroke-width', 1.5)
     .attr('filter', (d) => (d.bad ? 'url(#glow)' : null))
     .attr('class', 'g-node')
     .style('cursor', 'pointer')

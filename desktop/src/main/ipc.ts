@@ -1,6 +1,6 @@
 import { BrowserWindow, dialog, ipcMain, OpenDialogOptions } from 'electron';
 import * as path from 'path';
-import type { InitPreset, Lang, ProjectStatus } from '../shared/types';
+import type { BranchPair, InitPreset, Lang, ProjectStatus } from '../shared/types';
 import { EngineClient } from './engine-client';
 import { openInEditor, readSnippet, revealInFinder } from './project-files';
 import { forgetRecent, listRecents, renameRecent, setRecentStatus, touchRecent } from './recents';
@@ -26,6 +26,10 @@ function registerEngine({ engine, window }: AppSession): void {
     touchRecent(root);
     return engine.call('scan', root, lang);
   });
+  ipcMain.handle('ready', (_e, root: string, lang: Lang) => engine.call('ready', root, lang));
+  ipcMain.handle('cancelReady', () => engine.cancelReady());
+  ipcMain.handle('release', (_e, root: string, branches: BranchPair, lang: Lang) => engine.call('release', root, branches, lang));
+  ipcMain.handle('source', (_e, root: string) => engine.call('source', root));
   ipcMain.handle('doctor', (_e, root: string, lang: Lang) => engine.call('doctor', root, lang));
   ipcMain.handle('initPreview', (_e, root: string, preset: InitPreset) => engine.call('initPreview', root, preset));
   ipcMain.handle('initWrite', (_e, root: string, preset: InitPreset, force: boolean) => engine.call('initWrite', root, preset, force));
@@ -57,7 +61,7 @@ function registerExports({ engine, window }: AppSession): void {
 
 function registerFiles({ window, takePendingOpen, watch }: AppSession): void {
   ipcMain.handle('pickFolder', () => pickPath(window(), {
-    title: 'Open a React Native / TypeScript project',
+    title: 'Open a project',
     properties: ['openDirectory'],
   }));
   ipcMain.handle('openInEditor', (_e, root: string, file: string, line?: number) => openInEditor(root, file, line));

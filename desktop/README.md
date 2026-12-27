@@ -25,6 +25,6 @@ macOS builds are not signed by Apple: the first time, open the app once, then go
 ## Layout
 
 - `src/main` — window, native menu, IPC, recent projects, project files
-- `src/main/engine.ts` — utility process that runs scan / doctor / init / baseline via `../src/api.ts`
+- `src/main/engine/` — utility process that runs the scan, the full check, the release comparison and the settings via `../src/api.ts`
 - `src/preload` — typed `window.autopsia` bridge
-- `src/renderer` — React UI (findings, dependency graph, doctor, configuration, guided tour with driver.js); only `platform/` touches the preload bridge and browser storage
+- `src/renderer` — React UI: `views/` has one file per screen (summary, findings, release, map, settings), `styles/` one sheet per screen over the tokens in `base.css`; only `platform/` touches the preload bridge and browser storage

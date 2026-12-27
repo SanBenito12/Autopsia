@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron';
-import type { AutopsiaApi, MenuCommand } from '../shared/types';
+import type { AutopsiaApi, EngineEvent, MenuCommand } from '../shared/types';
 
 const invoke = (channel: string) => (...args: unknown[]) => ipcRenderer.invoke(channel, ...args);
 
@@ -7,6 +7,10 @@ const api: AutopsiaApi = {
   platform: process.platform,
   pickFolder: invoke('pickFolder') as AutopsiaApi['pickFolder'],
   scan: invoke('scan') as AutopsiaApi['scan'],
+  ready: invoke('ready') as AutopsiaApi['ready'],
+  cancelReady: invoke('cancelReady') as AutopsiaApi['cancelReady'],
+  release: invoke('release') as AutopsiaApi['release'],
+  source: invoke('source') as AutopsiaApi['source'],
   doctor: invoke('doctor') as AutopsiaApi['doctor'],
   initPreview: invoke('initPreview') as AutopsiaApi['initPreview'],
   initWrite: invoke('initWrite') as AutopsiaApi['initWrite'],
@@ -27,6 +31,11 @@ const api: AutopsiaApi = {
     const handler = (_e: unknown, file: string, root: string) => listener(file, root);
     ipcRenderer.on('watch:change', handler);
     return () => ipcRenderer.removeListener('watch:change', handler);
+  },
+  onEngineEvent(listener) {
+    const handler = (_e: unknown, event: EngineEvent) => listener(event);
+    ipcRenderer.on('engine:event', handler);
+    return () => ipcRenderer.removeListener('engine:event', handler);
   },
   onMenu(listener) {
     const handler = (_e: unknown, command: MenuCommand) => listener(command);

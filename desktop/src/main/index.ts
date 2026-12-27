@@ -8,8 +8,8 @@ import { buildMenu } from './menu';
 import { isDirectory } from './project-files';
 import { createWindow } from './window';
 
-const engine = new EngineClient();
 let win: BrowserWindow | null = null;
+const engine = new EngineClient((event) => win?.webContents.send('engine:event', event));
 let watcher: { close: () => void } | null = null;
 // Carpeta pedida por argumento o al soltarla en el icono del Dock
 let pendingOpen: string | null =

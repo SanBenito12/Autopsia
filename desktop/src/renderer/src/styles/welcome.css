@@ -1,0 +1,33 @@
+.welcome {
+  flex: 1; display: grid; place-items: center; overflow: auto; padding: 0 5% 34px;
+}
+.welcome-inner {
+  display: grid; grid-template-columns: 51% 49%; align-items: center;
+  max-width: 1160px; width: 100%; container-type: inline-size;
+}
+.welcome h1 {
+  display: flex; align-items: center; gap: .14em; font: 400 9.5cqw/1.17 var(--display);
+  text-transform: uppercase; color: var(--brand); letter-spacing: -.02em;
+}
+.welcome h2 { font-size: clamp(21px, 2.9cqw, 36px); line-height: 1.12; letter-spacing: -.026em; margin: 26px 0 16px; max-width: 23ch; text-wrap: balance; }
+.welcome p { font-size: clamp(15px, 1.7cqw, 20px); line-height: 1.6; color: var(--ink-2); max-width: 42ch; }
+.dropzone { margin-top: 32px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; color: var(--muted); }
+.dropzone.over { outline: 2px dashed var(--brand); outline-offset: 10px; color: var(--ink); }
+.welcome footer {
+  grid-column: 1 / -1; display: flex; justify-content: space-between; padding-top: 16px; margin-top: 5cqw;
+  border-top: 1px solid var(--rule-strong); font: 12px var(--mono); color: var(--muted);
+}
+.anatomy { position: relative; aspect-ratio: 500/460; }
+.anatomy::before {
+  content: ''; position: absolute; inset: 3% 10% 0; background: url('../assets/heart.webp') center top/contain no-repeat;
+  filter: grayscale(1) brightness(3.2) contrast(1.35) invert(1); mix-blend-mode: multiply; animation: heartbeat 2.4s infinite;
+}
+@media (prefers-color-scheme: dark) {
+  .anatomy::before { filter: grayscale(1) brightness(3.2) contrast(1.35); mix-blend-mode: screen; opacity: .87; }
+}
+.anatomy svg { position: absolute; inset: 0; width: 100%; stroke: var(--brand); stroke-width: 1.6; fill: none; }
+.anatomy text { font: 15px var(--mono); paint-order: stroke; stroke: var(--surface); stroke-width: 4; fill: var(--ink); }
+.anatomy circle { fill: var(--brand); }
+.ecg { stroke-width: 2.5; stroke-dasharray: 190 584; stroke-dashoffset: -60; animation: trace 2.4s linear infinite; }
+@keyframes trace { to { stroke-dashoffset: -834; } }
+@keyframes heartbeat { 10%, 24% { transform: scale(1.036); } 0%, 18%, 32%, 100% { transform: scale(1); } }

@@ -2,7 +2,6 @@
 export interface Guide {
   why: string;
   fixes: string[];
-  ignoreReason: string;
   badCode?: string;
   goodCode?: string;
   /** Consejo que solo aplica al hallazgo concreto */

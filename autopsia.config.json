@@ -22,7 +22,7 @@
       "name": "desktop-ui",
       "patterns": ["renderer/src/views/*", "renderer/src/components/*", "renderer/src/graph/*", "renderer/src/hooks/*", "renderer/src/lib/*"],
       "files": ["desktop/src/renderer/src/App.tsx", "desktop/src/renderer/src/main.tsx"],
-      "allowedDependencies": ["desktop-platform", "desktop-shared"],
+      "allowedDependencies": ["desktop-platform", "desktop-shared", "domain"],
       "forbiddenExternal": ["electron", "fs", "child_process"]
     },
     {

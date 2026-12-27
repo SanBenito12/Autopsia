@@ -1,43 +1,40 @@
-import { driver, type DriveStep } from 'driver.js';
+import { driver, type DriveStep, type Side } from 'driver.js';
 import 'driver.js/dist/driver.css';
 import { readPreference, savePreference } from '../platform/preferences';
-import type { T } from './i18n';
+import type { Key, T } from './i18n';
 
-const SEEN_KEY = 'tour-seen-v1';
+/** La interfaz de la 0.9 es otra: quien vio el recorrido anterior puede ver este una vez. */
+const SEEN_KEY = 'tour-seen-v2';
 
 export const tourSeen = (): boolean => readPreference(SEEN_KEY) === '1';
 const markSeen = (): void => savePreference(SEEN_KEY, '1');
 
-/**
- * Tour guiado. Con un proyecto abierto recorre la pantalla del caso; sin
- * proyecto, explica cómo empezar. Los pasos cuyo elemento no existe se omiten.
- */
+type Stop = [selector: string, title: Key, body: Key, side?: Side];
+
+const PROJECT_STOPS: Stop[] = [
+  ['verdict', 'tourVerdictTitle', 'tourVerdictBody'],
+  ['checks', 'tourChecksTitle', 'tourChecksBody'],
+  ['tab-findings', 'tourFindingsTitle', 'tourFindingsBody'],
+  ['tab-publish', 'tourPublishTitle', 'tourPublishBody'],
+  ['settings', 'tourSettingsTitle', 'tourSettingsBody', 'left'],
+];
+const START_STOPS: Stop[] = [
+  ['dropzone', 'tourStartTitle', 'tourStartBody'],
+  ['projects', 'tourProjectsTitle', 'tourProjectsBody', 'right'],
+  ['lang', 'tourLangTitle', 'tourLangBody', 'right'],
+];
+
+/** Recorrido guiado. Los pasos cuyo elemento no está a la vista se omiten. */
 export function startTour(t: T, hasProject: boolean): void {
-  const step = (selector: string, title: string, description: string, side: 'top' | 'bottom' | 'left' | 'right' = 'bottom'): DriveStep =>
-    ({ element: selector, popover: { title, description, side, align: 'start' } });
+  const steps = (hasProject ? PROJECT_STOPS : START_STOPS)
+    .map(([name, title, description, side = 'bottom']): DriveStep => ({
+      element: `[data-tour="${name}"]`, popover: { title: t(title), description: t(description), side, align: 'start' },
+    }))
+    .filter(({ element }) => document.querySelector(element as string));
+  if (steps.length === 0) return;
 
-  const candidates: DriveStep[] = hasProject
-    ? [
-        step('[data-tour="title"]', t('tourCaseTitle'), t('tourCaseBody')),
-        step('[data-tour="verdict"]', t('tourVerdictTitle'), t('tourVerdictBody')),
-        step('[data-tour="tissue"]', t('tourTissueTitle'), t('tourTissueBody')),
-        step('[data-tour="tab-findings"]', t('tourFindingsTitle'), t('tourFindingsBody')),
-        step('[data-tour="tab-graph"]', t('tourGraphTitle'), t('tourGraphBody')),
-        step('[data-tour="tab-doctor"]', t('tourDoctorTitle'), t('tourDoctorBody')),
-        step('[data-tour="tab-config"]', t('tourConfigTitle'), t('tourConfigBody')),
-        step('[data-tour="watch"]', t('tourWatchTitle'), t('tourWatchBody'), 'left'),
-        step('[data-tour="export"]', t('tourExportTitle'), t('tourExportBody'), 'left'),
-        step('[data-tour="projects"]', t('tourProjectsTitle'), t('tourProjectsBody'), 'right'),
-      ]
-    : [
-        step('[data-tour="dropzone"]', t('tourStartTitle'), t('tourStartBody')),
-        step('[data-tour="projects"]', t('tourProjectsTitle'), t('tourProjectsBody'), 'right'),
-        step('[data-tour="lang"]', t('tourLangTitle'), t('tourLangBody'), 'right'),
-      ];
-  const steps = candidates.filter((s) => document.querySelector(s.element as string));
-  if (!steps.length) return;
-
-  const tour = driver({
+  const isStill = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  driver({
     steps,
     showProgress: true,
     progressText: t('tourProgress'),
@@ -46,11 +43,10 @@ export function startTour(t: T, hasProject: boolean): void {
     doneBtnText: t('tourDone'),
     popoverClass: 'autopsia-tour',
     stagePadding: 6,
-    stageRadius: 10,
+    stageRadius: 6,
     overlayOpacity: 0.55,
-    animate: !matchMedia("(prefers-reduced-motion: reduce)").matches,
-    smoothScroll: !matchMedia("(prefers-reduced-motion: reduce)").matches,
+    animate: !isStill,
+    smoothScroll: !isStill,
     onDestroyed: markSeen,
-  });
-  tour.drive();
+  }).drive();
 }
