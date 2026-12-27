@@ -21,7 +21,7 @@ const OTHER_FRAMEWORKS = ['vue', 'svelte', '@angular/core', 'solid-js', 'lit'];
 
 /** Plugins y empaquetadores que sustituyen process.env por su valor. */
 const ENV_INLINERS = /dotenv|inline-environment|transform-define|repack/;
-const ROUTERS = ['hono', '@hono/zod-openapi', 'express', 'next', 'expo-router'];
+const ROUTERS = ['hono', '@hono/zod-openapi', 'express', 'next', 'expo-router', '@nestjs/common'];
 
 const readDependencies = (dir: string): Set<string> | null => readManifest(dir)?.dependencies ?? null;
 

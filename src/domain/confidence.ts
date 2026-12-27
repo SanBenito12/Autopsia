@@ -15,7 +15,7 @@ const PROBABLE: ReadonlySet<CodeFactKind> = new Set<CodeFactKind>([
   'missing-key', 'floating-promise', 'async-iterator', 'async-promise-executor', 'mutated-state',
   'unsafe-html', 'dynamic-code', 'web-token-storage', 'open-post-message', 'weak-random', 'leaked-password',
   'sql-injection', 'command-injection', 'unverified-jwt', 'open-redirect', 'request-forgery', 'path-traversal',
-  'test-tautology', 'test-swallowed', 'test-mocked-subject',
+  'test-tautology', 'test-swallowed', 'test-mocked-subject', 'unchecked-field', 'unchecked-nested',
 ]);
 
 /** La comprobación puede saber más que su tipo: `setInterval` en un efecto no es lo mismo que un `setTimeout`. */

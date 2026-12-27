@@ -1,6 +1,7 @@
+import * as path from 'path';
 import {
-  ArrowFunction, CallExpression, ConstructorDeclaration, FunctionDeclaration, FunctionExpression, GetAccessorDeclaration,
-  JsxOpeningElement, JsxSelfClosingElement, KindToNodeMappings, MethodDeclaration, Node, SetAccessorDeclaration, SourceFile, SyntaxKind,
+  ArrowFunction, CallExpression, ClassDeclaration, ConstructorDeclaration, FunctionDeclaration, FunctionExpression, GetAccessorDeclaration,
+  JsxOpeningElement, JsxSelfClosingElement, KindToNodeMappings, MethodDeclaration, Node, SetAccessorDeclaration, SourceFile, SyntaxKind, Type,
 } from 'ts-morph';
 import { CodeFact, Confidence } from '../../domain/types';
 
@@ -132,6 +133,14 @@ export function isPromise(node: Node): boolean {
   const type = node.getType();
   return !type.isAny() && (type.getSymbol()?.getName() === 'Promise' || type.getUnionTypes().some((t) => t.getSymbol()?.getName() === 'Promise'));
 }
+
+/** Clase del proyecto a la que corresponde un tipo. */
+export const classBehind = (type: Type): ClassDeclaration | undefined =>
+  type.getNonNullableType().getSymbol()?.getDeclarations().find(Node.isClassDeclaration);
+
+/** Identifica una clase en todo el proyecto: `src/users/users.dto.ts#CreateUserDto`. */
+export const classId = (node: ClassDeclaration, root: string): string =>
+  `${path.relative(root, node.getSourceFile().getFilePath()).split(path.sep).join('/')}#${node.getName() ?? 'default'}`;
 
 export const isEffect = (callee: string): boolean => /^(React\.)?useEffect$/.test(callee);
 

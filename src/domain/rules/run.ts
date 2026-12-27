@@ -9,7 +9,8 @@ import { checkCodeFacts } from './code-facts';
 import { checkContracts } from './contracts';
 import { checkDomainPurity } from './domain-purity';
 import { checkApiCalls } from './api-calls';
-import { checkOpenRoutes } from './open-routes';
+import { checkOpenRoutes, checkUnvalidatedBodies } from './open-routes';
+import { checkUnregisteredControllers } from './nest-modules';
 import { checkScreens } from './screens';
 import { checkShadowedRoutes } from './shadowed-routes';
 
@@ -89,9 +90,9 @@ export function runRules(graph: FileNode[], config: AutopsiaConfig, { outside = 
     'domain-purity': () => checkDomainPurity(graph, config),
     contracts: () => checkContracts(graph, config),
     'test-quality': () => checkCodeFacts(outside, 'test-quality'),
-    'broken-flow': () => [...checkCodeFacts(graph, 'broken-flow'), ...checkScreens(graph), ...checkShadowedRoutes(graph)],
+    'broken-flow': () => [...checkCodeFacts(graph, 'broken-flow'), ...checkScreens(graph), ...checkShadowedRoutes(graph), ...checkUnregisteredControllers(graph)],
     'api-calls': () => checkApiCalls(graph, backend),
-    'release-ready': () => [...checkCodeFacts([...graph, ...outside], 'release-ready'), ...checkOpenRoutes(graph)],
+    'release-ready': () => [...checkCodeFacts([...graph, ...outside], 'release-ready'), ...checkOpenRoutes(graph), ...checkUnvalidatedBodies(graph, config)],
   };
 
   return ALL_RULES.flatMap((rule) => {

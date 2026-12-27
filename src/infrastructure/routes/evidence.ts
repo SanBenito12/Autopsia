@@ -6,6 +6,7 @@ import { FunctionNode, isFunctionNode, nodesOf, shorten } from '../checks/ast';
 import { fileRoutes } from './file-routes';
 import { inputsOf } from './inputs';
 import { middlewareNames, validatedBy } from './middleware';
+import { NestLinks, nestLinks } from './nest';
 import { definitionOf, Framework, functionFrom, literalOf, resolveRouter, Router, routerId, unwrap } from './router';
 
 const VERBS = new Set(['get', 'post', 'put', 'patch', 'delete', 'all', 'options', 'head']);
@@ -206,8 +207,10 @@ function mountsFrom(entry: Registration, all: Registration[], root: string): Mou
   }));
 }
 
-/** Rutas de Hono, Express y las que Next.js o Expo Router deducen del nombre del archivo. */
-export function routeEvidence(sf: SourceFile, root: string): { routes: RouteEvidence[]; mounts: MountEvidence[] } {
+/** Rutas de NestJS, Hono, Express y las que Next.js o Expo Router deducen del nombre del archivo. */
+export function routeEvidence(sf: SourceFile, root: string): NestLinks {
+  const decorated = nestLinks(sf, root);
+  if (decorated.nest || decorated.routes.length > 0) return decorated;
   const named = fileRoutes(sf, root);
   if (named.length > 0 || !MENTIONS_ROUTER.test(sf.getFullText())) return { routes: named, mounts: [] };
   const all = registrationsIn(sf, nodesOf(sf, SyntaxKind.CallExpression));

@@ -40,15 +40,20 @@ function reachesOf(router: RouterId, mounts: Mounts, visited: RouterId[] = []): 
   })));
 }
 
+const isNest = ({ router }: RouteEvidence): boolean => router.startsWith('nest');
+
 /** Todas las rutas tal y como se publican. Una montada en dos sitios aparece dos veces. */
 export function publishedRoutes(nodes: FileNode[]): PublishedRoute[] {
   const mounts = mountsByTarget(nodes);
+  const guards = nodes.flatMap(({ nest }) => nest?.guards ?? []);
+  const hasPipe = nodes.some(({ nest }) => nest?.validates);
   return nodes.flatMap(({ path: file, routes = [] }) => routes.flatMap((route) =>
     reachesOf(route.router, mounts).map(({ prefix, middleware }) => ({
       ...route,
       file,
       fullPath: joinPath(prefix, route.path),
-      middleware: [...middleware, ...under(prefix, route.middleware)],
+      middleware: [...(isNest(route) && guards.length > 0 ? [{ path: '/*', names: guards }] : []), ...middleware, ...under(prefix, route.middleware)],
+      unvalidated: hasPipe ? route.unvalidated : [...route.unvalidated, ...(route.described ?? [])],
     }))));
 }
 

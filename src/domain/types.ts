@@ -149,6 +149,27 @@ export interface RouteEvidence {
   isSelective?: boolean;
   /** Quien atiende la ruta comprueba dentro quién llama. */
   checksCaller?: boolean;
+  /** El código la declara pública a propósito: `@Public()`. */
+  isPublic?: boolean;
+  /** Entradas descritas con un DTO: solo se comprueban si la app tiene un ValidationPipe. */
+  described?: InputSource[];
+}
+
+/** Lo que un archivo de NestJS aporta a toda la aplicación. */
+export interface NestEvidence {
+  controllers: { id: string; name: string; line: number; suppressedRules?: string[] }[];
+  /** Controladores que registra algún módulo de este archivo. */
+  registered: string[];
+  /** DTOs que reciben sus rutas. */
+  inputs: string[];
+  isModule?: boolean;
+  /** Registra controladores que no se pueden seguir en el código. */
+  isOpen?: boolean;
+  usesForwardRef?: boolean;
+  /** Guards que se aplican a todas las rutas. */
+  guards?: string[];
+  /** Instala un ValidationPipe para toda la app. */
+  validates?: boolean;
 }
 
 /** Un router que cuelga de otro: `app.route('/users', users)`. */
@@ -205,11 +226,14 @@ export interface FileNode {
   /** Rutas HTTP que publica el archivo */
   routes?: RouteEvidence[];
   mounts?: MountEvidence[];
+  nest?: NestEvidence;
   apiCalls?: ApiCall[];
   screens?: ScreenLinks;
 }
 
 export type CodeFactKind =
+  | 'unchecked-field'
+  | 'unchecked-nested'
   | 'scrollview-map'
   | 'flatlist-key'
   | 'flatlist-render'

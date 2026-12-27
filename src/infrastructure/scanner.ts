@@ -7,6 +7,7 @@ import { roleOf } from '../domain/layer-role';
 import { AutopsiaConfig, CodeFact, FileNode } from '../domain/types';
 import { Fact } from './checks/ast';
 import { duplicateFunctionFacts } from './checks/duplicates';
+import { nestDtoFacts } from './checks/nest-dto';
 import { undeclaredPackageFacts } from './checks/undeclared-packages';
 import { unusedExportFacts } from './checks/unused-exports';
 import { resolveImports } from './imports/dependencies';
@@ -16,6 +17,7 @@ import { missingPermissionFacts, nativeSettings } from './native-settings';
 import { createPlatformResolver, RuntimeContext } from './platform';
 import { collectCodeFacts } from './quality';
 import { routeEvidence } from './routes/evidence';
+import { NestLinks } from './routes/nest';
 import { Inventory, inventorySources } from './source-files';
 import { analyzeTests } from './tests';
 import { loadTsconfig } from './tsconfig';
@@ -34,18 +36,19 @@ function withSuppressions(facts: Fact[], sf: SourceFile): CodeFact[] {
   });
 }
 
-type Links = Pick<FileNode, 'routes' | 'mounts' | 'apiCalls' | 'screens'>;
+type Links = Pick<FileNode, 'routes' | 'mounts' | 'nest' | 'apiCalls' | 'screens'>;
 
 /** Lo que el archivo ofrece a otros o pide de ellos: rutas, peticiones y pantallas. */
 function linksOf(sf: SourceFile, root: string, { platform, serves }: RuntimeContext): Links {
-  const { routes, mounts } = serves ? routeEvidence(sf, root) : { routes: [], mounts: [] };
+  const { routes, mounts, nest }: NestLinks = serves ? routeEvidence(sf, root) : { routes: [], mounts: [] };
   const calls = platform === 'node' ? [] : apiCalls(sf);
   const screens = platform === 'react-native' ? screenLinks(sf, root) : undefined;
-  if (routes.length + mounts.length + calls.length === 0 && !screens) return {};
+  if (routes.length + mounts.length + calls.length === 0 && !screens && !nest) return {};
   const ignores = parseIgnoreDirectives(sf.getFullText());
   const suppressible = <T extends { line: number }>(entry: T) => ({ ...entry, suppressedRules: rulesAtLine(ignores, entry.line) });
   return {
     ...(routes.length + mounts.length > 0 && { routes: routes.map(suppressible), mounts }),
+    ...(nest && { nest: { ...nest, controllers: nest.controllers.map(suppressible) } }),
     ...(calls.length > 0 && { apiCalls: calls.map(suppressible) }),
     ...(screens && { screens: { ...screens, visited: screens.visited.map(suppressible) } }),
   };
@@ -75,7 +78,7 @@ function assemble(sources: Source[], root: string, config: AutopsiaConfig, decla
   }));
   const unused = config.rules?.['unused-export'] === 'off' ? new Map<string, Fact[]>() : unusedExportFacts(examined, root);
   const nodes = examined.map(({ node }) => node);
-  const shared = [duplicates, unused, undeclaredPackageFacts(nodes, root, ambientModules(root, declarations)), missingPermissionFacts(nodes, root)];
+  const shared = [duplicates, unused, undeclaredPackageFacts(nodes, root, ambientModules(root, declarations)), missingPermissionFacts(nodes, root), nestDtoFacts(examined, root)];
   return examined.map(({ path: file, source, node }) => {
     const extra = shared.flatMap((facts) => facts.get(file) ?? []);
     if (extra.length === 0) return node;

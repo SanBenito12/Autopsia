@@ -1,5 +1,5 @@
 import { includesRule } from '../ignores';
-import { FileNode, Violation } from '../types';
+import { AutopsiaConfig, FileNode, Violation } from '../types';
 import { toViolation } from '../violation';
 import { PublishedRoute, publishedRoutes } from './contracts';
 import { matchesPath } from './route-path';
@@ -25,7 +25,7 @@ const label = ({ method, fullPath }: PublishedRoute): string => `${method} ${ful
  */
 export function checkOpenRoutes(nodes: FileNode[]): Violation[] {
   const routes = publishedRoutes(nodes);
-  const open = routes.filter((route) => WRITES.has(route.method) && !route.checksCaller && !PUBLIC_PATH.test(route.fullPath) && !isAuthModule(route) && !isGuarded(route));
+  const open = routes.filter((route) => WRITES.has(route.method) && !route.checksCaller && !route.isPublic && !PUBLIC_PATH.test(route.fullPath) && !isAuthModule(route) && !isGuarded(route));
   if (open.length === 0) return [];
   const report = (route: PublishedRoute, message: { code: 'rule.openRoute' | 'rule.openApi'; params: Record<string, string | number> }): Violation => toViolation({
     rule: RULE,
@@ -39,4 +39,18 @@ export function checkOpenRoutes(nodes: FileNode[]): Violation[] {
   const hasGuards = routes.some((route) => route.checksCaller || isGuarded(route));
   if (!hasGuards) return [report(open[0], { code: 'rule.openApi', params: { p0: label(open[0]), p1: open.length } })];
   return open.map((route) => report(route, { code: 'rule.openRoute', params: { p0: label(route) } }));
+}
+
+/** Guarda o cambia datos con un cuerpo que nadie comprobó. Si el proyecto ya lo exige con un contrato, avisa el contrato. */
+export function checkUnvalidatedBodies(nodes: FileNode[], { contracts = [] }: AutopsiaConfig): Violation[] {
+  if (contracts.some(({ validates = [] }) => validates.includes('body'))) return [];
+  return publishedRoutes(nodes).filter((route) => WRITES.has(route.method) && route.unvalidated.includes('body')).map((route) => toViolation({
+    rule: RULE,
+    file: route.file,
+    line: route.line,
+    confidence: 'probable',
+    message: { code: 'rule.unvalidatedBody', params: { p0: label(route) } },
+    detail: { code: 'rule.unvalidatedBodyHint', params: {} },
+    isSuppressed: includesRule(route.suppressedRules, RULE),
+  }));
 }

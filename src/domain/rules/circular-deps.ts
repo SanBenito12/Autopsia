@@ -1,4 +1,4 @@
-import { FileNode, Violation } from '../types';
+import { Confidence, FileNode, Violation } from '../types';
 import { toViolation } from '../violation';
 import { internalOccurrences } from './occurrences';
 
@@ -39,11 +39,16 @@ function isEdgeSuppressed(from: FileNode | undefined, to: string): boolean {
   return occurrences.length > 0 && occurrences.every(({ isSuppressed }) => isSuppressed(RULE));
 }
 
+const isModuleCycle = (cycle: string[]): boolean => cycle.every((file) => /\.module\.[cm]?[jt]s$/.test(file));
+
 /**
  * Dos módulos de NestJS que se necesitan entre sí: con forwardRef es una forma admitida
- * por el framework. Sin él, uno de los dos llega vacío y la app no arranca.
+ * por el framework. Sin él, uno de los dos llega vacío y la app puede no arrancar.
  */
-const isModuleCycle = (cycle: string[]): boolean => cycle.every((file) => /\.module\.[cm]?[jt]s$/.test(file));
+function certaintyOf(cycle: string[], nodes: Map<string, FileNode>): Confidence {
+  if (!isModuleCycle(cycle)) return 'confirmed';
+  return cycle.some((file) => nodes.get(file)?.nest?.usesForwardRef) ? 'suggestion' : 'probable';
+}
 
 /** Regla 4 — Dependencias circulares. Reporta cada ciclo una sola vez. */
 export function checkCircularDeps(nodes: FileNode[]): Violation[] {
@@ -58,7 +63,7 @@ export function checkCircularDeps(nodes: FileNode[]): Violation[] {
       line: evidence?.line,
       message: { code: 'rule.cycle', params: { p0: cycle.length - 1 } },
       detail: cycle.join(' → '),
-      confidence: isModuleCycle(cycle) ? 'suggestion' : 'confirmed',
+      confidence: certaintyOf(cycle, nodeByPath),
       // Basta con suprimir una de sus aristas.
       isSuppressed: cycle.slice(1).some((to, i) => isEdgeSuppressed(nodeByPath.get(cycle[i]), to)),
     });

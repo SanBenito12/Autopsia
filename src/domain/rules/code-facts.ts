@@ -70,6 +70,8 @@ const MESSAGES: Partial<Record<CodeFactKind, { rule: string; message: MessageKey
   'path-traversal': { rule: 'security', message: 'rule.pathTraversal', detail: 'rule.pathTraversalHint' },
   'unchecked-response': { rule: 'runtime-safety', message: 'rule.uncheckedResponse', detail: 'rule.uncheckedResponseHint' },
   'leaked-password': { rule: 'security', message: 'rule.leakedPassword', detail: 'rule.leakedPasswordHint' },
+  'unchecked-field': { rule: 'broken-flow', message: 'rule.uncheckedField', detail: 'rule.uncheckedFieldHint' },
+  'unchecked-nested': { rule: 'broken-flow', message: 'rule.uncheckedNested', detail: 'rule.uncheckedNestedHint' },
   'raw-text': { rule: 'broken-flow', message: 'rule.rawText', detail: 'rule.rawTextHint' },
   'undeclared-package': { rule: 'broken-flow', message: 'rule.undeclaredPackage', detail: 'rule.undeclaredPackageHint' },
   'missing-permission': { rule: 'broken-flow', message: 'rule.missingPermission', detail: 'rule.missingPermissionHint' },
