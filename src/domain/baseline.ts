@@ -1,3 +1,4 @@
+import { canonicalText } from '../shared/i18n';
 import { Violation } from './types';
 
 /**
@@ -37,9 +38,9 @@ export function toEntry(v: Violation): BaselineEntry {
   const entry: BaselineEntry = {
     rule: v.rule,
     file: posix(v.file),
-    message: posix(v.message),
+    message: posix(canonicalText(v.diagnostic?.message, v.message)),
   };
-  if (v.detail) entry.detail = posix(v.detail);
+  if (v.detail) entry.detail = posix(canonicalText(v.diagnostic?.detail, v.detail));
   return entry;
 }
 
@@ -49,7 +50,7 @@ const MEASURED_RULES = new Set(['component-size', 'clean-code']);
 /** Identidad estable de una violación (sin severidad, línea ni medidas). */
 function keyOf(v: BaselineEntry): string {
   const message = MEASURED_RULES.has(v.rule) ? v.message.replace(/(?<![\p{L}\d_$])\d+/gu, '#') : v.message;
-  return JSON.stringify([v.rule, v.file, message, v.detail ?? '']);
+  return JSON.stringify([v.rule, posix(v.file), posix(message), posix(v.detail ?? '')]);
 }
 
 /** Snapshot de las violaciones actuales como deuda tolerada. */

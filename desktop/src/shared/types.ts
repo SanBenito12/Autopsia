@@ -50,6 +50,7 @@ export interface ScanOk {
   /** Aristas source|target que violan reglas (para pintar el grafo). */
   edges: string[];
   coveragePercent: number;
+  affectedByLayer: Record<string, number>;
   hasBaseline: boolean;
   durationMs: number;
 }

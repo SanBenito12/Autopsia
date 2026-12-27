@@ -1,3 +1,4 @@
+import { analysisCoveragePercent } from '../../domain/coverage';
 import * as path from 'path';
 import { ScanResult } from '../../domain/types';
 import { getLocale, present, t } from '../../shared/i18n';
@@ -49,6 +50,7 @@ function payloadOf(result: ScanResult): string {
       tolerated: tolerated?.map((v) => present(v)),
       analysis: analysis && { ...analysis, issues: analysis.issues.map((issue) => present(issue)) },
     },
+    coveragePercent: analysisCoveragePercent(result),
     violationEdges: violationEdges(result),
     labels: clientLabels(),
     language: getLocale(),

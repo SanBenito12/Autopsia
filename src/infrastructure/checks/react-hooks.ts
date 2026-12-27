@@ -1,7 +1,18 @@
 import { CallExpression, Node, SourceFile, SyntaxKind } from 'ts-morph';
 import { enclosingFunction, Fact, forEachOwn, FunctionNode, isFunctionNode, isHookName, isReactScope, nodesOf } from './ast';
 
-const SETTER = /^set[A-Z]\w*$/;
+/** El segundo binding de useState/useReducer puede tener cualquier nombre. */
+function isDispatcher(call: CallExpression): boolean {
+  const callee = call.getExpression();
+  if (!Node.isIdentifier(callee)) return false;
+  const binding = callee.getSymbol()?.getValueDeclaration();
+  if (!Node.isBindingElement(binding)) return false;
+  const pattern = binding.getParent();
+  if (!Node.isArrayBindingPattern(pattern) || pattern.getElements()[1] !== binding) return false;
+  const declaration = pattern.getParent();
+  const init = Node.isVariableDeclaration(declaration) ? declaration.getInitializer() : undefined;
+  return Node.isCallExpression(init) && /^(React\.)?use(State|Reducer)$/.test(init.getExpression().getText());
+}
 
 function hookName(call: CallExpression): string | undefined {
   const callee = call.getExpression();
@@ -64,12 +75,11 @@ function endlessEffects(sf: SourceFile): Fact[] {
     if (!/^(React\.)?use(Layout)?Effect$/.test(call.getExpression().getText()) || call.getArguments().length !== 1) continue;
     const effect = call.getArguments()[0];
     if (!isFunctionNode(effect)) continue;
-    let setter: string | undefined;
-    forEachOwn(effect, (node) => {
-      if (setter || !Node.isCallExpression(node) || !SETTER.test(node.getExpression().getText())) return;
-      if (!isConditional(node, effect)) setter = node.getExpression().getText();
-    });
-    if (setter) facts.push({ kind: 'endless-effect', line: call.getStartLineNumber(), params: { p0: setter } });
+    const firstReturn = firstReturnEnd(effect);
+    const setter = effect.getDescendantsOfKind(SyntaxKind.CallExpression).find(candidate =>
+      enclosingFunction(candidate) === effect && candidate.getStart() < firstReturn &&
+      !isConditional(candidate, effect) && isDispatcher(candidate));
+    if (setter) facts.push({ kind: 'endless-effect', line: call.getStartLineNumber(), params: { p0: setter.getExpression().getText() } });
   }
   return facts;
 }

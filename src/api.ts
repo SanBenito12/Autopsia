@@ -56,3 +56,4 @@ export { startWatcher } from './infrastructure/watcher';
 export { violationEdges } from './presentation/viewer';
 export { format, getLocale, present, setLocale } from './shared/i18n';
 export type { Locale } from './shared/i18n';
+export { affectedByLayer } from './domain/health';

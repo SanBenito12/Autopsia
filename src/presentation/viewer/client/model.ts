@@ -11,7 +11,7 @@ function readReport() {
     throw error;
   }
 }
-const { result, violationEdges, labels, language } = readReport();
+const { result, violationEdges, labels, language, coveragePercent } = readReport();
 
 function el(tag, className, ...children) {
   const node = document.createElement(tag);

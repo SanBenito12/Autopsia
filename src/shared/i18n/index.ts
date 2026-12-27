@@ -1,6 +1,6 @@
 /** Localized presentation. Canonical diagnostic text remains Spanish for v1 compatibility. */
 import { en } from './en';
-import { es, MessageKey } from './es';
+import { displayEs, es, MessageKey } from './es';
 
 export { en, es };
 export type { MessageKey };
@@ -15,18 +15,29 @@ export function getLocale(): Locale { return locale; }
 
 const hasOwn = (target: object, key: string): boolean => Object.prototype.hasOwnProperty.call(target, key);
 
+function interpolate(template: string, params: MessageParams): string {
+  return template.replace(/\{(p\d+)\}/g, (match, name) => hasOwn(params, name) ? String(params[name]) : match);
+}
+
 export function format(key: MessageKey, params: MessageParams = {}, language: Locale = locale): string {
-  return (language === 'es' ? es : en)[key].replace(/\{(p\d+)\}/g, (match, name) => hasOwn(params, name) ? String(params[name]) : match);
+  return interpolate(language === 'es' ? displayEs[key] ?? es[key] : en[key], params);
 }
 export const t = format;
 
 /** Texto canónico, el que se guarda en los reportes. */
-export const canonical = ({ code, params }: DiagnosticMessage): string => format(code, params, 'es');
+export const canonical = ({ code, params }: DiagnosticMessage): string => interpolate(es[code], params);
+
+// Un reporte leído de disco puede traer códigos desconocidos o params ausentes.
+function known(part?: DiagnosticMessage): part is DiagnosticMessage {
+  return !!part && hasOwn(es, part.code) && !!part.params && typeof part.params === 'object';
+}
+
+export function canonicalText(part: DiagnosticMessage | undefined, fallback: string): string {
+  return known(part) ? canonical(part) : fallback;
+}
 
 function render(part: DiagnosticMessage | undefined, fallback: string, language: Locale): string {
-  // Un reporte leído de disco puede traer códigos desconocidos o params ausentes.
-  const isKnown = part && hasOwn(es, part.code) && part.params && typeof part.params === 'object';
-  return isKnown ? format(part.code, part.params, language) : fallback;
+  return known(part) ? format(part.code, part.params, language) : fallback;
 }
 
 /** Legacy reports intentionally retain their stored text when metadata is absent. */

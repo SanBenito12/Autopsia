@@ -24,13 +24,14 @@ function matchesPathAlias(specifier: string, project: Project): boolean {
 function locate({ specifier, target }: Reference, root: string, project: Project): Target {
   if (target) {
     const file = target.getFilePath();
-    return file.includes('node_modules') ? { origin: 'package' } : { origin: 'project', file: path.relative(root, file) };
+    return file.split(/[\\/]/).includes('node_modules') ? { origin: 'package' } : { origin: 'project', file: path.relative(root, file) };
   }
   // Los assets no participan en fronteras arquitectónicas.
   if (ASSET_EXTENSIONS.has(path.extname(specifier.replace(/\?.*$/, '')).toLowerCase())) return { origin: 'asset' };
   // Un import interno roto se declara: omitirlo podría esconder una violación. Un
   // paquete, en cambio, no necesita estar instalado para aplicar reglas por nombre.
-  const isInternal = INTERNAL_PREFIX.test(specifier) || matchesPathAlias(specifier, project);
+  const normalized = specifier.replace(/\\/g, '/');
+  const isInternal = INTERNAL_PREFIX.test(normalized) || path.win32.isAbsolute(specifier) || matchesPathAlias(normalized, project);
   return { origin: isInternal ? 'broken' : 'package' };
 }
 

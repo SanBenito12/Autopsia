@@ -1,5 +1,5 @@
 import { CallExpression, JsxElement, Node, SourceFile, SyntaxKind } from 'ts-morph';
-import { containsJsx, Fact, factAt, nodesOf, Opening, openingsOf, shorten, tagOf } from './ast';
+import { containsJsx, enclosingFunction, Fact, factAt, nodesOf, Opening, openingsOf, shorten, tagOf } from './ast';
 import { isFixedList } from './fixed-list';
 
 const SCROLL_TAGS = new Set(['ScrollView', 'Animated.ScrollView']);
@@ -26,6 +26,7 @@ function mappedList(call: CallExpression, scroll: JsxElement): Node | undefined 
   const callee = call.getExpression();
   const callback = call.getArguments()[0];
   if (!Node.isPropertyAccessExpression(callee) || callee.getName() !== 'map' || !callback) return undefined;
+  if (enclosingFunction(call) !== enclosingFunction(scroll)) return undefined;
   const list = callee.getExpression();
   if (isFixedList(list) || closestScroller(call) !== scroll || !containsJsx(callback)) return undefined;
   const isInsideProp = call.getFirstAncestorByKind(SyntaxKind.JsxAttribute)?.getFirstAncestor((a) => a === scroll) !== undefined;

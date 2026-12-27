@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useRef } from 'react';
 import type { CodeSnippet, Lang, ReportComparison, ScanOk, Violation } from '@shared/types';
 import { api } from '../platform/api';
 import { errorMessage } from '../lib/errors';
@@ -120,13 +120,15 @@ export function Findings({ t, lang, data, root, toast, onDoctor, filters, update
     update({ flow: null, layer: null, category: 'all' });
   };
 
+  const ordered = useMemo(() => groups.flatMap(([, list]) => list), [groups]);
+  const position = ordered.findIndex(item => item.key === selected);
+
   // Navegación con flechas por la lista
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).closest('input,select,textarea,[role=tablist]') || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return;
       e.preventDefault();
-      const ordered = groups.flatMap(([, list]) => list);
-      const index = ordered.findIndex((i) => i.key === selected);
+      const index = position;
       const next = ordered[Math.min(ordered.length - 1, Math.max(0, index + (e.key === 'ArrowDown' ? 1 : -1)))];
       if (next) {
         setLost(false);
@@ -136,7 +138,7 @@ export function Findings({ t, lang, data, root, toast, onDoctor, filters, update
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [groups, selected]);
+  }, [ordered, position]);
 
   const compare = async () => {
     const res = await api.compare(root, lang);
@@ -146,7 +148,15 @@ export function Findings({ t, lang, data, root, toast, onDoctor, filters, update
 
   const issues = [...(result.analysis?.issues ?? []), ...(result.configWarnings ?? [])];
   const incomplete = result.analysis?.complete === false;
-  const current = visible.find((i) => i.key === selected);
+  const current = ordered[position];
+  const detail = useRef<HTMLDivElement>(null);
+  useEffect(() => { detail.current?.scrollTo(0, 0); }, [selected]);
+  const goTo = (offset: number) => {
+    const item = ordered[position + offset];
+    if (!item) return;
+    setSelected(item.key);
+    document.getElementById(`f-${item.key}`)?.scrollIntoView({ block: 'nearest' });
+  };
 
   if (items.length === 0) {
     return (
@@ -226,14 +236,18 @@ export function Findings({ t, lang, data, root, toast, onDoctor, filters, update
           ))}
         </div>
       </div>
-      <div className="detail">
-        {current ? <Detail t={t} lang={lang} item={current} root={root} toast={toast} /> : <p className="placeholder" role="status">{lost ? t('lostFile') : t('selectFinding')}</p>}
+      <div className="detail" ref={detail}>
+        {current ? <Detail position={position} count={ordered.length} goTo={goTo} t={t} lang={lang} item={current} root={root} toast={toast} /> : <p className="placeholder" role="status">{lost ? t('lostFile') : t('selectFinding')}</p>}
       </div>
     </div>
   );
 }
 
-function Detail({ t, lang, item, root, toast }: { t: T; lang: Lang; item: Item; root: string; toast: PushToast }) {
+type DetailProps = Pick<Props, 't' | 'lang' | 'root' | 'toast'> & {
+  item: Item; position: number; count: number; goTo: (offset: number) => void;
+};
+
+function Detail({ t, lang, item, root, toast, position, count, goTo }: DetailProps) {
   const { v, tolerated } = item;
   const guide = guideFor(lang, v);
   const [snippet, setSnippet] = useState<CodeSnippet | null>(null);
@@ -260,14 +274,22 @@ function Detail({ t, lang, item, root, toast }: { t: T; lang: Lang; item: Item; 
   const chain = v.rule === 'circular-deps' && v.detail?.includes(' → ') ? v.detail.split(' → ') : null;
   return (
     <div className="selectable">
-      <div className="tags">
-        <span className="tag">{ruleName(lang, v.rule)}</span><code>{v.rule}</code>
-        <span className={`tag ${v.severity}`}>{v.severity === 'error' ? t('error') : t('warning')}</span>
-        <span className={`tag ${tolerated ? '' : 'new'}`}>{tolerated ? t('isTolerated') : t('isNew')}</span>
+      <div className="detail-head">
+        <div className="tags">
+          <span className="tag">{ruleName(lang, v.rule)}</span><code>{v.rule}</code>
+          <span className={`tag ${v.severity}`}>{v.severity === 'error' ? t('error') : t('warning')}</span>
+          <span className={`tag ${tolerated ? '' : 'new'}`}>{tolerated ? t('isTolerated') : t('isNew')}</span>
+        </div>
+        <div className="diagnostic-step">
+          <button className="btn" aria-label={t('previousFinding')} disabled={position === 0} onClick={() => goTo(-1)}>‹</button>
+          {position + 1}/{count}
+          <button className="btn" aria-label={t('nextFinding')} disabled={position + 1 === count} onClick={() => goTo(1)}>›</button>
+        </div>
       </div>
       <h2>{basename(v.file)}</h2>
       <p className="where mono">{v.file}{v.line ? ` · ${t('line', v.line)}` : ''}</p>
       <p className="msg">{v.message}</p>
+      {PERF_RULES.has(v.rule) && <aside className="risk-note"><strong>{t('staticRisk')}</strong>{t('riskBody')}</aside>}
       {chain ? (
         <>
           <p className="sub">{t('chain')}</p>

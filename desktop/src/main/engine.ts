@@ -6,7 +6,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import {
   scanProject, diagnose, initProject, measureConfigCoverage, saveBaseline, loadBaseline,
-  compareReports, loadReport, generateHtml, violationEdges, analysisCoveragePercent,
+  compareReports, loadReport, generateHtml, violationEdges, analysisCoveragePercent, affectedByLayer,
   present, setLocale, format, DoctorIssue, ScanOutcome, ScanResult, ScanSuccess, Violation,
 } from '@core/api';
 import type { DoctorIssueView, DoctorView, InitPreset, InitPreview, Lang, ReportComparison, ScanResponse } from '../shared/types';
@@ -40,6 +40,7 @@ function scan(root: string, lang: Lang): ScanResponse {
     result: presentResult(outcome.result, lang),
     configPath: outcome.configPath,
     edges: violationEdges(outcome.result),
+    affectedByLayer: affectedByLayer(outcome.result),
     coveragePercent: analysisCoveragePercent(outcome.result),
     hasBaseline: loadBaseline(outcome.result.root) !== null,
     durationMs: Date.now() - started,

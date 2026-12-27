@@ -94,7 +94,7 @@ const session = await loginUseCase.execute(email, password);`,
     ignoreReason: 'componente de presentación extenso pendiente de dividir',
   },
   'memory-leak': {
-    why: 'Los timers (setInterval / setTimeout), suscripciones y bucles Animated.loop que no se detienen al desmontar la pantalla siguen ejecutándose en segundo plano. Acumulan cierres (closures) en RAM, drenan la batería y provocan errores al intentar actualizar componentes ya desmontados.',
+    why: 'Comprueba si el recurso sigue activo al cerrar la pantalla. Una tarea que permanece activa puede retener referencias y consumir batería.',
     fixes: [
       'Guarda la referencia del timer (useRef o variable local en useEffect) y llama siempre a clearTimeout / clearInterval dentro de return () => ... al desmontar.',
       'En suscripciones (subscribe, addEventListener), devuelve la función de desuscripción: return () => sub.remove() o return () => unsubscribe().',
@@ -113,7 +113,7 @@ const session = await loginUseCase.execute(email, password);`,
 }, []);`,
   },
   'render-bottleneck': {
-    why: 'En React Native, crear objetos nuevos en <Context.Provider value={{ ... }}> (especialmente si hay un setInterval actualizando estados cada segundo), ejecutar .filter().map() directos en JSX o dejar console.log activos bloquea el hilo JS y tumba la fluidez por debajo de 60 fps.',
+    why: 'Un valor de contexto inestable o un cálculo costoso puede aumentar el trabajo por render. Mide el impacto en el dispositivo antes de optimizar.',
     fixes: [
       'Envuelve el objeto value del Context.Provider en useMemo(() => ({ ... }), [deps]). Si tienes un cronómetro (setInterval cada 1s), sepáralo en un contexto independiente para no re-renderizar toda la app en cada tick.',
       'Mueve las cadenas .filter().map() o .sort() del JSX a un useMemo.',

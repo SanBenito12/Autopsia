@@ -1,9 +1,7 @@
 /** Cabecera: resumen, fases, salud por capa y leyenda. */
 export const HEADER_SCRIPT = `
 function renderMeta() {
-  const classified = result.analysis?.classifiedFiles ?? result.totalFiles;
-  const coverage = result.totalFiles === 0 ? 0 : Math.round(classified / result.totalFiles * 1000) / 10;
-  byId('meta').textContent = result.root + ' · ' + result.totalFiles + labels.filesCoverage + coverage + '% · ' +
+  byId('meta').textContent = result.root + ' · ' + result.totalFiles + labels.filesCoverage + coveragePercent + '% · ' +
     new Date(result.scannedAt).toLocaleString(language);
 }
 
@@ -26,10 +24,11 @@ function healthColor(percent) {
 
 function renderHealth([layer, percent]) {
   const files = result.filesByLayer[layer] ?? 0;
-  const text = files === 0 ? 'N/A' : percent + '%';
+  const unknown = files === 0 || result.analysis?.complete === false;
+  const text = unknown ? '—' : percent + '%';
   const fill = el('span');
-  fill.style.width = files === 0 ? '0%' : text;
-  fill.style.background = files === 0 ? 'var(--muted)' : healthColor(percent);
+  fill.style.width = unknown ? '0%' : text;
+  fill.style.background = unknown ? 'var(--muted)' : healthColor(percent);
   const label = el('div', 'label', el('span', '', layer + ' (' + files + ')'), el('span', 'pct', text));
   byId('health').append(el('div', 'item', label, el('div', 'bar', fill)));
 }

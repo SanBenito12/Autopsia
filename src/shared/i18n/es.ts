@@ -358,3 +358,14 @@ export const es = {
 } as const;
 
 export type MessageKey = keyof typeof es;
+
+// La presentación puede evolucionar sin modificar el texto de identidad del baseline v1.
+export const displayEs: Partial<Record<MessageKey, string>> = {
+  'rule.timerLeak': 'Posible fuga de temporizador ({p0}). No se identificó su cancelación.',
+  'rule.timerLeakHint': 'Conserva el identificador y cancélalo con clearInterval o clearTimeout al terminar. El análisis estático no mide el consumo de memoria.',
+  'rule.listenerLeak': 'Posible suscripción activa ({p0}) después del desmontaje',
+  'rule.listenerLeakHint': 'Devuelve la función de cancelación del efecto o elimina el mismo listener con su evento original.',
+  'rule.animationLeak': 'Posible animación activa ({p0}) después del desmontaje',
+  'rule.endlessEffectHint': 'Puede producir un bucle de renders. Comprueba las dependencias o condiciona la actualización.',
+  'rule.highFreqContextHint': 'Si el intervalo cambia el estado, puede actualizar a todos los consumidores. Aísla el reloj y estabiliza el valor del contexto.',
+};

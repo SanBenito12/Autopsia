@@ -1,5 +1,5 @@
 import { CallExpression, Node, SourceFile, SyntaxKind } from 'ts-morph';
-import { checkCalls, Fact, factAt, mayContainJsx, Opening, openingsOf, shorten, tagOf } from './ast';
+import { checkCalls, enclosingFunction, isFunctionNode, nodesOf, Fact, factAt, mayContainJsx, Opening, openingsOf, shorten, tagOf } from './ast';
 import { isFixedList } from './fixed-list';
 
 const INPUT_TAG = /^(TextInput|InputUI|FormInput|CustomInput|PasswordInput|AuthInput)$/;
@@ -33,7 +33,8 @@ function coveredInputs(sf: SourceFile): Fact[] {
 function jsDrivenAnimations(call: CallExpression, callee: string): Fact[] {
   if (callee !== 'Animated.timing' && callee !== 'Animated.spring') return [];
   const config = call.getArguments()[1];
-  const isJsDriven = Node.isObjectLiteralExpression(config) && !config.getProperty('useNativeDriver');
+  const isJsDriven = Node.isObjectLiteralExpression(config) && !config.getProperty('useNativeDriver')
+    && !config.getProperties().some(Node.isSpreadAssignment);
   return isJsDriven ? [factAt('animated-js-driver', call, callee)] : [];
 }
 
@@ -42,9 +43,11 @@ const debugLogs = (call: CallExpression, callee: string): Fact[] =>
 
 /** ¿Se recalcula en cada render? Dentro de useMemo, useCallback o useEffect no. */
 function runsOnRender(call: CallExpression): boolean {
+  const jsx = call.getFirstAncestorByKind(SyntaxKind.JsxExpression);
+  if (!jsx || enclosingFunction(call) !== enclosingFunction(jsx)) return false;
   const isMemoized = call.getAncestors().some((ancestor) =>
     Node.isCallExpression(ancestor) && /^(React\.)?(useMemo|useCallback|useEffect)$/.test(ancestor.getExpression().getText()));
-  return !isMemoized && call.getFirstAncestorByKind(SyntaxKind.JsxExpression) !== undefined;
+  return !isMemoized;
 }
 
 /** Cadenas `.filter().map()` o `.sort().map()` directamente en JSX. */
@@ -61,8 +64,10 @@ function heavyChains(call: CallExpression): Fact[] {
 /** Cuellos de botella de rendimiento y fluidez (60fps). */
 export function renderCostFacts(sf: SourceFile): Fact[] {
   const hasJsx = mayContainJsx(sf);
-  const isHighFrequency = /\bsetInterval\s*\(/.test(sf.getFullText());
-  const markup = hasJsx ? [...openingsOf(sf).flatMap((element) => inlineContextValues(element, isHighFrequency)), ...coveredInputs(sf)] : [];
+  const timed = new Set<Node | undefined>(nodesOf(sf, SyntaxKind.CallExpression)
+    .filter(c => /^(window\.|globalThis\.)?setInterval$/.test(c.getExpression().getText()))
+    .flatMap(c => c.getAncestors().filter(isFunctionNode)));
+  const markup = hasJsx ? [...openingsOf(sf).flatMap((element) => inlineContextValues(element, timed.has(enclosingFunction(element)))), ...coveredInputs(sf)] : [];
   return [...markup, ...checkCalls(sf, [
     jsDrivenAnimations,
     ...(LOGGER_OR_SETUP.test(pathOf(sf)) ? [] : [debugLogs]),

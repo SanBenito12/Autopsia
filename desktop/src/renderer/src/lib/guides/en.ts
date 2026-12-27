@@ -88,7 +88,7 @@ import type { AuthRepository } from '../../domain/repositories/AuthRepository';`
     ignoreReason: 'large screen pending split',
   },
   'memory-leak': {
-    why: 'Timers (setInterval / setTimeout), listeners and Animated.loop calls that are not cleaned up on unmount keep running in the background. They retain closures in RAM, drain battery and trigger state updates on unmounted components.',
+    why: 'Check whether the resource remains active after leaving the screen. An active task may retain references and consume battery.',
     fixes: [
       'Store the timer ID (in a ref or local variable) and call clearTimeout / clearInterval inside useEffect’s return () => ... cleanup.',
       'For subscriptions (subscribe, addEventListener), return the cleanup: return () => sub.remove() or return () => unsubscribe().',
@@ -107,7 +107,7 @@ import type { AuthRepository } from '../../domain/repositories/AuthRepository';`
 }, []);`,
   },
   'render-bottleneck': {
-    why: 'In React Native, passing inline objects to <Context.Provider value={{ ... }}> (especially alongside a 1s setInterval timer), running .filter().map() directly inside JSX, or leaving console.log calls in production blocks the JS thread and drops frame rates below 60 fps.',
+    why: 'An unstable context value or expensive computation can increase work per render. Profile the device before optimizing.',
     fixes: [
       'Wrap the Context.Provider value in useMemo(() => ({ ... }), [deps]). If a 1-second timer updates countdown state, isolate it into its own context so the whole app does not re-render every second.',
       'Move .filter().map() or .sort() transformations into useMemo.',

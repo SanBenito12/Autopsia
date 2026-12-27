@@ -69,9 +69,10 @@ export function coverageSection(result: ScanResult): string[] {
 }
 
 /** La salud solo describe archivos que sí pertenecen a una capa. */
-export function healthSection({ healthByLayer, filesByLayer, graph }: ScanResult): string[] {
+export function healthSection({ healthByLayer, filesByLayer, graph, analysis }: ScanResult): string[] {
   const rows = Object.entries(healthByLayer).map(([layer, percent]) => {
     const files = filesByLayer[layer] ?? 0;
+    if (files && analysis?.complete === false) return `  ${layer.padEnd(16)} — ${t('report.files', { p0: files })}`;
     const health = files === 0 ? chalk.gray(t('report.na')) : `${healthBar(percent, 20)} ${chalk.gray(t('report.files', { p0: files }))}`;
     return `  ${layer.padEnd(16)} ${health}`;
   });

@@ -10,7 +10,7 @@ const { execFileSync } = require('node:child_process');
 const base = path.resolve(__dirname, '../..');
 const fixture = path.join(base, 'fixtures/sample-app');
 const renderer = path.join(base, 'desktop/out/renderer');
-const output = path.resolve(process.argv[2] || 'docs/fase1/pr2');
+const output = path.resolve(process.argv[2] || 'docs/fase1/pr3');
 const app = 'http://desktop.test/';
 const virtualRoot = '/proyectos/sample-app';
 
@@ -124,6 +124,14 @@ async function checkNavigation(page, shot) {
   const tab = page.locator('[data-tour=tab-findings]');
   const search = page.locator('.toolbar input');
   await tab.press('Enter');
+  await page.locator('.summary-toggle').press('Enter');
+  await page.locator('.summary').waitFor({ state: 'hidden' });
+  await page.locator('.diagnostic-step button').first().press('Enter');
+  await page.locator('.diagnostic-step button').last().press('Enter');
+  await page.locator('.detail h2').filter({ hasText: 'helperA.ts' }).waitFor();
+  await shot('09-detail', '.detail .live-snippet');
+  await page.locator('.summary-toggle').press('Enter');
+  assert.deepEqual(await page.locator('.layer-score').allTextContents(), ['50%', '50%', '100%', '100%']);
   await page.locator('.layer-bars button').filter({ hasText: 'presentation' }).press('Enter');
   await search.fill('circular-deps');
   await page.locator('.finding').first().waitFor();
@@ -166,6 +174,7 @@ async function checkStates(page) {
   };
   await rescan('incomplete');
   await page.locator('.clean-state h2.warn').waitFor();
+  assert.deepEqual(await page.locator('.layer-score').allTextContents(), ['—', '—', '—', '—']);
   assert.equal(await page.locator('.detail .live-snippet').count(), 0);
   await page.locator('.clean-state [role=status]').waitFor();
   await rescan('clean');

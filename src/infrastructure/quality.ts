@@ -16,8 +16,10 @@ import { securityFacts } from './checks/security';
 import { RuntimeContext } from './platform';
 
 /** Comprobaciones que no tienen sentido fuera del móvil o de un navegador. */
-const NATIVE_ONLY = new Set<Fact['kind']>(['missing-keyboard-avoiding']);
-const NOT_IN_NODE = new Set<Fact['kind']>(['missing-keyboard-avoiding', 'console-in-prod', 'cleartext-http']);
+const NATIVE_ONLY = new Set<Fact['kind']>([
+  'missing-keyboard-avoiding', 'animated-js-driver', 'animation-leak', 'scrollview-map', 'flatlist-key', 'flatlist-render',
+]);
+const NOT_IN_NODE = new Set<Fact['kind']>([...NATIVE_ONLY, 'console-in-prod', 'cleartext-http']);
 /** Mismo problema, distinta explicación: en web no hay bridge ni App Transport Security. */
 const WEB_VARIANT: Partial<Record<Fact['kind'], Fact['kind']>> = {
   'console-in-prod': 'console-in-web',

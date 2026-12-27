@@ -2,7 +2,7 @@
 
 **Detecta lo que está matando tu código.**
 
-Entregas locales · [PR 1 · Referencia del motor](docs/fase1/README.md) y [PR 2 · Identidad y navegación de escritorio](docs/fase1/pr2/README.md).
+Entregas locales · [PR 1 · Referencia del motor](docs/fase1/README.md), [PR 2 · Identidad y navegación de escritorio](docs/fase1/pr2/README.md) y [PR 3 · Precisión del diagnóstico](docs/fase1/pr3/README.md).
 
 ## Punto de partida
 
@@ -57,10 +57,10 @@ El objetivo es que una persona pueda abrir su proyecto, localizar una infracció
 ### 2.2 Corregir diagnósticos antes de acelerar el escaneo
 
 - [x] Crear una matriz de casos válidos, inválidos y ambiguos para React Native, Expo, React web y proyectos mixtos JS/TS. Por cada falso positivo corregido, añadir un caso que siga detectando el problema real.
-- [ ] En `src/infrastructure/imports/` y `tsconfig.ts`, comprobar alias, reexportaciones, imports solo de tipos, rutas en Windows y configuraciones heredadas. Un alias interno sin resolver debe quedar pendiente. Verificar que un import solo de tipos no cree un ciclo de ejecución.
-- [ ] Revisar `src/infrastructure/checks/memory-leaks.ts`, `lists.ts`, `render-cost.ts` y `react-hooks.ts`. Probar intervalos con limpieza correcta, identificador equivocado, efectos anidados y patrones exclusivos de móvil dentro de monorepos. Distinguir riesgo estático de consumo medido.
-- [ ] Centralizar la evidencia de cada hallazgo en el dominio y las traducciones en `src/shared/i18n/`. Conservar identificadores estables entre idiomas. Evitar que la interfaz recalcule severidades o porcentajes.
-- [ ] Verificar `src/domain/baseline.ts`, `comparison.ts` y `coverage.ts`. Un análisis incompleto nunca debe presentarse como proyecto sano. En modo estricto debe mantenerse el bloqueo de CI.
+- [x] En `src/infrastructure/imports/` y `tsconfig.ts`, comprobar alias, reexportaciones, imports solo de tipos, rutas en Windows y configuraciones heredadas. Un alias interno sin resolver debe quedar pendiente. Verificar que un import solo de tipos no cree un ciclo de ejecución.
+- [x] Revisar `src/infrastructure/checks/memory-leaks.ts`, `lists.ts`, `render-cost.ts` y `react-hooks.ts`. Probar intervalos con limpieza correcta, identificador equivocado, efectos anidados y patrones exclusivos de móvil dentro de monorepos. Distinguir riesgo estático de consumo medido.
+- [x] Centralizar la evidencia de cada hallazgo en el dominio y las traducciones en `src/shared/i18n/`. Conservar identificadores estables entre idiomas. Evitar que la interfaz recalcule severidades o porcentajes.
+- [x] Verificar `src/domain/baseline.ts`, `comparison.ts` y `coverage.ts`. Un análisis incompleto nunca debe presentarse como proyecto sano. En modo estricto debe mantenerse el bloqueo de CI.
 
 ### 2.3 Reducir el trabajo repetido
 
@@ -99,4 +99,4 @@ npm --prefix desktop run build
 - [x] Guardar un baseline en la copia, introducir una infracción nueva y verificar que CI falle. Corregirla y confirmar que CI pase sin regenerar la referencia.
 - [ ] Ejecutar el flujo manual de escritorio y del informe HTML con el mismo proyecto. Adjuntar las mediciones y registrar cualquier diferencia aceptada, su motivo y la prueba que la protege.
 
-**Siguiente entrega · PR 3.** Comprobar la precisión de reglas, la cobertura y la compatibilidad con los casos de regresión de la PR 1.
+**Siguiente entrega · PR 4.** Medir inventario, observación y caché experimental con paridad frente al análisis completo.

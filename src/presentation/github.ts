@@ -26,10 +26,12 @@ export function printGitHubAnnotations(violations: Violation[]): void {
 
 function metricRows(result: ScanResult): string[] {
   const { violations, tolerated = [], readiness } = result;
+  const incomplete = result.analysis?.complete === false;
   return [
     `| **Files Scanned** | ${result.totalFiles} |`,
     `| **Architectural Coverage** | ${analysisCoveragePercent(result)}% |`,
-    `| **New Violations** | ${violations.length === 0 ? '✅ 0' : `❌ ${violations.length}`} |`,
+    ...(incomplete ? ['| **Analysis** | ⚠️ Incomplete |'] : []),
+    `| **New Violations** | ${violations.length === 0 ? (incomplete ? '0' : '✅ 0') : `❌ ${violations.length}`} |`,
     ...(tolerated.length > 0 ? [`| **Tolerated Baseline Debt** | ⊘ ${tolerated.length} |`] : []),
     ...(readiness ? [`| **Clean Architecture** | ${VERDICTS[readiness.cleanArchVerdict]} |`] : []),
   ];
@@ -73,7 +75,7 @@ export function githubSummary(result: ScanResult): string {
     '### Layer Health',
     '| Layer | Health Score |',
     '| :--- | :--- |',
-    ...Object.entries(result.healthByLayer).map(([layer, score]) => `| \`${layer}\` | ${score}% |`),
+    ...Object.entries(result.healthByLayer).map(([layer, score]) => `| \`${layer}\` | ${result.analysis?.complete === false ? '—' : score + '%'} |`),
     '',
     ...(result.readiness ? readinessTables(result.readiness) : []),
     ...violationTable(result.violations),

@@ -23,6 +23,7 @@ interface Props {
 }
 
 export function CaseHeader({ t, lang, root, name, data, loading, noConfig, watching, onRescan, onToggleWatch, onExport, onRename, onSelectTab, layer, onLayer }: Props) {
+  const [expanded, setExpanded] = useState(true);
   const [menu, setMenu] = useState(false);
   const [editing, setEditing] = useState(false);
   const home = root.replace(/^\/Users\/[^/]+/, '~');
@@ -43,6 +44,12 @@ export function CaseHeader({ t, lang, root, name, data, loading, noConfig, watch
           <button className="path no-drag" onClick={() => api.revealInFinder(root)} title={t('reveal')}>{home}</button>
         </div>
         <div className="case-actions no-drag">
+          {data && (
+            <button className="btn summary-toggle" title={t('summaryToggle')} aria-label={t('summaryToggle')}
+              aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 12 6-6 6 6" /></svg>
+            </button>
+          )}
           <button data-tour="watch" className={`btn ${watching ? 'on' : ''}`} onClick={onToggleWatch} disabled={noConfig} aria-pressed={watching}>
             {watching && <span className="pulse" />}
             {watching ? t('watching') : t('watch')}
@@ -61,7 +68,9 @@ export function CaseHeader({ t, lang, root, name, data, loading, noConfig, watch
           </div>
         </div>
       </div>
-      {data && (
+      {!expanded && data?.result.analysis?.complete === false &&
+        <button className="alert" onClick={() => onSelectTab?.('doctor')}>⚠ {t('incomplete')} · {t('tabDoctor')}</button>}
+      {data && expanded && (
         <div className="summary">
           <Verdict t={t} lang={lang} data={data} onSelectTab={onSelectTab} />
           {data.result.totalFiles > 0 && <LayerBars t={t} data={data} active={layer} onLayer={onLayer} />}
@@ -147,20 +156,12 @@ function Verdict({ t, lang, data, onSelectTab }: { t: T; lang: Lang; data: ScanO
   );
 }
 
-/** Archivos con alguna violación (nueva o tolerada) por capa, igual que computeHealth. */
-function lesionsByLayer(data: ScanOk): Record<string, number> {
-  const { violations, tolerated = [], graph } = data.result;
-  const hurt = new Set([...violations, ...tolerated].map((v) => v.file));
-  const counts: Record<string, number> = {};
-  for (const node of graph) if (node.layer && hurt.has(node.path)) counts[node.layer] = (counts[node.layer] ?? 0) + 1;
-  return counts;
-}
-
 /** Una barra por capa: verde el resto, rojo la fracción real de archivos con violaciones. */
 function LayerBars({ t, data, active, onLayer }: { t: T; data: ScanOk; active: string | null; onLayer: Props['onLayer'] }) {
   const { filesByLayer, scannedAt } = data.result;
+  const complete = data.result.analysis?.complete === true;
   const layers = Object.entries(filesByLayer);
-  const lesions = lesionsByLayer(data);
+  const lesions = data.affectedByLayer;
   const first = useRef(true);
   const [reveal, setReveal] = useState(true);
 
@@ -174,8 +175,8 @@ function LayerBars({ t, data, active, onLayer }: { t: T; data: ScanOk; active: s
 
   if (layers.length === 0) return null;
   return (
-    <div className="tissue">
-      <div className="eyebrow">{t('layerHealth')}</div>
+    <div className={complete ? 'tissue' : 'tissue incomplete'}>
+      <div className="eyebrow">{t('layerDistribution')}<span>{t('layerScore')}</span></div>
       <ul data-tour="tissue" className={`layer-bars ${reveal ? 'reveal' : ''}`} aria-label={t('layerHealth')}>
         {layers.map(([layer, files], i) => {
           const hurt = lesions[layer] ?? 0;
@@ -185,10 +186,13 @@ function LayerBars({ t, data, active, onLayer }: { t: T; data: ScanOk; active: s
                 <span className="ln">{layer}</span>
                 <span className={`bar-track ${files === 0 ? 'empty' : ''}`}>
                   {files > 0 && <span className="bar-ok" />}
-                  {hurt > 0 && <span className="bar-bad" style={{ width: `${(hurt / files) * 100}%` }} />}
+                  {hurt > 0 && <span className="bar-bad" style={{ width: `${100 - data.result.healthByLayer[layer]}%` }} />}
                 </span>
                 <span className={`lv ${hurt > 0 ? 'bad' : ''}`}>
                   {files === 0 ? t('layerEmpty') : hurt > 0 ? t('layerHurt', hurt, files) : files === 1 ? t('oneFile') : t('files', files)}
+                </span>
+                <span className={`layer-score ${!complete || !files ? 'unknown' : hurt ? 'bad' : ''}`}>
+                  {complete && files ? data.result.healthByLayer[layer] + '%' : '—'}
                 </span>
               </button>
             </li>
