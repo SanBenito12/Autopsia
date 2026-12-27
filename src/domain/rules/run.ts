@@ -5,6 +5,7 @@ import { checkForbiddenExternal } from './forbidden-external';
 import { checkCircularDeps } from './circular-deps';
 import { checkFeatureBoundaries } from './feature-boundaries';
 import { checkCodeFacts } from './code-facts';
+import { checkContracts } from './contracts';
 import { checkDomainPurity } from './domain-purity';
 
 /**
@@ -34,6 +35,8 @@ export const ALL_RULES = [
   'security',
   'clean-code',
   'unused-export',
+  'contracts',
+  'test-quality',
 ] as const;
 
 export type RuleName = (typeof ALL_RULES)[number];
@@ -49,6 +52,7 @@ const DEFAULT_LEVELS: Partial<Record<RuleName, RuleLevel>> = {
   'bug-risk': 'warning',
   'clean-code': 'warning',
   'unused-export': 'warning',
+  'test-quality': 'warning',
 };
 
 export const defaultLevel = (rule: RuleName): RuleLevel => DEFAULT_LEVELS[rule] ?? 'error';
@@ -57,21 +61,24 @@ export function ruleLevel(config: AutopsiaConfig, rule: RuleName): RuleLevel {
   return config.rules?.[rule] ?? defaultLevel(rule);
 }
 
-export function runRules(graph: FileNode[], config: AutopsiaConfig): Violation[] {
-  const architecture: Partial<Record<RuleName, () => Violation[]>> = {
+/** `tests` no forma parte del grafo: solo lo mira la regla que juzga los tests. */
+export function runRules(graph: FileNode[], config: AutopsiaConfig, tests: FileNode[] = []): Violation[] {
+  const specific: Partial<Record<RuleName, () => Violation[]>> = {
     'dependency-direction': () => checkDependencyDirection(graph, config),
     'direct-data-access': () => checkDirectDataAccess(graph, config),
     'forbidden-external': () => checkForbiddenExternal(graph, config),
     'circular-deps': () => checkCircularDeps(graph),
     'feature-boundaries': () => checkFeatureBoundaries(graph, config),
     'domain-purity': () => checkDomainPurity(graph, config),
+    contracts: () => checkContracts(graph, config),
+    'test-quality': () => checkCodeFacts(tests, 'test-quality'),
   };
 
   return ALL_RULES.flatMap((rule) => {
     const severity = ruleLevel(config, rule);
     if (severity === 'off') return [];
     // El resto de reglas se alimenta de los patrones que el escáner dejó en cada archivo.
-    const check = architecture[rule] ?? (() => checkCodeFacts(graph, rule));
+    const check = specific[rule] ?? (() => checkCodeFacts(graph, rule));
     return check().map((violation) => ({ ...violation, severity }));
   });
 }

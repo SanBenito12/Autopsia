@@ -29,6 +29,7 @@ Necesitas Node 18 o superior. Por ahora se ejecuta desde GitHub: la primera vez 
 | `npx github:SanBenito12/Autopsia setup-ci` | Crea el workflow de GitHub Actions |
 | `npx github:SanBenito12/Autopsia doctor` | Explica qué falta para un análisis completo |
 | `npx github:SanBenito12/Autopsia verify` | Ejecuta también tus tipos, lint y pruebas, y da un solo veredicto |
+| `npx github:SanBenito12/Autopsia tests` | Rompe tu código en una copia y mira si tus tests se enteran |
 
 Todas las opciones están en la [guía de comandos](https://sanbenito12.github.io/Autopsia/guide/es/commands.html). Los anteriores `scan --ci`, `scan --watch` y `scan --update-baseline` siguen funcionando. La terminal usa el idioma de tu sistema; `--lang en` o `--lang es` lo cambia.
 
@@ -43,7 +44,7 @@ Todas las opciones están en la [guía de comandos](https://sanbenito12.github.i
 | `feature-boundaries` | Una feature usa archivos internos de otra |
 | `domain-purity` | `fetch`, `window` o JSX dentro del dominio |
 | `react-hooks` | Hooks condicionales; efectos que no terminan nunca |
-| `security` | Tokens en `localStorage`, `eval`, secretos en variables públicas |
+| `security` | Tokens en `localStorage`, `eval`, SQL armado con texto, secretos en el código |
 | `bug-risk` | Promesas que nadie atiende, `key` ausentes, estado mutado |
 | `memory-leak` | Temporizadores o suscripciones que no se limpian |
 | `render-bottleneck` | Trabajo repetido en cada render; estado copiado por un efecto |
@@ -51,10 +52,12 @@ Todas las opciones están en la [guía de comandos](https://sanbenito12.github.i
 | `scrollview-map`, `flatlist-performance` | Listas largas que renderizan todas sus filas |
 | `component-size`, `clean-code` | Archivos y funciones demasiado largos o complejos, `any`, código copiado |
 | `unused-export` | Una función exportada que nadie importa |
+| `contracts` | Una ruta de Hono o Express que se salta lo que declaraste: validación, sesión… |
+| `test-quality` | Tests que salen en verde sin comprobar nada |
 
 Cada regla puede ser `error`, `warning` u `off`. [Qué detecta cada una y cómo arreglarlo](https://sanbenito12.github.io/Autopsia/guide/es/rules.html).
 
-Las reglas se adaptan al `package.json` más cercano: un paquete web no recibe consejos de React Native. Se analizan TypeScript y JavaScript; los archivos `.vue`, `.svelte` y `.astro` aparecen como no analizados. Funciona con tus propias capas, con [Feature-Sliced Design](https://sanbenito12.github.io/Autopsia/guide/es/feature-sliced.html), con [features aisladas](https://sanbenito12.github.io/Autopsia/guide/es/features.html) y con [Expo Router](https://sanbenito12.github.io/Autopsia/guide/es/expo-router.html).
+Las reglas se adaptan al `package.json` más cercano: un paquete web no recibe consejos de React Native. Se analizan TypeScript y JavaScript; los archivos `.vue`, `.svelte` y `.astro` aparecen como no analizados. Funciona con tus propias capas, con [Feature-Sliced Design](https://sanbenito12.github.io/Autopsia/guide/es/feature-sliced.html), con [features aisladas](https://sanbenito12.github.io/Autopsia/guide/es/features.html), con [Expo Router](https://sanbenito12.github.io/Autopsia/guide/es/expo-router.html) y con [backends de Hono o Express](https://sanbenito12.github.io/Autopsia/guide/es/hono.html).
 
 ![El grafo de dependencias de la app de ejemplo](https://raw.githubusercontent.com/SanBenito12/Autopsia/main/docs/graph.png)
 

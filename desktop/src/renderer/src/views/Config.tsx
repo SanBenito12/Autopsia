@@ -46,7 +46,7 @@ export function Config({ t, root, data, hasConfig, configPath, onChanged, toast 
   );
 }
 
-const PRESET_LABELS: Record<InitPreset, Key> = { auto: 'presetAuto', 'react-native': 'presetRN', expo: 'presetExpo', web: 'presetWeb', 'feature-sliced': 'presetFsd' };
+const PRESET_LABELS: Record<InitPreset, Key> = { auto: 'presetAuto', 'react-native': 'presetRN', expo: 'presetExpo', web: 'presetWeb', backend: 'presetBackend', 'feature-sliced': 'presetFsd' };
 
 interface InitPanelProps {
   t: T;

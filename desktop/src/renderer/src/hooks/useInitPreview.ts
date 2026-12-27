@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { InitPreset, InitPreview } from '@shared/types';
 import { api } from '../platform/api';
 
-export const PRESETS: InitPreset[] = ['auto', 'react-native', 'expo', 'web', 'feature-sliced'];
+export const PRESETS: InitPreset[] = ['auto', 'react-native', 'expo', 'web', 'backend', 'feature-sliced'];
 
 export interface Suggestion {
   preset: InitPreset;

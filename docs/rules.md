@@ -195,8 +195,14 @@ Default: `error`.
 | Secrets in public variables (`VITE_`, `NEXT_PUBLIC_`, `EXPO_PUBLIC_`…) | Read them only on the server |
 | `postMessage(data, '*')` | The exact target origin |
 | Tokens, passwords or session values built with `Math.random()` | `crypto.randomUUID()` |
+| SQL queries with values inside the text | Parameters (`?`, `$1`) or the `` sql`…` `` template |
+| `exec()` with values inside the command | `execFile` or `spawn` with a list |
+| `cors()` with any origin and `credentials: true` | The exact list of origins |
+| `process.env.JWT_SECRET ?? 'dev'`, or the key written in `sign()` or `jwt()` | Stop the server when the variable is missing |
+| `decode()` of a JWT with no `verify()` in the file (server only) | `verify()` with your key |
+| Redirects, `fetch` calls or files chosen by the request | A list of allowed values |
 
-This is a pattern check, not a security audit: it does not follow data across files or inspect dependencies.
+This is a pattern check, not a security audit: it does not follow data across files or inspect dependencies. Use `npm audit` for those too.
 
 ## clean-code
 
@@ -229,6 +235,44 @@ Remove `export` if it is only used inside the file, or delete it. To avoid false
 - files nobody imports, since they may be a route or the entry point;
 - `index.ts` files, types and `export default`;
 - names that appear in your tests or in files your configuration ignores.
+
+## contracts
+
+Default: `error`. Checks what your project promises about its Hono and Express routes. It does nothing until you declare [`contracts`](configuration.md#contracts); the `backend` preset includes the first one.
+
+```ts
+app.post('/users', async (c) => {
+  const user = await c.req.json();        // ✖ uses body without validating it
+  return c.json(await saveUser(user));
+});
+
+app.post('/users', zValidator('json', userSchema), async (c) => {
+  return c.json(await saveUser(c.req.valid('json')));  // ✔
+});
+```
+
+Data counts as validated when it goes through a validator middleware, the `request` of an OpenAPI route, `schema.parse()` and similar calls, or a project function that validates it inside. An `if (!user.name)` is not enough.
+
+It follows routers across files (`app.route('/users', users)`), prefixes and order: in Hono, a `use()` written after the route does not protect it. It does not follow routers created dynamically or those of other frameworks.
+
+## test-quality
+
+Default: `warning`; the `backend` preset sets it to `error`. Tests that stay green without proving that the code works:
+
+| Pattern | What happens |
+|---|---|
+| A test with no checks | It passes even when the result is wrong |
+| `expect(true).toBe(true)`, `expect(x).toBe(x)` | Always true |
+| Only `toBeDefined()`, `toBeTruthy()` or `not.toBeNull()` | A wrong value also passes |
+| `vi.mock('./users')` in `users.test.ts` | It tests the mock instead of your code |
+| Checking what its own `vi.fn()` returns | The test set that value |
+| An `expect` inside a `try` whose `catch` does nothing | The failure is lost |
+| Every `expect` inside an `if` or a `catch` | It can finish without checking anything |
+| `.skip` and `.only` | Some tests do not run |
+
+It reads `*.test.*` and `*.spec.*` files, which are not part of the architecture and do not change coverage. It accepts `assert`, Testing Library, Supertest and your own helpers. When `verify` finds tests like these, it does not count the tests as evidence even if they pass.
+
+It cannot know whether the expected value is the right one: only you do.
 
 <a id="memory-leak"></a><a id="render-bottleneck"></a><a id="runtime-safety"></a><a id="scrollview-map"></a><a id="flatlist-performance"></a><a id="component-size"></a>
 

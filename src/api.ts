@@ -12,15 +12,18 @@ import { Ports } from './application/ports';
 import * as files from './application/project-files';
 import * as scan from './application/scan';
 import * as ci from './application/setup-ci';
+import * as strength from './application/test-strength';
 import * as verify from './application/verify';
 import { AutopsiaConfig, ScanResult, Violation } from './domain/types';
 import { analyzer } from './infrastructure/analyzer';
 import { runCommand } from './infrastructure/command-runner';
 import { loadD3 } from './infrastructure/d3-assets';
+import { changedFiles } from './infrastructure/git';
 import { openFolder } from './infrastructure/project-folder';
+import { openSandbox } from './infrastructure/sandbox';
 import { renderHtml } from './presentation/viewer';
 
-const ports: Ports = { openFolder, analyzer, runCommand };
+const ports: Ports = { openFolder, analyzer, runCommand, openSandbox, changedFiles };
 
 export const scanProject = (scanPath: string, options?: scan.ScanProjectOptions): scan.ScanOutcome =>
   scan.scanProject(ports, scanPath, options);
@@ -32,6 +35,8 @@ export const measureConfigCoverage = (root: string, config: AutopsiaConfig): ini
   init.measureConfigCoverage(ports, root, config);
 export const verifyProject = (root: string, options?: verify.VerifyOptions): Promise<verify.VerifyReport> =>
   verify.verifyProject(ports, root, options);
+export const checkTests = (root: string, options?: strength.TestStrengthOptions): Promise<strength.TestStrengthOutcome> =>
+  strength.checkTests(ports, root, process.env, options);
 export const setupCi = (root: string, options?: { force?: boolean; dryRun?: boolean }): ci.SetupCiResult =>
   ci.setupCi(openFolder(root), options);
 export const loadBaseline = (root: string) => files.loadBaseline(openFolder(root));
@@ -45,6 +50,7 @@ export type { DoctorIssue, DoctorReport } from './application/doctor';
 export type { InitCoverage, InitOptions, InitPreset, InitResult } from './application/init';
 export type { DetectedLayer } from './application/init/layer-detection';
 export type { ScanError, ScanErrorCode, ScanOutcome, ScanProjectOptions, ScanSuccess } from './application/scan';
+export type { TestStrengthOptions, TestStrengthOutcome, TestStrengthReport } from './application/test-strength';
 export type { VerifyOptions, VerifyReport, VerifyStep, VerifyVerdict } from './application/verify';
 export { baselinePath } from './application/project-files';
 export { BASELINE_FILE } from './domain/baseline';

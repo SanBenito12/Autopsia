@@ -59,6 +59,23 @@ const MESSAGES: Partial<Record<CodeFactKind, { rule: string; message: MessageKey
   'public-secret-env': { rule: 'security', message: 'rule.publicSecretEnv', detail: 'rule.publicSecretEnvHint' },
   'open-post-message': { rule: 'security', message: 'rule.openPostMessage', detail: 'rule.openPostMessageHint' },
   'weak-random': { rule: 'security', message: 'rule.weakRandom', detail: 'rule.weakRandomHint' },
+  'sql-injection': { rule: 'security', message: 'rule.sqlInjection', detail: 'rule.sqlInjectionHint' },
+  'command-injection': { rule: 'security', message: 'rule.commandInjection', detail: 'rule.commandInjectionHint' },
+  'open-cors': { rule: 'security', message: 'rule.openCors', detail: 'rule.openCorsHint' },
+  'guessable-secret': { rule: 'security', message: 'rule.guessableSecret', detail: 'rule.guessableSecretHint' },
+  'unverified-jwt': { rule: 'security', message: 'rule.unverifiedJwt', detail: 'rule.unverifiedJwtHint' },
+  'open-redirect': { rule: 'security', message: 'rule.openRedirect', detail: 'rule.openRedirectHint' },
+  'request-forgery': { rule: 'security', message: 'rule.requestForgery', detail: 'rule.requestForgeryHint' },
+  'path-traversal': { rule: 'security', message: 'rule.pathTraversal', detail: 'rule.pathTraversalHint' },
+  'test-no-assert': { rule: 'test-quality', message: 'rule.testNoAssert', detail: 'rule.testNoAssertHint' },
+  'test-tautology': { rule: 'test-quality', message: 'rule.testTautology', detail: 'rule.testTautologyHint' },
+  'test-weak': { rule: 'test-quality', message: 'rule.testWeak', detail: 'rule.testWeakHint' },
+  'test-skipped': { rule: 'test-quality', message: 'rule.testSkipped', detail: 'rule.testSkippedHint' },
+  'test-only': { rule: 'test-quality', message: 'rule.testOnly', detail: 'rule.testOnlyHint' },
+  'test-mocked-subject': { rule: 'test-quality', message: 'rule.testMockedSubject', detail: 'rule.testMockedSubjectHint' },
+  'test-swallowed': { rule: 'test-quality', message: 'rule.testSwallowed', detail: 'rule.testSwallowedHint' },
+  'test-conditional': { rule: 'test-quality', message: 'rule.testConditional', detail: 'rule.testConditionalHint' },
+  'test-asserts-mock': { rule: 'test-quality', message: 'rule.testAssertsMock', detail: 'rule.testAssertsMockHint' },
 };
 
 export function checkCodeFacts(nodes: FileNode[], rule: string): Violation[] {

@@ -3,12 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Autopsia — Análisis estático para React Native y TypeScript</title>
-    <meta name="description" content="Encuentra imports prohibidos, ciclos y fugas de memoria en React Native y TypeScript antes de integrar cambios." />
+    <title>Autopsia — Análisis estático para React Native, web y backend</title>
+    <meta name="description" content="Encuentra imports prohibidos, fugas de memoria, rutas sin validar y tests que no comprueban nada en apps, webs y backends con Hono o Express." />
     <meta name="theme-color" content="#0c0b0c" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Autopsia — Análisis estático para React Native y TypeScript" />
-    <meta property="og:description" content="Encuentra imports prohibidos, ciclos y fugas de memoria en React Native y TypeScript antes de integrar cambios." />
+    <meta property="og:title" content="Autopsia — Análisis estático para React Native, web y backend" />
+    <meta property="og:description" content="Encuentra imports prohibidos, fugas de memoria, rutas sin validar y tests que no comprueban nada en apps, webs y backends con Hono o Express." />
     <meta property="og:url" content="https://sanbenito12.github.io/Autopsia/index.es.html" />
     <meta property="og:image" content="https://sanbenito12.github.io/Autopsia/og.png" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -48,9 +48,11 @@
           <h1>Autopsia</h1>
           <p class="motto">Detecta lo que está matando tu código.</p>
           <p class="lead">
-            Análisis estático para React Native y TypeScript. <br />Detecta
-            <a href="#demo">dependencias prohibidas</a> y
-            <a href="#rules">fugas de memoria</a>. <br />Mide la
+            Análisis estático para apps React Native, webs y backends con Hono o Express. <br />Detecta
+            <a href="#demo">dependencias prohibidas</a>,
+            <a href="#rules">fugas de memoria</a>,
+            <a href="guide/es/hono.html">rutas sin validar</a> y
+            <a href="guide/es/rules.html#test-quality">tests que no comprueban nada</a>. <br />Mide la
             <a href="#health">salud de cada capa</a> y
             <a href="#ci">bloquea errores nuevos</a> en CI.
           </p>
@@ -222,7 +224,7 @@
       <section id="practice">
         <aside>
           <h2>Pruébalo</h2>
-          <p>Tres problemas comunes de React Native. Edita el código, compara el arreglo o mira crecer la memoria.</p>
+          <p>Tres problemas comunes de React Native y uno de Hono. Edita el código, compara el arreglo o mira crecer la memoria.</p>
         </aside>
         <div>
           <div class="tabs">
@@ -231,15 +233,16 @@
             <button data-panel="memory" aria-pressed="false">Fuga de memoria</button>
           </div>
           <div class="view" id="playground">
-          <p class="hint">Edita el fragmento y revisa el diagnóstico línea por línea. Esta demo local usa Babel para ilustrar tres reglas. La CLI completa analiza las relaciones entre archivos.</p>
+          <p class="hint">Edita el fragmento y revisa el diagnóstico línea por línea. Esta demo local usa Babel para ilustrar cuatro reglas. La CLI completa analiza las relaciones entre archivos.</p>
           <div class="tools samples">
             <button aria-pressed="true">Intervalo</button
             ><button aria-pressed="false">Axios</button
-            ><button aria-pressed="false">FlatList</button>
+            ><button aria-pressed="false">FlatList</button
+            ><button aria-pressed="false">Hono</button>
           </div>
           <div class="instrument">
             <div class="bar">
-              <span>presentation / Events.tsx</span
+              <span id="sample">presentation / Events.tsx</span
               ><button id="restore">Restablecer</button>
             </div>
             <textarea
@@ -259,8 +262,9 @@
           <details>
             <summary>Alcance del análisis</summary>
             <p>
-              La demo busca imports directos de axios, FlatList sin keyExtractor
-              e intervalos sin clearInterval en el retorno de useEffect. Asume
+              La demo busca imports directos de axios, FlatList sin keyExtractor,
+              intervalos sin clearInterval en el retorno de useEffect y rutas de
+              Hono que leen el cuerpo sin un validador ni un esquema. Asume
               nombres convencionales y limpieza directa. No resuelve alias,
               tipos ni funciones externas. El código se queda en esta pestaña y
               nunca se ejecuta.
@@ -375,6 +379,7 @@
           <li><a href="guide/es/configuration.html"><b>Configuración</b><span>Capas, límites y severidad</span></a></li>
           <li><a href="guide/es/rules.html"><b>Reglas</b><span>Qué detecta cada una y cómo arreglarlo</span></a></li>
           <li><a href="guide/es/ci.html"><b>CI</b><span>GitHub Actions, baseline y SARIF</span></a></li>
+          <li><a href="guide/es/hono.html"><b>Hono y Express</b><span>Contratos para tus rutas y tests que sí comprueban</span></a></li>
           <li><a href="guide/es/feature-sliced.html"><b>Recetas</b><span>Feature-Sliced Design, Expo Router y features</span></a></li>
         </ul>
       </section>

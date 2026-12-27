@@ -21,6 +21,7 @@ const PAGES = [
   { slug: 'configuration', source: 'configuration', group: 'reference', label: { en: 'Configuration', es: 'Configuración' } },
   { slug: 'rules', source: 'rules', group: 'reference', label: { en: 'Rules', es: 'Reglas' } },
   { slug: 'ci', source: 'ci', group: 'reference', label: { en: 'CI', es: 'CI' } },
+  { slug: 'hono', source: 'recipes/hono', group: 'recipes', label: { en: 'Hono and Express', es: 'Hono y Express' } },
   { slug: 'feature-sliced', source: 'recipes/feature-sliced', group: 'recipes', label: { en: 'Feature-Sliced Design', es: 'Feature-Sliced Design' } },
   { slug: 'features', source: 'recipes/features-architecture', group: 'recipes', label: { en: 'Isolated features', es: 'Features aisladas' } },
   { slug: 'expo-router', source: 'recipes/expo-router', group: 'recipes', label: { en: 'Expo Router', es: 'Expo Router' } },

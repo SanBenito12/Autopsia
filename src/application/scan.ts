@@ -108,8 +108,8 @@ export function scanProject(ports: Ports, scanPath: string, opts: ScanProjectOpt
   const { config, configPath, proposal } = loaded;
 
   opts.onScanStart?.(root);
-  const { graph, inventory, issues } = analyzer.analyze(root, config, opts.tsconfig);
-  const found = runRules(graph, config);
+  const { graph, tests, inventory, issues } = analyzer.analyze(root, config, opts.tsconfig);
+  const found = runRules(graph, config, tests);
   // Comentarios autopsia-ignore: las suprimidas solo se cuentan
   const allViolations = found.filter((v) => !v.suppressed);
   const suppressedCount = found.length - allViolations.length;

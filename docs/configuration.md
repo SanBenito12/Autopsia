@@ -54,7 +54,7 @@ With strict mode disabled, coverage issues are reported but do not independently
 
 `ignore` adds paths to exclusions. Built-in exclusions include `node_modules`, `dist`, `build`, `coverage`, `e2e`, `__tests__`, `__mocks__`, hidden folders (`.git`, `.storybook`…), `*.stories.*`, and colocated `*.test.*` / `*.spec.*` files. Excluded files are outside the coverage denominator.
 
-Each rule accepts `error` (fails CI for new violations), `warning` (reported without failing), or `off` (not evaluated). When omitted, `dependency-direction`, `direct-data-access`, `forbidden-external`, `circular-deps`, `feature-boundaries`, `domain-purity`, `react-hooks` and `security` default to `error`; the others default to `warning`. Configuration lists must contain non-empty strings; `strict` must be boolean and `rules` an object.
+Each rule accepts `error` (fails CI for new violations), `warning` (reported without failing), or `off` (not evaluated). When omitted, `dependency-direction`, `direct-data-access`, `forbidden-external`, `circular-deps`, `feature-boundaries`, `domain-purity`, `react-hooks`, `security` and `contracts` default to `error`; the others default to `warning`. Configuration lists must contain non-empty strings; `strict` must be boolean and `rules` an object.
 
 ## Platform and limits
 
@@ -103,9 +103,30 @@ Isolates independent folders such as `src/features/cart` and `src/features/login
 | `allowedCrossImports` | Which features each one may use. Features not listed have no limit |
 | `isolated` | No feature may use another one in the same folder. This is the [Feature-Sliced Design](recipes/feature-sliced.md) rule |
 
+## Contracts
+
+Sentences that all your Hono or Express routes must fulfil. The [`contracts`](rules.md#contracts) rule checks them:
+
+```json
+"contracts": [
+  { "name": "Every route validates what it receives", "validates": ["body", "query"] },
+  { "name": "Only signed-in users get in", "routes": ["/api/*"], "except": ["/api/login"], "uses": ["requireAuth"] }
+]
+```
+
+| Field | Behavior |
+|---|---|
+| `name` | The sentence you will see when a route breaks it |
+| `routes` | Which routes it applies to, with their full prefix. Without it, all of them. `/api/*` includes `/api` |
+| `except` | Routes left out |
+| `validates` | Data that must go through a schema: `body`, `query` or `params` |
+| `uses` | Names of the middleware the request must go through |
+
+Each contract needs `validates` or `uses`. If it matches no route, Autopsia warns you: a contract that reaches nobody protects nothing.
+
 ## Presets and exact paths
 
-`init --preset react-native --dry-run` previews the proposal without writing; omit `--dry-run` to create it. The presets are `react-native`, `expo`, `web` and [`feature-sliced`](recipes/feature-sliced.md). Without `--preset`, `init` picks one from the project's structure and `package.json`. No mode overwrites without `--force`.
+`init --preset react-native --dry-run` previews the proposal without writing; omit `--dry-run` to create it. The presets are `react-native`, `expo`, `web`, [`backend`](recipes/hono.md) and [`feature-sliced`](recipes/feature-sliced.md). Without `--preset`, `init` picks one from the project's structure and `package.json`. No mode overwrites without `--force`.
 
 The `web` preset recognizes `src/`, a Next project without `src/`, and Remix's `app/`. If a `domain` layer exists it keeps the layers below. Otherwise it proposes one layer per usual folder:
 
@@ -120,7 +141,22 @@ The `web` preset recognizes `src/`, a Next project without `src/`, and Remix's `
 | domain, shared | [] |
 | composition (`app`, `routes`, `App.tsx`, `main.tsx`, `*.config.ts`…) | All other detected layers |
 
-The `react-native` preset, and `web` when there is a `domain` layer, use these directions:
+The `backend` preset is picked automatically with Hono, Express, Fastify, Koa, NestJS and others. It recognizes folders (`src/services`), modules (`users.service.ts`) and loose files (`src/db.ts`):
+
+| Layer | allowedDependencies |
+|---|---|
+| routes (`controllers`, `handlers`…) | middleware, services, schemas, domain, shared |
+| jobs, middleware | services, schemas, domain, shared |
+| services | repositories, database, schemas, domain, shared |
+| repositories | database, schemas, domain, shared |
+| schemas | database, domain, shared |
+| database (`db`, `models`…) | domain, shared |
+| domain, shared | [] |
+| composition (`index.ts`, `app.ts`, `server.ts`…) | All other detected layers |
+
+Without `services`, routes may use `repositories` or, if there are none either, `database`.
+
+The `react-native` preset, and `web` or `backend` when there is a `domain` layer, use these directions:
 
 | Layer | allowedDependencies |
 |---|---|

@@ -11,7 +11,9 @@ import { unusedExportFacts } from './checks/unused-exports';
 import { resolveImports } from './imports/dependencies';
 import { createPlatformResolver, RuntimeContext } from './platform';
 import { collectCodeFacts } from './quality';
+import { routeEvidence } from './routes/evidence';
 import { Inventory, inventorySources } from './source-files';
+import { analyzeTests } from './tests';
 import { loadTsconfig } from './tsconfig';
 
 interface Source {
@@ -28,6 +30,12 @@ function withSuppressions(facts: Fact[], sf: SourceFile): CodeFact[] {
   });
 }
 
+function withRouteSuppressions({ routes, mounts }: Required<Pick<FileNode, 'routes' | 'mounts'>>, sf: SourceFile) {
+  if (routes.length + mounts.length === 0) return {};
+  const ignores = parseIgnoreDirectives(sf.getFullText());
+  return { routes: routes.map((route) => ({ ...route, suppressedRules: rulesAtLine(ignores, route.line) })), mounts };
+}
+
 function examine({ source, path: file }: Source, config: AutopsiaConfig, root: string, context: RuntimeContext): FileNode {
   const layer = classifyFile(file, config);
   const domain = layer !== null && roleOf(layer) === 'domain';
@@ -35,6 +43,7 @@ function examine({ source, path: file }: Source, config: AutopsiaConfig, root: s
   return {
     path: file, layer, ...resolveImports(source, root),
     ...(facts.length > 0 && { codeFacts: withSuppressions(facts, source) }),
+    ...(config.contracts?.length && withRouteSuppressions(routeEvidence(source, root), source)),
   };
 }
 
@@ -79,11 +88,11 @@ function load({ root, inventory, options }: Inputs) {
 export function analyze(root: string, config: AutopsiaConfig, tsconfig?: string) {
   const input = inputs(root, config, tsconfig);
   const graph = assemble(load(input), root, config);
-  return { graph, inventory: input.inventory, issues: input.issues };
+  return { graph, tests: analyzeTests(root, config), inventory: input.inventory, issues: input.issues };
 }
 
 export function buildGraph(root: string, config: AutopsiaConfig, tsconfig?: string): FileNode[] {
-  return analyze(root, config, tsconfig).graph;
+  return assemble(load(inputs(root, config, tsconfig)), root, config);
 }
 
 /** Una importación de tipos también puede cambiar los hechos semánticos de sus consumidores. */
@@ -174,7 +183,7 @@ export function createGraphSession() {
     reused = sources.filter(entry => entry.local).length;
     const graph = assemble(sources, root, config);
     if (valid && input.inventory.reliable) previous = { key, sources, dependencies: dependencies(sources) };
-    return { graph: structuredClone(graph), inventory: input.inventory, issues: input.issues };
+    return { graph: structuredClone(graph), tests: analyzeTests(root, config), inventory: input.inventory, issues: input.issues };
   }
   return {
     analyze: incremental,

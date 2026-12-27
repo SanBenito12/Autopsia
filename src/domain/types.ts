@@ -37,6 +37,22 @@ export interface FeatureRuleConfig {
 
 export type Platform = 'react-native' | 'web' | 'node';
 
+/** Por dónde entran datos de fuera a una ruta. */
+export type InputSource = 'body' | 'query' | 'params';
+
+/** Promesa que deben cumplir las rutas HTTP: «toda ruta valida lo que recibe». */
+export interface ContractConfig {
+  /** Frase que se muestra cuando una ruta no cumple. */
+  name: string;
+  /** Rutas a las que obliga, con `*`. Si se omite, todas. */
+  routes?: string[];
+  except?: string[];
+  /** Datos que deben pasar por un esquema antes de usarse. */
+  validates?: InputSource[];
+  /** Middleware por el que debe pasar la petición. */
+  uses?: string[];
+}
+
 export interface AutopsiaConfig {
   layers: LayerConfig[];
   /** Módulos externos que se consideran "acceso directo a datos/red" */
@@ -47,6 +63,8 @@ export interface AutopsiaConfig {
   features?: FeatureRuleConfig;
   /** Carpetas a ignorar */
   ignore?: string[];
+  /** Lo que deben cumplir las rutas de Hono o Express. */
+  contracts?: ContractConfig[];
   /** Severidad por regla. Si se omite, todas corren como "error". */
   rules?: Record<string, RuleLevel>;
   /** Fuerza la plataforma. Si se omite, se deduce del package.json más cercano a cada archivo. */
@@ -106,6 +124,35 @@ export interface FileSuppressions {
   external: Record<string, string[]>;
 }
 
+export interface MiddlewareUse {
+  /** Rutas que cubre, con `*` */
+  path: string;
+  names: string[];
+}
+
+/** Router creado en un archivo: `src/routes/users.ts#users`. */
+export type RouterId = string;
+
+export interface RouteEvidence {
+  router: RouterId;
+  method: string;
+  path: string;
+  line: number;
+  /** Middleware registrado antes que la ruta, en el orden en que corre. */
+  middleware: MiddlewareUse[];
+  /** Datos de la petición que se usan sin pasar por un esquema. */
+  unvalidated: InputSource[];
+  suppressedRules?: string[];
+}
+
+/** Un router que cuelga de otro: `app.route('/users', users)`. */
+export interface MountEvidence {
+  router: RouterId;
+  target: RouterId;
+  path: string;
+  middleware: MiddlewareUse[];
+}
+
 export interface FileNode {
   /** Ruta relativa al root escaneado */
   path: string;
@@ -122,6 +169,9 @@ export interface FileNode {
   suppressions?: FileSuppressions;
   /** Solo presente si el AST tiene hallazgos de calidad de React Native */
   codeFacts?: CodeFact[];
+  /** Rutas HTTP del archivo. Solo se buscan si la configuración declara contratos. */
+  routes?: RouteEvidence[];
+  mounts?: MountEvidence[];
 }
 
 export type CodeFactKind =
@@ -178,7 +228,24 @@ export type CodeFactKind =
   | 'web-token-storage'
   | 'public-secret-env'
   | 'open-post-message'
-  | 'weak-random';
+  | 'weak-random'
+  | 'sql-injection'
+  | 'command-injection'
+  | 'open-cors'
+  | 'guessable-secret'
+  | 'unverified-jwt'
+  | 'open-redirect'
+  | 'request-forgery'
+  | 'path-traversal'
+  | 'test-no-assert'
+  | 'test-tautology'
+  | 'test-weak'
+  | 'test-skipped'
+  | 'test-only'
+  | 'test-mocked-subject'
+  | 'test-swallowed'
+  | 'test-conditional'
+  | 'test-asserts-mock';
 
 export type CleanArchVerdict = 'verified' | 'partial' | 'unverified' | 'failing';
 

@@ -29,6 +29,7 @@ You need Node 18 or later. For now it runs from GitHub: the first time takes a l
 | `npx github:SanBenito12/Autopsia setup-ci` | Creates the GitHub Actions workflow |
 | `npx github:SanBenito12/Autopsia doctor` | Explains what is missing for a complete analysis |
 | `npx github:SanBenito12/Autopsia verify` | Also runs your types, lint and tests, and gives one verdict |
+| `npx github:SanBenito12/Autopsia tests` | Breaks your code in a copy and sees whether your tests notice |
 
 Every option is in the [command guide](https://sanbenito12.github.io/Autopsia/guide/commands.html). The older `scan --ci`, `scan --watch` and `scan --update-baseline` still work. The terminal uses your system’s language; `--lang en` or `--lang es` changes it.
 
@@ -43,7 +44,7 @@ Every option is in the [command guide](https://sanbenito12.github.io/Autopsia/gu
 | `feature-boundaries` | A feature uses another one’s internal files |
 | `domain-purity` | `fetch`, `window` or JSX inside the domain |
 | `react-hooks` | Conditional hooks; effects that run forever |
-| `security` | Tokens in `localStorage`, `eval`, secrets in public variables |
+| `security` | Tokens in `localStorage`, `eval`, SQL built from text, secrets in the code |
 | `bug-risk` | Unhandled promises, missing `key`, mutated state |
 | `memory-leak` | Timers or listeners that are never cleaned up |
 | `render-bottleneck` | Work repeated on every render; state copied by an effect |
@@ -51,10 +52,12 @@ Every option is in the [command guide](https://sanbenito12.github.io/Autopsia/gu
 | `scrollview-map`, `flatlist-performance` | Long lists that render every row |
 | `component-size`, `clean-code` | Files and functions that are too long or complex, `any`, copied code |
 | `unused-export` | An exported function that nobody imports |
+| `contracts` | A Hono or Express route that skips what you declared: validation, session… |
+| `test-quality` | Tests that stay green without checking anything |
 
 Each rule can be `error`, `warning` or `off`. [What each one detects and how to fix it](https://sanbenito12.github.io/Autopsia/guide/rules.html).
 
-Rules adapt to the closest `package.json`: a web package gets no React Native advice. TypeScript and JavaScript are analyzed; `.vue`, `.svelte` and `.astro` files are reported as not analyzed. It works with your own layers, [Feature-Sliced Design](https://sanbenito12.github.io/Autopsia/guide/feature-sliced.html), [isolated features](https://sanbenito12.github.io/Autopsia/guide/features.html) and [Expo Router](https://sanbenito12.github.io/Autopsia/guide/expo-router.html).
+Rules adapt to the closest `package.json`: a web package gets no React Native advice. TypeScript and JavaScript are analyzed; `.vue`, `.svelte` and `.astro` files are reported as not analyzed. It works with your own layers, [Feature-Sliced Design](https://sanbenito12.github.io/Autopsia/guide/feature-sliced.html), [isolated features](https://sanbenito12.github.io/Autopsia/guide/features.html), [Expo Router](https://sanbenito12.github.io/Autopsia/guide/expo-router.html) and [Hono or Express backends](https://sanbenito12.github.io/Autopsia/guide/hono.html).
 
 ![The dependency graph of the sample app](https://raw.githubusercontent.com/SanBenito12/Autopsia/main/docs/graph.png)
 
