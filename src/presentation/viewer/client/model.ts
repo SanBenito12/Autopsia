@@ -20,9 +20,9 @@ function el(tag, className, ...children) {
   return node;
 }
 
-// Paleta categórica para superficie oscura; el rojo queda reservado para violaciones.
-const PALETTE = ['#3987e5', '#199e70', '#c98500', '#9085e9', '#d55181', '#008300', '#d95926', '#8aa0b8'];
-const UNLAYERED = '#898781';
+// La misma paleta que la app de escritorio y la web; el rojo queda reservado para violaciones.
+const PALETTE = ['#8f80ff', '#34c6c0', '#f2b04f', '#5aa2ff', '#a6dc63', '#ff9a52', '#95a6d8', '#6fe0bd'];
+const UNLAYERED = '#8b8e9c';
 const layers = Object.keys(result.filesByLayer);
 const layerColor = new Map(layers.map((layer, i) => [layer, PALETTE[i % PALETTE.length]]));
 const colorOf = (node) => node.layer ? layerColor.get(node.layer) : UNLAYERED;

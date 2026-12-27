@@ -4,6 +4,8 @@ import { ScanResult } from '../../domain/types';
 import { getLocale, present, t } from '../../shared/i18n';
 import { CLIENT_SCRIPT } from './client';
 import { violationEdges } from './edges';
+import { FONT_FACES } from './fonts';
+import { LOGO } from './logo';
 import { STYLES } from './styles';
 
 export { violationEdges };
@@ -62,24 +64,25 @@ function payloadOf(result: ScanResult): string {
 function markup(): string {
   const text = (key: Parameters<typeof t>[0]) => escapeHtml(t(key));
   return `<header>
-  <div>
-    <h1>🔬 Autopsia</h1>
+  <div class="title">
+    <h1>${LOGO}Autopsia</h1>
     <div class="meta" id="meta"></div>
-    <div class="readiness-bar" id="readiness"></div>
   </div>
   <div class="health" id="health"></div>
+  <div class="readiness-bar" id="readiness"></div>
 </header>
 <main>
   <div id="graph">
     <div class="legend" id="legend"></div>
     <div class="graph-controls">
-      <button type="button" class="btn-control" id="reset-zoom">↺ ${text('viewer.resetZoom')}</button>
+      <button type="button" class="btn-control" id="reset-zoom">${text('viewer.resetZoom')}</button>
     </div>
   </div>
   <aside>
+    <h2 id="panel-title"></h2>
     <div class="filters">
-      <input type="search" id="search-input" placeholder="${text('viewer.searchPlaceholder')}" autocomplete="off">
-      <select id="layer-filter">
+      <input type="search" id="search-input" aria-label="${text('viewer.searchPlaceholder')}" placeholder="${text('viewer.searchPlaceholder')}" autocomplete="off">
+      <select id="layer-filter" aria-label="${text('viewer.allLayers')}">
         <option value="">${text('viewer.allLayers')}</option>
       </select>
       <label class="toggle-row">
@@ -87,7 +90,6 @@ function markup(): string {
         <span>${text('viewer.onlyViolations')}</span>
       </label>
     </div>
-    <h2 id="panel-title"></h2>
     <div id="violations"></div>
   </aside>
 </main>
@@ -107,6 +109,7 @@ export function renderHtml(result: ScanResult, d3: EmbeddedLibrary): string {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Autopsia — ${escapeHtml(path.basename(result.root))}</title>
 <style>
+${FONT_FACES}
 ${STYLES}
 </style>
 </head>

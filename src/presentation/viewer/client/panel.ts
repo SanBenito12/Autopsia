@@ -7,7 +7,8 @@ function deselect() {
 }
 
 function violationItem(violation) {
-  const item = el('div', 'violation-item', el('div', 'file', violation.file), el('div', 'msg', violation.message));
+  const item = el('button', 'violation-item', el('div', 'file', violation.file), el('div', 'msg', violation.message));
+  item.type = 'button';
   if (violation.detail) item.append(el('div', 'detail', '↳ ' + violation.detail));
   item.dataset.file = violation.file;
   item.addEventListener('click', () => {
@@ -20,7 +21,7 @@ function violationItem(violation) {
 
 function ruleGroup(rule) {
   const violations = result.violations.filter((violation) => violation.rule === rule);
-  const name = el('div', 'rule-name', el('span', '', '✖ ' + rule), el('span', 'count', String(violations.length)));
+  const name = el('div', 'rule-name', el('span', '', rule), el('span', 'count', String(violations.length)));
   return el('div', 'rule-group', name, ...violations.map(violationItem));
 }
 
@@ -73,6 +74,16 @@ function applyFilters() {
 searchInput.addEventListener('input', applyFilters);
 layerFilter.addEventListener('change', applyFilters);
 onlyViolations.addEventListener('change', applyFilters);
+
+// Elegir un punto lleva a su primer hallazgo en el panel.
+node.style('cursor', 'pointer').on('click', (event, file) => {
+  event.stopPropagation();
+  deselect();
+  highlightNode(file.path);
+  const items = [...document.querySelectorAll('.violation-item')].filter((item) => item.dataset.file === file.path);
+  for (const item of items) item.classList.add('active');
+  items[0]?.scrollIntoView({ block: 'nearest' });
+});
 svg.on('click', () => {
   deselect();
   applyFilters();

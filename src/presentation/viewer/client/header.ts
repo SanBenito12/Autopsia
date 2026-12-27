@@ -9,7 +9,7 @@ const PHASE_COLORS = { pass: 'var(--good)', warn: 'var(--warning)', fail: 'var(-
 
 function renderReadiness({ cleanArchVerdict, phases }) {
   const bar = byId('readiness');
-  bar.append(el('span', 'r-pill', labels.verdicts[cleanArchVerdict]));
+  bar.append(el('span', 'r-pill verdict ' + cleanArchVerdict, labels.verdicts[cleanArchVerdict]));
   for (const { id, status, issuesCount } of phases) {
     const dot = el('i');
     dot.style.background = PHASE_COLORS[status];
