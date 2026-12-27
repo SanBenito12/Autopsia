@@ -46,11 +46,19 @@ function problemOf(call: ApiCall, routes: PublishedRoute[]): Problem | undefined
   return isOurs ? { code: 'rule.unknownEndpoint', params, hint: { code: 'rule.unknownEndpointHint', params: {} } } : undefined;
 }
 
+/** Dominios que con seguridad son este backend: al menos una petición encaja con una ruta suya. */
+function ownOrigins(calls: ApiCall[], routes: PublishedRoute[]): Set<string | undefined> {
+  const fits = ({ path }: ApiCall): boolean => segmentsOf(path).filter((part) => !isOpen(part)).length > 1 &&
+    routes.some((route) => segmentsOf(route.fullPath).length > 1 && reaches(segmentsOf(path), segmentsOf(route.fullPath)));
+  return new Set([undefined, ...calls.filter(({ origin }) => origin !== undefined).filter(fits).map(({ origin }) => origin)]);
+}
+
 /** La app pide una ruta que el backend no publica: responde 404 y la pantalla se queda vacía. */
 export function checkApiCalls(nodes: FileNode[], backend: FileNode[]): Violation[] {
   const routes = [...publishedRoutes(nodes), ...publishedRoutes(backend)];
   if (routes.length === 0) return [];
-  return nodes.flatMap(({ path: file, apiCalls = [] }) => apiCalls.flatMap((call) => {
+  const origins = ownOrigins(nodes.flatMap(({ apiCalls = [] }) => apiCalls), routes);
+  return nodes.flatMap(({ path: file, apiCalls = [] }) => apiCalls.filter(({ origin }) => origins.has(origin)).flatMap((call) => {
     const problem = problemOf(call, routes);
     if (!problem) return [];
     return [toViolation({

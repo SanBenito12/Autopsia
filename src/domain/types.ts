@@ -187,6 +187,8 @@ export interface ApiCall {
   /** Sin query; cada valor interpolado queda como `:param` */
   path: string;
   line: number;
+  /** `https://api.example.com`, si la dirección lo dice: puede ser este backend u otro servicio. */
+  origin?: string;
   suppressedRules?: string[];
 }
 

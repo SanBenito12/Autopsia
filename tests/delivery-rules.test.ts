@@ -226,6 +226,26 @@ describe('la app y su backend', () => {
     expect(scan().filter((v) => v.rule === 'api-calls')).toEqual([]);
   });
 
+  it('sigue las funciones que envuelven a fetch, las constantes y los parámetros', () => {
+    calls(
+      'const ORDERS = `${BASE}/api/orders`;', 'const URLS = { one: (n: string) => `${ORDERS}/${n}`, bad: `${BASE}/api/ordrs` };',
+      'async function send(url: string, init?: RequestInit) { return fetch(url, { ...init, headers: {} }); }',
+      "const request = (path: string, method: string, body?: unknown) => send(`${BASE}/api${path}`, { method, body: JSON.stringify(body) });",
+      "const call = ({ path, method = 'GET' }: { path: string; method?: string }) => request(path, method);",
+      'export const good = () => [send(ORDERS), send(URLS.one(id)), request(`/orders/${id}`, "GET"), call({ path: "/orders" })];',
+      'export const getOrders = () => send(ORDERS);', 'export const screen = () => getOrders();',
+      'export const bad = () => send(URLS.bad);', "export const wrong = () => request('/orders', 'DELETE');", "export const lost = () => call({ path: '/orders/a/b' });",
+    );
+    expect(found('unknownEndpoint')).toEqual([`${CLIENT}:10`, `${CLIENT}:12`]);
+    expect(found('wrongMethod')).toEqual([`${CLIENT}:11`]);
+  });
+
+  it('otro servicio con dominio propio no se compara; el dominio del backend, sí', () => {
+    calls("const PAY = 'https://pay.example.com';", "const API = 'https://api.example.org';", 'export const a = () => fetch(`${PAY}/api/orders-x`);',
+      'export const b = () => fetch(`${API}/api/orders/${id}`);', 'export const c = () => fetch(`${API}/api/order`);');
+    expect(found('unknownEndpoint')).toEqual([`${CLIENT}:6`]);
+  });
+
   it('una ruta con comodín responde por lo que cuelga de ella, y por nada más', () => {
     fs.appendFileSync(path.join(backend, 'src/index.ts'), "\napp.all('/auth/*', (c) => c.text('ok'));\n");
     calls("export const a = () => fetch(`${BASE}/api/auth/callback/google`, { method: 'POST' });", 'export const b = () => fetch(`${BASE}/api/billing/plan`);');
