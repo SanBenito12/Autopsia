@@ -67,9 +67,9 @@ The same check in a window, with each finding next to its code.
 
 | Your computer | File |
 |---|---|
-| Mac with Apple silicon (M1 or later) | [`Autopsia-0.1.0-arm64.dmg`](https://github.com/SanBenito12/Autopsia/releases/download/v0.7.0/Autopsia-0.1.0-arm64.dmg) |
-| Mac with Intel | [`Autopsia-0.1.0.dmg`](https://github.com/SanBenito12/Autopsia/releases/download/v0.7.0/Autopsia-0.1.0.dmg) |
-| 64-bit Linux | Coming with version 0.8.0 |
+| Mac with Apple silicon (M1 or later) | [`Autopsia-0.8.0-arm64.dmg`](https://github.com/SanBenito12/Autopsia/releases/download/v0.8.0/Autopsia-0.8.0-arm64.dmg) |
+| Mac with Intel | [`Autopsia-0.8.0.dmg`](https://github.com/SanBenito12/Autopsia/releases/download/v0.8.0/Autopsia-0.8.0.dmg) |
+| 64-bit Linux | [`Autopsia-0.8.0.AppImage`](https://github.com/SanBenito12/Autopsia/releases/download/v0.8.0/Autopsia-0.8.0.AppImage) |
 
 macOS asks for one extra step the first time, because the app is not signed by Apple yet. [How to install it](https://sanbenito12.github.io/Autopsia/guide/desktop.html).
 
