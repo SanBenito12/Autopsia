@@ -27,7 +27,27 @@ export function Events() {
       "<FlatList\n  data={events}\n  renderItem={renderEvent}\n/>",
       "<FlatList\n  data={events}\n  keyExtractor={event => event.id}\n  renderItem={renderEvent}\n/>",
     ],
+    [
+      `import { Hono } from 'hono';
+
+const users = new Hono();
+
+users.post('/', async (c) => {
+  const user = await c.req.json();
+  return c.json(await saveUser(user), 201);
+});`,
+      `import { Hono } from 'hono';
+import { zValidator } from '@hono/zod-validator';
+
+const users = new Hono();
+
+users.post('/', zValidator('json', userSchema), async (c) => {
+  const user = c.req.valid('json');
+  return c.json(await saveUser(user), 201);
+});`,
+    ],
   ];
+  const files = ["presentation / Events.tsx", "presentation / Events.tsx", "presentation / Events.tsx", "routes / users.ts"];
   const editor = get("editor"),
     result = get("result");
   let example = 0,
@@ -44,6 +64,23 @@ export function Events() {
       for (const child of Object.values(item))
         if (child && typeof child === "object") stack.push(child);
     }
+  }
+  /** Lee c.req.json() en una ruta sin validador y sin pasarlo por un esquema. */
+  function unvalidatedBody(route) {
+    if (!["post", "put", "patch"].includes(route.callee?.property?.name)) return;
+    const handler = route.arguments.at(-1);
+    const isValidator = (argument) =>
+      /validator$/i.test(argument.callee?.name ?? "");
+    if (!handler?.body || route.arguments.some(isValidator)) return;
+    let read;
+    walk(handler.body, (n) => {
+      if (n.type !== "CallExpression") return;
+      const method = n.callee.property?.name;
+      if (/^(safeParse|parse)(Async)?$/.test(method)) return false;
+      if (method === "json" && n.callee.object.property?.name === "req")
+        read = n;
+    });
+    return read;
   }
   function findings(tree) {
     const issues = [];
@@ -77,16 +114,26 @@ export function Events() {
             "Use keyExtractor with a stable ID.",
           ),
         );
+      const body = node.type === "CallExpression" && unvalidatedBody(node);
+      if (body)
+        flag(
+          body,
+          "contracts",
+          t(
+            "Valida los datos con zValidator y léelos con c.req.valid('json').",
+            "Validate the data with zValidator and read it with c.req.valid('json').",
+          ),
+        );
       if (
         node.type !== "CallExpression" ||
         (node.callee.name ?? node.callee.property?.name) !== "useEffect"
       )
         return;
-      const body = node.arguments[0]?.body;
-      if (!body) return;
+      const effect = node.arguments[0]?.body;
+      if (!effect) return;
       const timers = new Map(),
         cleared = new Set();
-      walk(body, (n) => {
+      walk(effect, (n) => {
         if (
           n.type === "ReturnStatement" &&
           ["ArrowFunctionExpression", "FunctionExpression"].includes(
@@ -162,8 +209,8 @@ export function Events() {
           result,
           "span",
           t(
-            "✓ Sin hallazgos en estas tres comprobaciones.",
-            "✓ No findings in these three checks.",
+            "✓ Sin hallazgos en estas cuatro comprobaciones.",
+            "✓ No findings in these four checks.",
           ),
           "clean",
         );
@@ -194,6 +241,7 @@ export function Events() {
   }
   function loadExample() {
     editor.value = corrected ? templates[example][1] : drafts[example];
+    get("sample").textContent = files[example];
     get("prescribe").textContent = corrected
       ? t("Volver a mi código", "Back to my code")
       : t("Ver ejemplo corregido", "Show fixed example");

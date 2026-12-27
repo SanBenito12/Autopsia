@@ -3,12 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Autopsia — Static analysis for React Native and TypeScript</title>
-    <meta name="description" content="Find forbidden imports, cycles and memory leaks in React Native and TypeScript before you merge." />
+    <title>Autopsia — Static analysis for React Native, web and backend</title>
+    <meta name="description" content="Find forbidden imports, memory leaks, unvalidated routes and tests that check nothing in apps, websites and Hono or Express backends." />
     <meta name="theme-color" content="#0c0b0c" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Autopsia — Static analysis for React Native and TypeScript" />
-    <meta property="og:description" content="Find forbidden imports, cycles and memory leaks in React Native and TypeScript before you merge." />
+    <meta property="og:title" content="Autopsia — Static analysis for React Native, web and backend" />
+    <meta property="og:description" content="Find forbidden imports, memory leaks, unvalidated routes and tests that check nothing in apps, websites and Hono or Express backends." />
     <meta property="og:url" content="https://sanbenito12.github.io/Autopsia/" />
     <meta property="og:image" content="https://sanbenito12.github.io/Autopsia/og.png" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -48,9 +48,11 @@
           <h1>Autopsia</h1>
           <p class="motto">Find out what’s killing your code.</p>
           <p class="lead">
-            Static analysis for React Native and TypeScript. <br />Catch
-            <a href="#demo">forbidden imports</a> and
-            <a href="#rules">memory leaks</a>. <br />Check
+            Static analysis for React Native apps, websites and Hono or Express backends. <br />Catch
+            <a href="#demo">forbidden imports</a>,
+            <a href="#rules">memory leaks</a>,
+            <a href="guide/hono.html">unvalidated routes</a> and
+            <a href="guide/rules.html#test-quality">tests that check nothing</a>. <br />Check
             <a href="#health">layer health</a> and
             <a href="#ci">block new errors</a> in CI.
           </p>
@@ -221,7 +223,7 @@
       <section id="practice">
         <aside>
           <h2>Try it</h2>
-          <p>Three common React Native problems. Edit the code, compare the fix or watch memory grow.</p>
+          <p>Three common React Native problems and one from Hono. Edit the code, compare the fix or watch memory grow.</p>
         </aside>
         <div>
           <div class="tabs">
@@ -230,15 +232,16 @@
             <button data-panel="memory" aria-pressed="false">Memory leak</button>
           </div>
           <div class="view" id="playground">
-          <p class="hint">Edit the snippet to see line-by-line findings. This local demo uses Babel to illustrate three rules. The full CLI checks relationships across files.</p>
+          <p class="hint">Edit the snippet to see line-by-line findings. This local demo uses Babel to illustrate four rules. The full CLI checks relationships across files.</p>
           <div class="tools samples">
             <button aria-pressed="true">Timer</button
             ><button aria-pressed="false">Axios</button
-            ><button aria-pressed="false">FlatList</button>
+            ><button aria-pressed="false">FlatList</button
+            ><button aria-pressed="false">Hono</button>
           </div>
           <div class="instrument">
             <div class="bar">
-              <span>presentation / Events.tsx</span
+              <span id="sample">presentation / Events.tsx</span
               ><button id="restore">Reset</button>
             </div>
             <textarea
@@ -259,8 +262,9 @@
             <summary>Scope of analysis</summary>
             <p>
               The demo checks direct axios imports, FlatList without
-              keyExtractor and intervals without clearInterval in the useEffect
-              cleanup. It assumes conventional names and inline cleanup. It does
+              keyExtractor, intervals without clearInterval in the useEffect
+              cleanup and Hono routes that read the body with no validator or
+              schema. It assumes conventional names and inline cleanup. It does
               not resolve aliases, types or external helpers. Code stays in this
               tab and never runs.
             </p>
@@ -373,6 +377,7 @@
           <li><a href="guide/configuration.html"><b>Configuration</b><span>Layers, limits and severity</span></a></li>
           <li><a href="guide/rules.html"><b>Rules</b><span>What each one detects and how to fix it</span></a></li>
           <li><a href="guide/ci.html"><b>CI</b><span>GitHub Actions, baseline and SARIF</span></a></li>
+          <li><a href="guide/hono.html"><b>Hono and Express</b><span>Contracts for your routes and tests that do check</span></a></li>
           <li><a href="guide/feature-sliced.html"><b>Recipes</b><span>Feature-Sliced Design, Expo Router and features</span></a></li>
         </ul>
       </section>

@@ -6,6 +6,11 @@
 - **Shorter name**: the package is now `autopsia`, so the command is `npx autopsia`. `autopsia-rn` keeps working and gets the same versions.
 - **Runs straight from GitHub** with `npx github:SanBenito12/Autopsia`, the command shown in the docs until `autopsia` is on npm.
 - **Short commands**: `npx autopsia` checks the folder even without a configuration and offers to save one. `watch`, `accept`, `compare` and `ci` replace the longest `scan` options, which still work. A mistyped command suggests the closest one.
+- **Backends**: `init --preset backend`, detected automatically with Hono, Express, NestJS, Fastify and others, by folders, modules or loose files. Database libraries such as `pg`, Prisma, Mongoose or TypeORM count as data access.
+- **Route contracts (`contracts`)**: declare what every Hono or Express route must fulfil, such as validating its body or going through your session middleware. Autopsia follows routers, prefixes and middleware order across files.
+- **Tests that prove nothing (`test-quality`)**: tests without checks, checks that are always true, mocked subjects, swallowed failures, `.skip` and `.only`. `verify` no longer counts those tests as evidence.
+- **Are your tests useful? (`autopsia tests`)**: breaks your code in a temporary copy, one change at a time, and lists the changes your tests do not notice. It only runs related tests with Vitest and Jest, and refuses to run against a remote database.
+- **Server security** in `security`: SQL and commands built from text, open CORS with credentials, secrets written in the code, unverified JWTs, and redirects, requests or files chosen by the user.
 - **Feature-Sliced Design**: `init --preset feature-sliced`, detected automatically, and `features.isolated` to keep slices from using each other.
 - **Unused exports (`unused-export`)** and **derived state** in effects (reported under `render-bottleneck`), both as warnings.
 - **SARIF output** (`--format sarif`) for GitHub's Security tab.

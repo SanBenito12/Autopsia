@@ -32,7 +32,7 @@ npx github:SanBenito12/Autopsia compare before.json
 | `autopsia doctor` | Explains which files have no layer yet, and why |
 | `autopsia setup-ci` | Creates the GitHub Actions workflow |
 
-`init` takes `--preset react-native`, `expo`, `web` or `feature-sliced`; without it, it picks one for your project. With `--dry-run` it shows the proposal and writes nothing. It never touches an existing configuration unless you pass `--force`.
+`init` takes `--preset react-native`, `expo`, `web`, `backend` or `feature-sliced`; without it, it picks one for your project. With `--dry-run` it shows the proposal and writes nothing. It never touches an existing configuration unless you pass `--force`.
 
 `doctor` only checks readiness, not the rules. The console shows up to ten problems; `-o doctor.json` saves them all.
 
@@ -42,8 +42,41 @@ npx github:SanBenito12/Autopsia compare before.json
 |---|---|
 | `autopsia ci` | Checks and fails if there are new errors |
 | `autopsia verify` | The same plus the project's own types, lint and tests |
+| `autopsia tests` | Breaks your code in a copy and sees whether your tests notice |
 
 `verify` runs the scripts in your `package.json`, so use it only on projects you trust. It skips scripts that rewrite files (`--fix`, `--write`) or never end (`--watch`). If something is missing, such as tests, the result is incomplete rather than passed.
+
+## Are your tests useful? `autopsia tests`
+
+A green test proves little if it would stay green with broken code. `tests` makes one change at a time, such as removing a validation or `requireAuth`, runs your tests and notes whether any of them fails:
+
+```text
+8 of 21 changes detected (38%)
+
+Your tests stay green if you change:
+  src/routes/admin.ts:4
+    without  requireAuth
+  src/services/users.ts:6
+    without  if (age < 18) throw new Error('Must be an adult');
+
+No test uses these files:
+  src/services/mail.ts
+```
+
+It works in a temporary copy that it deletes at the end; your files are not touched. With Vitest and Jest it only runs the tests related to each file. With others, the whole `test` script for each change.
+
+| Option | What it does |
+|---|---|
+| (none) | Checks the files you changed according to Git |
+| `--all` | Checks the whole project |
+| `--file src/users.ts` | Checks that file; can be repeated |
+| `--max 60` | Tries more changes (30 by default), riskiest first |
+| `--min 80` | Exits with 1 if fewer than 80% are detected |
+| `--timeout 300` | Seconds in total (600 by default); when they run out it shows what it had time to try |
+
+**Never use it against real data:** it runs your tests with broken code. If a variable such as `DATABASE_URL` points outside your computer, it stops. Set a test database in `.env.test`; if yours is remote but only for tests, add `--allow-remote-db`. It cannot detect other services, such as email or payments: mock them in your tests.
+
+You do not need to reach 100%: some changes do not matter.
 
 ## scan: every option
 

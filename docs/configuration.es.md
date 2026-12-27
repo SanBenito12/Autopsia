@@ -119,7 +119,7 @@ Carpetas a excluir del análisis (además de las que se ignoran siempre: `node_m
 
 ## `rules`
 
-Severidad por regla. La sección es opcional. Por defecto son `"error"` `dependency-direction`, `direct-data-access`, `forbidden-external`, `circular-deps`, `feature-boundaries`, `domain-purity`, `react-hooks` y `security`; las demás son `"warning"`:
+Severidad por regla. La sección es opcional. Por defecto son `"error"` `dependency-direction`, `direct-data-access`, `forbidden-external`, `circular-deps`, `feature-boundaries`, `domain-purity`, `react-hooks`, `security` y `contracts`; las demás son `"warning"`:
 
 | Nivel | Efecto |
 |---|---|
@@ -182,9 +182,30 @@ Aísla carpetas independientes, como `src/features/cart` y `src/features/login`:
 | `allowedCrossImports` | Qué features puede usar cada una. La que no aparece no tiene límite |
 | `isolated` | Ninguna feature puede usar otra de su misma carpeta. Es la regla de [Feature-Sliced Design](recipes/feature-sliced.es.md) |
 
+## `contracts`
+
+Frases que todas tus rutas de Hono o Express deben cumplir. Las comprueba la regla [`contracts`](rules.es.md#contracts):
+
+```json
+"contracts": [
+  { "name": "Toda ruta valida lo que recibe", "validates": ["body", "query"] },
+  { "name": "Solo entra quien tiene sesión", "routes": ["/api/*"], "except": ["/api/login"], "uses": ["requireAuth"] }
+]
+```
+
+| Campo | Qué hace |
+|---|---|
+| `name` | La frase que verás cuando una ruta no cumpla |
+| `routes` | A qué rutas obliga, con su prefijo completo. Sin él, a todas. `/api/*` incluye `/api` |
+| `except` | Rutas que quedan fuera |
+| `validates` | Datos que deben pasar por un esquema: `body`, `query` o `params` |
+| `uses` | Nombres del middleware por el que debe pasar la petición |
+
+Cada contrato necesita `validates` o `uses`. Si no coincide con ninguna ruta, Autopsia avisa: un contrato que no alcanza a nadie no protege nada.
+
 ## Presets y rutas exactas
 
-`init --preset react-native --dry-run` previsualiza la propuesta sin escribir; omite `--dry-run` para crear el archivo. Los presets son `react-native`, `expo`, `web` y [`feature-sliced`](recipes/feature-sliced.es.md). Sin `--preset`, `init` elige según la estructura del proyecto y su `package.json`. Ninguna modalidad sobrescribe sin `--force`.
+`init --preset react-native --dry-run` previsualiza la propuesta sin escribir; omite `--dry-run` para crear el archivo. Los presets son `react-native`, `expo`, `web`, [`backend`](recipes/hono.es.md) y [`feature-sliced`](recipes/feature-sliced.es.md). Sin `--preset`, `init` elige según la estructura del proyecto y su `package.json`. Ninguna modalidad sobrescribe sin `--force`.
 
 El preset `web` reconoce `src/`, un proyecto Next sin `src/` y la carpeta `app/` de Remix. Si existe una capa `domain`, conserva las capas de más abajo. Si no, propone una capa por cada carpeta habitual:
 
@@ -199,7 +220,22 @@ El preset `web` reconoce `src/`, un proyecto Next sin `src/` y la carpeta `app/`
 | domain, shared | [] |
 | composition (`app`, `routes`, `App.tsx`, `main.tsx`, `*.config.ts`…) | Todas las demás capas detectadas |
 
-El preset `react-native`, y `web` cuando hay una capa `domain`, usan estas direcciones:
+El preset `backend` se elige solo con Hono, Express, Fastify, Koa, NestJS y otros. Reconoce carpetas (`src/services`), módulos (`users.service.ts`) y archivos sueltos (`src/db.ts`):
+
+| Capa | allowedDependencies |
+|---|---|
+| routes (`controllers`, `handlers`…) | middleware, services, schemas, domain, shared |
+| jobs, middleware | services, schemas, domain, shared |
+| services | repositories, database, schemas, domain, shared |
+| repositories | database, schemas, domain, shared |
+| schemas | database, domain, shared |
+| database (`db`, `models`…) | domain, shared |
+| domain, shared | [] |
+| composition (`index.ts`, `app.ts`, `server.ts`…) | Todas las demás capas detectadas |
+
+Si no hay `services`, las rutas pueden usar `repositories` o, si tampoco existe, `database`.
+
+El preset `react-native`, y `web` o `backend` cuando hay una capa `domain`, usan estas direcciones:
 
 | Capa | allowedDependencies |
 |---|---|

@@ -334,8 +334,14 @@ Nivel por defecto: `error`.
 | Secretos en variables públicas (`VITE_`, `NEXT_PUBLIC_`, `EXPO_PUBLIC_`…) | Leerlos solo en el servidor |
 | `postMessage(datos, '*')` | El origen exacto del destinatario |
 | Tokens, contraseñas o valores de sesión creados con `Math.random()` | `crypto.randomUUID()` |
+| Consultas SQL con valores dentro del texto | Parámetros (`?`, `$1`) o la plantilla `` sql`…` `` |
+| `exec()` con valores dentro del comando | `execFile` o `spawn` con una lista |
+| `cors()` con cualquier origen y `credentials: true` | La lista exacta de orígenes |
+| `process.env.JWT_SECRET ?? 'dev'`, o la clave escrita en `sign()` o `jwt()` | Detener el arranque si falta la variable |
+| `decode()` de un JWT sin `verify()` en el archivo (solo en el servidor) | `verify()` con tu clave |
+| Redirecciones, `fetch` o archivos elegidos por la petición | Una lista de valores permitidos |
 
-Busca patrones; no es una auditoría de seguridad: no sigue los datos entre archivos ni revisa tus dependencias.
+Busca patrones; no es una auditoría de seguridad: no sigue los datos entre archivos ni revisa tus dependencias. Para eso usa también `npm audit`.
 
 ## clean-code
 
@@ -368,6 +374,44 @@ Quita `export` si solo se usa dentro del archivo, o bórrala. Para evitar falsas
 - archivos que nadie importa, porque pueden ser una ruta o el punto de entrada;
 - los `index.ts`, los tipos y los `export default`;
 - nombres que aparecen en tus tests o en archivos que la configuración ignora.
+
+## contracts
+
+Nivel por defecto: `error`. Comprueba lo que tu proyecto promete sobre sus rutas de Hono y Express. No hace nada hasta que declaras [`contracts`](configuration.es.md#contracts); el preset `backend` incluye el primero.
+
+```ts
+app.post('/users', async (c) => {
+  const user = await c.req.json();        // ✖ usa body sin validar
+  return c.json(await saveUser(user));
+});
+
+app.post('/users', zValidator('json', userSchema), async (c) => {
+  return c.json(await saveUser(c.req.valid('json')));  // ✔
+});
+```
+
+Cuenta como validado lo que pasa por un middleware validador, por `request` de una ruta OpenAPI, por `schema.parse()` y similares, o por una función del proyecto que lo valida dentro. Un `if (!user.name)` no es suficiente.
+
+Sigue los routers entre archivos (`app.route('/users', users)`), los prefijos y el orden: en Hono, un `use()` escrito después de la ruta no la protege. No sigue routers creados de forma dinámica ni los de otros frameworks.
+
+## test-quality
+
+Nivel por defecto: `warning`; el preset `backend` lo pone en `error`. Tests que salen en verde sin demostrar que el código funciona:
+
+| Patrón | Qué pasa |
+|---|---|
+| Un test sin ninguna comprobación | Pasa aunque el resultado sea incorrecto |
+| `expect(true).toBe(true)`, `expect(x).toBe(x)` | Siempre se cumple |
+| Solo `toBeDefined()`, `toBeTruthy()` o `not.toBeNull()` | Un valor equivocado también pasa |
+| `vi.mock('./users')` en `users.test.ts` | Prueba el mock y no tu código |
+| Comprobar lo que devuelve un `vi.fn()` propio | Ese valor lo puso el test |
+| Un `expect` dentro de `try` con un `catch` que no hace nada | El fallo se pierde |
+| Todos los `expect` dentro de un `if` o un `catch` | Puede terminar sin comprobar nada |
+| `.skip` y `.only` | Hay tests que no se ejecutan |
+
+Lee los archivos `*.test.*` y `*.spec.*`, que no cuentan como arquitectura ni cambian la cobertura. Acepta `assert`, Testing Library, Supertest y tus propios helpers. Si `verify` encuentra tests así, no da los tests por buenos aunque pasen.
+
+No sabe si el valor esperado es el correcto: eso solo lo sabes tú.
 
 <a id="memory-leak"></a><a id="render-bottleneck"></a><a id="runtime-safety"></a><a id="scrollview-map"></a><a id="flatlist-performance"></a><a id="component-size"></a>
 

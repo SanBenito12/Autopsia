@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hono y Express — Autopsia</title>
+<meta name="description" content="Autopsia reconoce tu backend por su package.json y comprueba cuatro cosas: las capas, las vulnerabilidades más comunes, lo que prometes sobre tus rutas y si tus tests demuestran algo.">
+<meta name="theme-color" content="#0c0b0c">
+<meta property="og:title" content="Hono y Express — Autopsia">
+<meta property="og:image" content="https://sanbenito12.github.io/Autopsia/og.png">
+<link rel="canonical" href="https://sanbenito12.github.io/Autopsia/guide/es/hono.html">
+<link rel="alternate" hreflang="en" href="https://sanbenito12.github.io/Autopsia/guide/hono.html">
+<link rel="alternate" hreflang="es" href="https://sanbenito12.github.io/Autopsia/guide/es/hono.html">
+<link rel="icon" href="../../favicon.svg">
+<link rel="stylesheet" href="../../autopsia.css">
+<link rel="stylesheet" href="../../guide.css">
+<script src="../../guide.js" defer></script>
+</head>
+<body class="guide" data-copied="copiado" data-empty="Sin coincidencias">
+<a class="skip" href="#content">Ir al contenido</a>
+<header class="site">
+<a class="brand" href="../../index.es.html"><img src="../../logo.svg" alt="" width="32" height="32">Autopsia</a>
+<nav aria-label="Principal">
+<a href="index.html" aria-current="true">Docs</a>
+<a href="../../index.es.html#demo">Demo</a>
+<a href="../../index.es.html#download">Descargar</a>
+<a href="https://github.com/SanBenito12/Autopsia">GitHub</a>
+</nav>
+<a class="lang" href="../hono.html" lang="en" aria-label="English">EN</a>
+</header>
+<div class="shell">
+<div class="side">
+<input id="search" type="search" placeholder="Buscar en la guía" aria-label="Buscar en la guía" autocomplete="off">
+<div id="results" aria-live="polite"></div>
+<button id="contents" type="button" aria-expanded="false" hidden>Contenido</button>
+<nav id="pages" aria-label="Guía">
+<h2>Empezar</h2>
+<ul><li><a href="index.html">Primeros pasos</a></li>
+<li><a href="commands.html">Comandos</a></li>
+<li><a href="desktop.html">App de escritorio</a></li></ul>
+<h2>Referencia</h2>
+<ul><li><a href="configuration.html">Configuración</a></li>
+<li><a href="rules.html">Reglas</a></li>
+<li><a href="ci.html">CI</a></li></ul>
+<h2>Recetas</h2>
+<ul><li><a href="hono.html" aria-current="page">Hono y Express</a><ul><li><a href="#contratos">Contratos</a></li><li><a href="#tests-que-no-demuestran-nada">Tests que no demuestran nada</a></li><li><a href="#un-solo-veredicto">Un solo veredicto</a></li><li><a href="#hasta-dónde-llega">Hasta dónde llega</a></li></ul></li>
+<li><a href="feature-sliced.html">Feature-Sliced Design</a></li>
+<li><a href="features.html">Features aisladas</a></li>
+<li><a href="expo-router.html">Expo Router</a></li></ul>
+</nav>
+</div>
+<main id="content">
+<h1>Hono y Express</h1>
+<p>Autopsia reconoce tu backend por su <code>package.json</code> y comprueba cuatro cosas: las capas, las vulnerabilidades más comunes, lo que prometes sobre tus rutas y si tus tests demuestran algo.</p>
+<div class="code"><button type="button">copiar</button><pre><code>npx github:SanBenito12/Autopsia</code></pre></div>
+<h2 id="contratos"><a href="#contratos">Contratos</a></h2>
+<p>Un contrato es una frase que todas tus rutas deben cumplir. Al guardar la configuración ya tienes el primero; añade los tuyos en <code>autopsia.config.json</code>:</p>
+<div class="code"><button type="button">copiar</button><pre><code>&quot;contracts&quot;: [
+  { &quot;name&quot;: &quot;Toda ruta valida lo que recibe&quot;, &quot;validates&quot;: [&quot;body&quot;] },
+  { &quot;name&quot;: &quot;Solo entra quien tiene sesión&quot;, &quot;routes&quot;: [&quot;/api/*&quot;], &quot;except&quot;: [&quot;/api/login&quot;], &quot;uses&quot;: [&quot;requireAuth&quot;] },
+  { &quot;name&quot;: &quot;Solo administración&quot;, &quot;routes&quot;: [&quot;/api/admin/*&quot;], &quot;uses&quot;: [&quot;requireAdmin&quot;] }
+]</code></pre></div>
+<div class="code"><button type="button">copiar</button><pre><code>src/routes/users.ts:12  POST /api/users usa body sin validar · contrato: Toda ruta valida lo que recibe
+src/index.ts:9          GET /api/stats no pasa por requireAuth · contrato: Solo entra quien tiene sesión</code></pre></div>
+<p>Es útil si escribes con una IA: cuando añade una ruta y olvida la sesión o la validación, lo ves antes de publicar. En Hono el orden cuenta, y Autopsia lo tiene en cuenta:</p>
+<div class="code"><button type="button">copiar</button><pre><code>app.get('/api/stats', showStats);   <i class="bad">// ✖ se registra antes: queda abierta</i>
+app.use('/api/*', requireAuth);
+app.get('/api/users', listUsers);   <i class="good">// ✔</i></code></pre></div>
+<h2 id="tests-que-no-demuestran-nada"><a href="#tests-que-no-demuestran-nada">Tests que no demuestran nada</a></h2>
+<div class="code"><button type="button">copiar</button><pre><code>it('crea el usuario', async () =&gt; {
+  const user = await createUser({ name: 'Ana' });
+  expect(user).toBeDefined();                        <i class="bad">// ✖ cualquier respuesta pasaría</i>
+});
+
+it('crea el usuario', async () =&gt; {
+  const user = await createUser({ name: 'Ana' });
+  expect(user).toEqual({ id: 1, name: 'Ana' });      <i class="good">// ✔</i>
+});</code></pre></div>
+<p>En un backend, estos avisos son errores y frenan el CI. <a href="rules.html#test-quality">Todos los patrones</a>.</p>
+<p>Otros tests parecen correctos y tampoco protegen nada. Para encontrarlos, <code>tests</code> rompe tu código en una copia y mira si alguno se entera:</p>
+<div class="code"><button type="button">copiar</button><pre><code>npx github:SanBenito12/Autopsia tests</code></pre></div>
+<div class="code"><button type="button">copiar</button><pre><code>Tus tests siguen en verde si cambias:
+  src/routes/admin.ts:4
+    sin  requireAuth</code></pre></div>
+<p>Revisa los archivos que cambiaste. <a href="commands.html#tus-tests-sirven-autopsia-tests">Todas las opciones</a>.</p>
+<h2 id="un-solo-veredicto"><a href="#un-solo-veredicto">Un solo veredicto</a></h2>
+<p><code>verify</code> une el análisis con tus tipos, tu lint y tus tests:</p>
+<div class="code"><button type="button">copiar</button><pre><code>npx github:SanBenito12/Autopsia verify</code></pre></div>
+<p>Puedes pedirle a tu IA que no dé una tarea por terminada hasta que esos comandos pasen, por ejemplo en <code>CLAUDE.md</code> o <code>AGENTS.md</code>:</p>
+<div class="code"><button type="button">copiar</button><pre><code>Antes de terminar, ejecuta estos comandos y corrige lo que falle:
+  npx github:SanBenito12/Autopsia verify
+  npx github:SanBenito12/Autopsia tests --min 80
+No uses autopsia-ignore, accept ni cambies autopsia.config.json sin preguntarme.</code></pre></div>
+<h2 id="hasta-dónde-llega"><a href="#hasta-dónde-llega">Hasta dónde llega</a></h2>
+<p>Es sobre todo análisis estático. No ejecuta tu API, no revisa los permisos dentro de cada ruta (que Ana no pueda leer los datos de Luis) y no sabe si el valor que espera un test es el correcto. Solo <code>tests</code> y <code>verify</code> ejecutan código: el de tus propios tests. Para las dependencias usa también <code>npm audit</code>.</p>
+
+<p class="edit"><a href="https://github.com/SanBenito12/Autopsia/edit/main/docs/recipes/hono.es.md">Proponer un cambio en esta página</a></p>
+<nav class="next"><a rel="prev" href="ci.html">CI</a><a rel="next" href="feature-sliced.html">Feature-Sliced Design</a></nav>
+</main>
+</div>
+</body>
+</html>

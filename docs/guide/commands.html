@@ -36,14 +36,15 @@
 <nav id="pages" aria-label="Guide">
 <h2>Start</h2>
 <ul><li><a href="index.html">Getting started</a></li>
-<li><a href="commands.html" aria-current="page">Commands</a><ul><li><a href="#every-day">Every day</a></li><li><a href="#setting-up">Setting up</a></li><li><a href="#in-ci">In CI</a></li><li><a href="#scan-every-option">scan: every option</a></li><li><a href="#language">Language</a></li><li><a href="#exit-codes">Exit codes</a></li></ul></li>
+<li><a href="commands.html" aria-current="page">Commands</a><ul><li><a href="#every-day">Every day</a></li><li><a href="#setting-up">Setting up</a></li><li><a href="#in-ci">In CI</a></li><li><a href="#are-your-tests-useful-autopsia-tests">Are your tests useful? autopsia tests</a></li><li><a href="#scan-every-option">scan: every option</a></li><li><a href="#language">Language</a></li><li><a href="#exit-codes">Exit codes</a></li></ul></li>
 <li><a href="desktop.html">Desktop app</a></li></ul>
 <h2>Reference</h2>
 <ul><li><a href="configuration.html">Configuration</a></li>
 <li><a href="rules.html">Rules</a></li>
 <li><a href="ci.html">CI</a></li></ul>
 <h2>Recipes</h2>
-<ul><li><a href="feature-sliced.html">Feature-Sliced Design</a></li>
+<ul><li><a href="hono.html">Hono and Express</a></li>
+<li><a href="feature-sliced.html">Feature-Sliced Design</a></li>
 <li><a href="features.html">Isolated features</a></li>
 <li><a href="expo-router.html">Expo Router</a></li></ul>
 </nav>
@@ -60,11 +61,27 @@ npx github:SanBenito12/Autopsia compare before.json</code></pre></div>
 <p><code>compare</code> includes accepted findings and does not change what fails in CI.</p>
 <h2 id="setting-up"><a href="#setting-up">Setting up</a></h2>
 <div class="table"><table><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>autopsia init</code></td><td>Creates <code>autopsia.config.json</code> with the detected layers</td></tr><tr><td><code>autopsia doctor</code></td><td>Explains which files have no layer yet, and why</td></tr><tr><td><code>autopsia setup-ci</code></td><td>Creates the GitHub Actions workflow</td></tr></tbody></table></div>
-<p><code>init</code> takes <code>--preset react-native</code>, <code>expo</code>, <code>web</code> or <code>feature-sliced</code>; without it, it picks one for your project. With <code>--dry-run</code> it shows the proposal and writes nothing. It never touches an existing configuration unless you pass <code>--force</code>.</p>
+<p><code>init</code> takes <code>--preset react-native</code>, <code>expo</code>, <code>web</code>, <code>backend</code> or <code>feature-sliced</code>; without it, it picks one for your project. With <code>--dry-run</code> it shows the proposal and writes nothing. It never touches an existing configuration unless you pass <code>--force</code>.</p>
 <p><code>doctor</code> only checks readiness, not the rules. The console shows up to ten problems; <code>-o doctor.json</code> saves them all.</p>
 <h2 id="in-ci"><a href="#in-ci">In CI</a></h2>
-<div class="table"><table><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>autopsia ci</code></td><td>Checks and fails if there are new errors</td></tr><tr><td><code>autopsia verify</code></td><td>The same plus the project&#39;s own types, lint and tests</td></tr></tbody></table></div>
+<div class="table"><table><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>autopsia ci</code></td><td>Checks and fails if there are new errors</td></tr><tr><td><code>autopsia verify</code></td><td>The same plus the project&#39;s own types, lint and tests</td></tr><tr><td><code>autopsia tests</code></td><td>Breaks your code in a copy and sees whether your tests notice</td></tr></tbody></table></div>
 <p><code>verify</code> runs the scripts in your <code>package.json</code>, so use it only on projects you trust. It skips scripts that rewrite files (<code>--fix</code>, <code>--write</code>) or never end (<code>--watch</code>). If something is missing, such as tests, the result is incomplete rather than passed.</p>
+<h2 id="are-your-tests-useful-autopsia-tests"><a href="#are-your-tests-useful-autopsia-tests">Are your tests useful? <code>autopsia tests</code></a></h2>
+<p>A green test proves little if it would stay green with broken code. <code>tests</code> makes one change at a time, such as removing a validation or <code>requireAuth</code>, runs your tests and notes whether any of them fails:</p>
+<div class="code"><button type="button">copy</button><pre><code>8 of 21 changes detected (38%)
+
+Your tests stay green if you change:
+  src/routes/admin.ts:4
+    without  requireAuth
+  src/services/users.ts:6
+    without  if (age &lt; 18) throw new Error('Must be an adult');
+
+No test uses these files:
+  src/services/mail.ts</code></pre></div>
+<p>It works in a temporary copy that it deletes at the end; your files are not touched. With Vitest and Jest it only runs the tests related to each file. With others, the whole <code>test</code> script for each change.</p>
+<div class="table"><table><thead><tr><th>Option</th><th>What it does</th></tr></thead><tbody><tr><td>(none)</td><td>Checks the files you changed according to Git</td></tr><tr><td><code>--all</code></td><td>Checks the whole project</td></tr><tr><td><code>--file src/users.ts</code></td><td>Checks that file; can be repeated</td></tr><tr><td><code>--max 60</code></td><td>Tries more changes (30 by default), riskiest first</td></tr><tr><td><code>--min 80</code></td><td>Exits with 1 if fewer than 80% are detected</td></tr><tr><td><code>--timeout 300</code></td><td>Seconds in total (600 by default); when they run out it shows what it had time to try</td></tr></tbody></table></div>
+<p><strong>Never use it against real data:</strong> it runs your tests with broken code. If a variable such as <code>DATABASE_URL</code> points outside your computer, it stops. Set a test database in <code>.env.test</code>; if yours is remote but only for tests, add <code>--allow-remote-db</code>. It cannot detect other services, such as email or payments: mock them in your tests.</p>
+<p>You do not need to reach 100%: some changes do not matter.</p>
 <h2 id="scan-every-option"><a href="#scan-every-option">scan: every option</a></h2>
 <p>The short commands are shortcuts for <code>scan</code>. When you need to combine options, use it directly:</p>
 <div class="table"><table><thead><tr><th>Option</th><th>What it does</th></tr></thead><tbody><tr><td><code>-c, --config &lt;file&gt;</code></td><td>Another configuration (default <code>autopsia.config.json</code>)</td></tr><tr><td><code>--tsconfig &lt;file&gt;</code></td><td>tsconfig used to resolve aliases</td></tr><tr><td><code>-o, --output &lt;file&gt;</code></td><td>Saves the full report as JSON</td></tr><tr><td><code>--html [file]</code></td><td>Creates the graph (default <code>autopsia-report.html</code>)</td></tr><tr><td><code>--open</code></td><td>Opens the graph when it finishes</td></tr><tr><td><code>--ci</code></td><td>Exits with 1 if there are new errors</td></tr><tr><td><code>--max-warnings &lt;n&gt;</code></td><td>With <code>--ci</code>, also fails on more than <code>n</code> new warnings</td></tr><tr><td><code>--compare &lt;file&gt;</code></td><td>Compares with an earlier JSON report</td></tr><tr><td><code>--update-baseline</code></td><td>Accepts the current findings</td></tr><tr><td><code>--no-baseline</code></td><td>Shows everything, accepted findings included</td></tr><tr><td><code>-w, --watch</code></td><td>Checks on every change</td></tr><tr><td><code>--format &lt;format&gt;</code></td><td><code>cli</code>, <code>github</code>, <code>json</code> or <code>sarif</code></td></tr></tbody></table></div>
