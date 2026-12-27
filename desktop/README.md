@@ -11,7 +11,12 @@ cd desktop
 npm install
 npm run dev            # electron-vite with hot reload
 npx electron . ../fixtures/sample-app   # after `npm run build`, open a folder directly
+npm test               # build, then drive the real app without showing a window
 ```
+
+On Ubuntu 24.04 and later, Electron needs `npm run dev -- --noSandbox` (or `npx electron --no-sandbox .`) while developing. The packaged app does not.
+
+`e2e/` opens made-up projects and checks the main flows, the keyboard, WCAG 2.2 AA (contrast included) in light and dark, and that nothing overflows at 960 × 620, 1440 × 900 and 200 % zoom.
 
 ## Package
 

@@ -10,7 +10,8 @@ import { Loading, Problem } from './states';
 
 const LISTED = 30;
 const OLD_FETCH_DAYS = 3;
-const TONES = { nothing: 'ready', clear: 'ready', behind: 'unchecked', conflicts: 'not-ready', problems: 'not-ready' } as const;
+/** Nada va en verde: comparar ramas no demuestra que lo que se publica funcione. */
+const TONES = { nothing: 'unchecked', clear: 'unchecked', behind: 'unchecked', conflicts: 'not-ready', problems: 'not-ready' } as const;
 
 const preferenceOf = (root: string): string => `branches:${root}`;
 

@@ -170,6 +170,9 @@ function Compared({ comparison: { added, resolved, persistent, source, previousS
   );
 }
 
+/** Con mucho zoom el detalle queda debajo de la lista: elegir un problema lo lleva a la vista. */
+const showDetail = (): void => { requestAnimationFrame(() => document.querySelector('.detail')?.scrollIntoView({ block: 'nearest' })); };
+
 export function Findings({ data, root, filters, onFilters, selection, onSelect, comparison, onCloseComparison, onSummary }: Props) {
   const { t } = useApp();
   const sections = useMemo(() => sectionsOf(data, filters), [data, filters]);
@@ -180,6 +183,10 @@ export function Findings({ data, root, filters, onFilters, selection, onSelect, 
   const places = useMemo(() => sections.filter(isOpen).flatMap((section) => section.rows.flatMap(({ key, group }) =>
     key === selection?.row ? group.violations.map((_, position) => ({ row: key, index: position })) : [{ row: key, index: 0 }])), [sections, selection, isOpen]);
   useArrows(places, selection, onSelect);
+  const pick = (next: Selection) => {
+    onSelect(next);
+    showDetail();
+  };
 
   useEffect(() => {
     if (selection) document.getElementById(optionId(selection.row, selection.index))?.scrollIntoView({ block: 'nearest' });
@@ -209,7 +216,7 @@ export function Findings({ data, root, filters, onFilters, selection, onSelect, 
         <div className="list">
           {sections.length === 0 && <div className="no-matches"><p>{t('noMatches')}</p><button className="btn" onClick={() => onFilters(NO_FILTERS)}>{t('clearFilters')}</button></div>}
           {sections.map((section) => (
-            <SectionBlock key={section.id} section={section} isOpen={isOpen(section)} onToggle={() => toggle(section)} selection={selection} onSelect={onSelect} />
+            <SectionBlock key={section.id} section={section} isOpen={isOpen(section)} onToggle={() => toggle(section)} selection={selection} onSelect={pick} />
           ))}
         </div>
       </div>

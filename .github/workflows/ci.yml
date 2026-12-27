@@ -75,5 +75,9 @@ jobs:
         working-directory: desktop
       - run: npm run typecheck
         working-directory: desktop
-      - run: npm run build
+      # Electron se descarga al usarlo; aquí, una vez y antes de que lo pidan varias pruebas a la vez
+      - run: npx install-electron --no
+        working-directory: desktop
+      - name: Build and test the app
+        run: npm test
         working-directory: desktop

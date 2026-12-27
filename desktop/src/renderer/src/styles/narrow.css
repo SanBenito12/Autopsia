@@ -1,0 +1,41 @@
+/* La ventana nunca mide menos de 960 px: a este ancho se llega ampliando el texto. */
+@media (max-width: 760px) {
+  :root { --gutter: var(--space-4); }
+  .page { padding-top: var(--space-4); }
+
+  /* La barra lateral queda en iconos. El texto no se quita, para quien usa lector de pantalla. */
+  .shell { grid-template-columns: 52px minmax(0, 1fr); }
+  .sidebar { padding-inline: var(--space-1); }
+  .wordmark { gap: 0; margin: 0 0 var(--space-3); justify-content: center; }
+  .wordmark, .sidebar-foot .btn, .lang button { font-size: 0; }
+  .sidebar h2, .sidebar .empty, .recent-forget { display: none; }
+  .recent-open { justify-content: center; gap: 0; padding: 0; }
+  .recent .name { width: 0; }
+  .sidebar-foot .btn { justify-content: center; gap: 0; padding: 0; }
+  .lang { flex-direction: column; }
+  .lang button { text-align: center; }
+  .lang button::before { content: attr(lang) / ''; font-size: var(--small); text-transform: uppercase; }
+
+  .titlebar.drag { height: var(--space-2); }
+  .project > .btn { width: var(--control); padding: 0; gap: 0; font-size: 0; }
+  .about { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .about span + span { margin-left: var(--space-3); }
+  .tab { padding: 0 var(--space-2); }
+  .tab[aria-selected=true]::after { left: var(--space-2); right: var(--space-2); }
+
+  .beat-name, .beat-status { font-size: 11px; overflow-wrap: anywhere; }
+  .facts { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .facts dd { margin-bottom: var(--space-2); }
+
+  /* La lista arriba y el problema elegido debajo, en una sola columna. */
+  .findings { display: block; overflow-y: auto; }
+  .list-pane { border-right: 0; }
+  .list { flex: none; overflow: visible; }
+  .detail { overflow: visible; border-top: 1px solid var(--rule); scroll-margin-top: 0; }
+
+  .graph-controls { flex-wrap: wrap; }
+  .graph-controls .search { order: -1; flex: 1 0 140px; }
+  .chips { flex: 0 0 100%; order: 1; flex-wrap: nowrap; overflow-x: auto; padding: 2px; }
+  .chip { flex: none; }
+  .node-card { inset: var(--space-2); width: auto; }
+}

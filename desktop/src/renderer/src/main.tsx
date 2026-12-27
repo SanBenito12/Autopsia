@@ -8,6 +8,7 @@ import './styles/findings.css';
 import './styles/publish.css';
 import './styles/map.css';
 import './styles/tour.css';
+import './styles/narrow.css';
 import { App } from './App';
 import { api } from './platform/api';
 
