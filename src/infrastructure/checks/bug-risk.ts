@@ -1,18 +1,17 @@
-import { CallExpression, Expression, Node, SourceFile, SyntaxKind } from 'ts-morph';
-import { Fact, forEachOwn, FunctionNode, inDocumentOrder, isFunctionNode, isGuardedByCatch, isJsx, isPromise, mayContainJsx, nodesOf, shorten } from './ast';
+import { CallExpression, Expression, Node, SourceFile, SyntaxKind, Type } from 'ts-morph';
+import { Confidence } from '../../domain/types';
+import { Fact, forEachOwn, FunctionNode, inDocumentOrder, isFunctionNode, isJsx, isPromise, mayContainJsx, nodesOf, shorten } from './ast';
+import { functionsBehind, unwrap } from './callees';
 import { isFixedList } from './fixed-list';
+import { neverRejects } from './rejection';
 
-type Emit = (kind: Fact['kind'], node: Node, name?: string) => void;
+type Emit = (kind: Fact['kind'], node: Node, name?: string, confidence?: Confidence) => void;
 
 /** Iteradores que ignoran la promesa que devuelve el callback. */
 const SYNC_ITERATORS = new Set(['forEach', 'filter', 'some', 'every', 'find', 'findIndex', 'sort']);
 const ARRAY_MUTATORS = new Set(['push', 'pop', 'shift', 'unshift', 'splice', 'fill', 'copyWithin']);
-/** Llamadas de TanStack Query que gestionan sus errores en el estado de la query. */
-const SELF_CONTAINED = new Set(['invalidateQueries', 'refetch', 'prefetchQuery', 'cancelQueries', 'refetchQueries']);
-
-function unwrap(node: Node | undefined): Node | undefined {
-  return Node.isParenthesizedExpression(node) || Node.isAsExpression(node) ? unwrap(node.getExpression()) : node;
-}
+/** Propiedades que distinguen una fila de otra mejor que su posición. */
+const IDENTITY = /^(_?id|key|uuid|guid|slug|code)$|I[dD]$|^id[A-Z]/;
 
 /** JSX que devuelve el callback de un .map(), directo, en ternario o con return. */
 function returnedJsx(callback: FunctionNode): Node[] {
@@ -52,15 +51,28 @@ function checkElementKey(jsx: Node, index: string | undefined, isStable: boolean
   }
 }
 
+/** Casillas de un código, párrafos o colores: sin un identificador no hay una key mejor que la posición. */
+function hasIdentity(callback: FunctionNode): boolean {
+  const type = callback.getParameters()[0]?.getType();
+  if (!type) return false;
+  return type.isAny() || type.isUnknown() || type.getProperties().some((property) => IDENTITY.test(property.getName()));
+}
+
 function checkKeys(call: CallExpression, emit: Emit): void {
   const callee = call.getExpression();
   const callback = call.getArguments()[0];
   if (!Node.isPropertyAccessExpression(callee) || callee.getName() !== 'map' || !callback || !isFunctionNode(callback)) return;
   const list = callee.getExpression();
   if (/(^|\.)Children$/.test(list.getText())) return; // React.Children.map asigna las keys
-  const isStable = isFixedList(list) || /^(Array\b|\[\.\.\.(new )?Array)/.test(list.getText());
+  const isStable = isFixedList(list) || /^(Array\b|\[\.\.\.(new )?Array)/.test(list.getText()) || !hasIdentity(callback);
   const index = callback.getParameters()[1]?.getName();
   for (const jsx of returnedJsx(callback)) checkElementKey(jsx, index, isStable, emit);
+}
+
+/** `number | undefined`, pero no un hueco para componentes: `ReactNode` también admite números y casi nunca los recibe. */
+function isPlainNumber(type: Type): boolean {
+  const parts = type.isUnion() ? type.getUnionTypes() : [type];
+  return parts.some((part) => part.isNumber()) && !parts.some((part) => part.isObject() || part.isString());
 }
 
 /** `{items.length && <X/>}` pinta un 0 en web y rompe la app en React Native. */
@@ -71,44 +83,7 @@ function checkLeakedRender(expression: Node, emit: Emit): void {
   if (!isChild || !isJsx(unwrap(expression.getRight()))) return;
   let left: Expression = expression.getLeft();
   while (Node.isBinaryExpression(left) && left.getOperatorToken().getText() === '&&') left = left.getRight();
-  const type = left.getType();
-  const isNumber = type.isNumber() || type.getUnionTypes().some((part) => part.isNumber());
-  if (isNumber || /^[^!].*\.length$/s.test(left.getText())) emit('leaked-render', expression, shorten(left.getText()));
-}
-
-/** Función async cuyos await están todos en try/catch: nadie necesita atrapar su promesa. */
-function handlesOwnErrors(call: CallExpression): boolean {
-  const callee = call.getExpression();
-  const symbol = (Node.isPropertyAccessExpression(callee) ? callee.getNameNode() : callee).getSymbol();
-  const declaration = (symbol?.getAliasedSymbol() ?? symbol)?.getValueDeclaration();
-  let target: Node | undefined = Node.isVariableDeclaration(declaration) ? declaration.getInitializer() : declaration;
-  if (Node.isCallExpression(target)) target = target.getArguments()[0]; // useCallback(async () => …)
-  if (!target || !isFunctionNode(target) || Node.isConstructorDeclaration(target)) return false;
-  const fn = target;
-  if (!('isAsync' in fn) || !fn.isAsync()) return false;
-  let isSafe = true;
-  forEachOwn(fn, (node) => {
-    if ((Node.isAwaitExpression(node) || Node.isThrowStatement(node)) && !isGuardedByCatch(node, fn)) isSafe = false;
-  });
-  return isSafe;
-}
-
-/** (async () => { try { … } catch { … } })(): todos sus await están protegidos. */
-function isGuardedInline(call: CallExpression): boolean {
-  const inline = unwrap(call.getExpression());
-  if (!inline || !isFunctionNode(inline)) return false;
-  let isSafe = true;
-  forEachOwn(inline, (node) => {
-    if (Node.isAwaitExpression(node) && !isGuardedByCatch(node, inline)) isSafe = false;
-  });
-  return isSafe;
-}
-
-function handlesRejection(call: CallExpression): boolean {
-  const callee = call.getExpression();
-  const method = Node.isPropertyAccessExpression(callee) ? callee.getName() : '';
-  return method === 'catch' || SELF_CONTAINED.has(method) || /\.catch\(/.test(callee.getText()) ||
-    (method === 'then' && call.getArguments().length > 1);
+  if (isPlainNumber(left.getType()) || /^[^!].*\.length$/s.test(left.getText())) emit('leaked-render', expression, shorten(left.getText()));
 }
 
 /** Nombre de la llamada que originó la promesa, aunque siga una cadena de .then(). */
@@ -121,10 +96,24 @@ function promiseOrigin(call: CallExpression): string {
   return target && isFunctionNode(target) ? 'async () => …' : shorten(callee.getText());
 }
 
+/**
+ * La librería entrega el resultado de otra forma: por un callback
+ * (`launchCamera(options, (response) => …)`) o a veces sin promesa (`Promise<void> | void`).
+ */
+function deliversElsewhere(call: CallExpression): boolean {
+  if (call.getReturnType().getUnionTypes().some((part) => part.isVoid() || part.isUndefined())) return true;
+  const last = call.getArguments().at(-1);
+  const callee = call.getExpression();
+  const isChain = Node.isPropertyAccessExpression(callee) && /^(then|finally)$/.test(callee.getName());
+  return !isChain && call.getArguments().length > 1 && !!last && last.getType().getCallSignatures().length > 0 && functionsBehind(callee) === undefined;
+}
+
 /** Promesa lanzada sin await, catch ni void: si falla, el error desaparece. */
 function checkFloatingPromise(call: CallExpression, emit: Emit): void {
-  if (!Node.isExpressionStatement(call.getParent()) || handlesRejection(call)) return;
-  if (!isPromise(call) || handlesOwnErrors(call) || isGuardedInline(call)) return;
+  const statement = call.getParent();
+  // `bootstrap();` suelto en un archivo: si falla, Node muestra el error y cierra el proceso.
+  if (!Node.isExpressionStatement(statement) || Node.isSourceFile(statement.getParent()) || !isPromise(call)) return;
+  if (deliversElsewhere(call) || neverRejects(call)) return;
   emit('floating-promise', call, promiseOrigin(call));
 }
 
@@ -158,7 +147,10 @@ function checkCall(call: CallExpression, isReact: boolean, emit: Emit): void {
   if (!Node.isPropertyAccessExpression(callee)) return;
   const callback = call.getArguments()[0];
   const isAsync = (Node.isArrowFunction(callback) || Node.isFunctionExpression(callback)) && callback.isAsync();
-  if (SYNC_ITERATORS.has(callee.getName()) && isAsync) emit('async-iterator', call, callee.getName());
+  if (SYNC_ITERATORS.has(callee.getName()) && isAsync) {
+    // Una promesa siempre cuenta como verdadera: filter, some o find dan una respuesta equivocada.
+    emit('async-iterator', call, callee.getName(), callee.getName() === 'forEach' ? 'probable' : 'confirmed');
+  }
   if (ARRAY_MUTATORS.has(callee.getName()) && isStateVariable(rootOf(callee.getExpression()))) {
     emit('mutated-state', call, shorten(callee.getText()));
   }
@@ -167,8 +159,8 @@ function checkCall(call: CallExpression, isReact: boolean, emit: Emit): void {
 /** Errores de lógica que compilan sin problema y fallan en manos del usuario. */
 export function bugRiskFacts(sf: SourceFile, isReact: boolean): Fact[] {
   const facts: Fact[] = [];
-  const emit: Emit = (kind, node, name) => {
-    facts.push({ kind, line: node.getStartLineNumber(), params: name === undefined ? {} : { p0: name } });
+  const emit: Emit = (kind, node, name, confidence) => {
+    facts.push({ kind, line: node.getStartLineNumber(), params: name === undefined ? {} : { p0: name }, ...(confidence && { confidence }) });
   };
   const hasJsx = isReact && mayContainJsx(sf);
   const suspects = inDocumentOrder<Node>([

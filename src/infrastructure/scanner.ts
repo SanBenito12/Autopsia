@@ -129,6 +129,10 @@ export function buildGraph(root: string, config: AutopsiaConfig, tsconfig?: stri
   return assemble(load(input), root, config, input.inventory.auxiliary);
 }
 
+/** Quien usa una interfaz no importa la clase que la cumple, pero su resultado depende de ella. */
+const contractsOf = ({ local, source }: Source): string[] =>
+  local && /\bimplements\b/.test(source.getFullText()) ? [...local.internalImports, ...local.typeOnlyImports] : [];
+
 /** Una importación de tipos también puede cambiar los hechos semánticos de sus consumidores. */
 function invalidate(sources: Source[], changed: Set<string>): void {
   const incoming = new Map<string, string[]>();
@@ -140,8 +144,9 @@ function invalidate(sources: Source[], changed: Set<string>): void {
       incoming.set(target, users);
     }
   }
+  const contracts = new Map(sources.map((source) => [source.path, contractsOf(source)]));
   for (const file of changed) {
-    for (const user of incoming.get(file) ?? []) changed.add(user);
+    for (const related of [...(incoming.get(file) ?? []), ...(contracts.get(file) ?? [])]) changed.add(related);
   }
   for (const entry of sources) if (changed.has(entry.path)) entry.local = undefined;
 }

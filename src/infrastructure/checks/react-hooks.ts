@@ -1,5 +1,6 @@
 import { CallExpression, Node, SourceFile, SyntaxKind } from 'ts-morph';
 import { enclosingFunction, Fact, forEachOwn, FunctionNode, isFunctionNode, isHookName, isReactScope, nodesOf } from './ast';
+import { functionsBehind } from './callees';
 
 /** El segundo binding de useState/useReducer puede tener cualquier nombre. */
 export function isDispatcher(call: CallExpression): boolean {
@@ -19,6 +20,17 @@ function hookName(call: CallExpression): string | undefined {
   const name = Node.isIdentifier(callee) ? callee.getText()
     : Node.isPropertyAccessExpression(callee) && callee.getExpression().getText() === 'React' ? callee.getName() : undefined;
   return isHookName(name) ? name : undefined;
+}
+
+/** ¿La función llama a algún hook, con este nombre u otro? */
+function usesHooks(fn: FunctionNode): boolean {
+  return fn.getDescendantsOfKind(SyntaxKind.CallExpression).some((call) => hookName(call) !== undefined || /(^|\.)use$/.test(call.getExpression().getText()));
+}
+
+/** `usePasswordLogin()` puede ser «usar la contraseña»: si se ve por dentro y no llama a hooks, no es uno. */
+function isOnlyNamedLikeHook(call: CallExpression): boolean {
+  const functions = functionsBehind(call.getExpression());
+  return !!functions && !functions.some(usesHooks);
 }
 
 const isLoop = (node: Node): boolean =>
@@ -63,7 +75,7 @@ function misplacedHooks(sf: SourceFile): Fact[] {
     const isBroken = isReactScope(fn)
       ? isConditional(call, fn) || firstReturnEnd(fn) < call.getStart()
       : fn.getAncestors().some((ancestor) => isFunctionNode(ancestor) && isReactScope(ancestor));
-    if (isBroken) facts.push({ kind: 'conditional-hook', line: call.getStartLineNumber(), params: { p0: name } });
+    if (isBroken && !isOnlyNamedLikeHook(call)) facts.push({ kind: 'conditional-hook', line: call.getStartLineNumber(), params: { p0: name } });
   }
   return facts;
 }

@@ -1,4 +1,5 @@
 import { MessageKey } from '../../shared/i18n';
+import { confidenceOfFact } from '../confidence';
 import { factSuppressed } from '../ignores';
 import { CodeFactKind, FileNode, Violation } from '../types';
 import { toViolation } from '../violation';
@@ -99,6 +100,7 @@ export function checkCodeFacts(nodes: FileNode[], rule: string): Violation[] {
     return [toViolation({
       rule,
       severity: 'warning',
+      confidence: confidenceOfFact(fact),
       file: node.path,
       line: fact.line,
       message: { code: spec.message, params: fact.params },

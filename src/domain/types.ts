@@ -196,6 +196,8 @@ export interface FileNode {
   typeOnlyImports: string[];
   /** Dependencias completas con evidencia y estado de resolución. */
   dependencies?: Dependency[];
+  /** Casos de prueba que contiene, si es un archivo de tests */
+  testCount?: number;
   /** Solo presente si el archivo tiene comentarios autopsia-ignore */
   suppressions?: FileSuppressions;
   /** Solo presente si el AST tiene hallazgos de calidad de React Native */
@@ -365,6 +367,8 @@ export interface CodeFact {
   kind: CodeFactKind;
   line: number;
   params: Record<string, string | number>;
+  /** Solo cuando este caso concreto es más o menos seguro que los demás de su tipo. */
+  confidence?: Confidence;
   /** Reglas suprimidas en esa línea por comentarios autopsia-ignore */
   suppressedRules?: string[];
 }
@@ -414,6 +418,12 @@ export interface SourceInventory {
 
 export type Severity = 'error' | 'warning';
 
+/**
+ * Cuánta certeza hay. `confirmed`: falla seguro e impide publicar. `probable`:
+ * suele ser un fallo, alguien debe mirarlo. `suggestion`: funciona, pero puede mejorar.
+ */
+export type Confidence = 'confirmed' | 'probable' | 'suggestion';
+
 export interface Violation {
   diagnostic?: Diagnostic;
   rule: string;
@@ -424,10 +434,23 @@ export interface Violation {
   detail?: string;
   /** true si un comentario autopsia-ignore la suprime (se cuenta, no se reporta) */
   suppressed?: boolean;
+  /** Ausente en reportes anteriores a la 0.9. */
+  confidence?: Confidence;
+}
+
+/** De qué versión exacta del código habla un reporte. */
+export interface SourceVersion {
+  /** Ausente si no hay una rama activa, como en algunos trabajos de CI */
+  branch?: string;
+  commit: string;
+  /** Hay cambios que todavía no están en ningún commit */
+  isDirty: boolean;
 }
 
 export interface ScanResult {
   comparison?: ReportComparison;
+  /** Ausente si la carpeta no usa Git. */
+  source?: SourceVersion;
   scannedAt: string;
   root: string;
   totalFiles: number;

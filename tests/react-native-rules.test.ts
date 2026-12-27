@@ -412,17 +412,17 @@ export function SafeLoginScreen({ items, bus }: { items: string[]; bus: { subscr
       `import React, { useEffect, useState } from 'react';
 import { TextInput, View } from 'react-native';
 
-export function ForgotPasswordModal({ fetchUser }: { fetchUser: () => Promise<string> }) {
+export function ForgotPasswordModal({ userId, fetchUser }: { userId: string; fetchUser: (id: string) => Promise<string> }) {
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
 
   useEffect(() => {
     const load = async () => {
-      const result = await fetchUser();
+      const result = await fetchUser(userId);
       setEmail(result);
     };
     load();
-  }, [fetchUser]);
+  }, [userId, fetchUser]);
 
   return (
     <View>

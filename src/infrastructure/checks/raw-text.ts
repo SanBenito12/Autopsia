@@ -48,7 +48,7 @@ export function rawTextFacts(sf: SourceFile): Fact[] {
     const tag = element.getOpeningElement().getTagNameNode().getText();
     if (!containers.has(tag)) return [];
     return element.getJsxChildren().flatMap(looseTexts).map(([node, text]) => {
-      const fact = factAt('raw-text', node, shorten(text));
+      const fact = factAt('raw-text', node, shorten(text) || ' ');
       return { ...fact, line: lineOf(node), params: { ...fact.params, p1: tag } };
     });
   });

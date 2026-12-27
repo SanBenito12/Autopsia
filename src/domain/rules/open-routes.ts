@@ -9,10 +9,13 @@ const WRITES = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 /** Cómo se suele llamar a lo que comprueba quién hace la petición. */
 export const GUARD_NAME = /auth(?!or)|session|jwt|bearer|protect|guard|require_?(user|admin|role|login)|current_?user|verify_?(token|signature)|permission|api_?key|signature|webhook/i;
 /** Se llaman sin sesión por definición: entrar, registrarse, recuperar la cuenta, avisos de terceros… */
-const PUBLIC_PATH = /\/(auth|log-?in|log-?out|sign-?(in|up|out)|register|registro|refresh|forgot\w*|reset\w*|verify\w*|otp|callback|webhooks?|health\w*|contact\w*|contacto|newsletter|subscribe|csp-report|revalidate|cron|draft|rpc|trpc|graphql)(\/|$|-)/i;
+const PUBLIC_PATH = /\/(auth|log-?in|log-?out|sign-?(in|up|out)|register|registro|refresh|forgot\w*|reset\w*|verify\w*|otp|social|oauth\w*|sso|resend\w*|callback|webhooks?|health\w*|contact\w*|contacto|newsletter|subscribe|csp-report|revalidate|cron|draft|rpc|trpc|graphql)(\/|$|-)/i;
 
 const isGuarded = ({ middleware, fullPath }: PublishedRoute): boolean =>
   middleware.some(({ path, names }) => matchesPath(path, fullPath) && names.some((name) => GUARD_NAME.test(name)));
+
+/** `modules/auth/routes.ts`: lo que hay ahí se usa antes de tener sesión. */
+const isAuthModule = ({ file }: PublishedRoute): boolean => /(^|[\\/])auth(entication)?[\\/.]/i.test(file);
 
 const label = ({ method, fullPath }: PublishedRoute): string => `${method} ${fullPath}`;
 
@@ -22,12 +25,13 @@ const label = ({ method, fullPath }: PublishedRoute): string => `${method} ${ful
  */
 export function checkOpenRoutes(nodes: FileNode[]): Violation[] {
   const routes = publishedRoutes(nodes);
-  const open = routes.filter((route) => WRITES.has(route.method) && !route.checksCaller && !PUBLIC_PATH.test(route.fullPath) && !isGuarded(route));
+  const open = routes.filter((route) => WRITES.has(route.method) && !route.checksCaller && !PUBLIC_PATH.test(route.fullPath) && !isAuthModule(route) && !isGuarded(route));
   if (open.length === 0) return [];
   const report = (route: PublishedRoute, message: { code: 'rule.openRoute' | 'rule.openApi'; params: Record<string, string | number> }): Violation => toViolation({
     rule: RULE,
     file: route.file,
     line: route.line,
+    confidence: 'probable',
     message,
     detail: { code: `${message.code}Hint`, params: {} },
     isSuppressed: includesRule(route.suppressedRules, RULE),

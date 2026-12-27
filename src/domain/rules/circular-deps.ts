@@ -39,6 +39,12 @@ function isEdgeSuppressed(from: FileNode | undefined, to: string): boolean {
   return occurrences.length > 0 && occurrences.every(({ isSuppressed }) => isSuppressed(RULE));
 }
 
+/**
+ * Dos módulos de NestJS que se necesitan entre sí: con forwardRef es una forma admitida
+ * por el framework. Sin él, uno de los dos llega vacío y la app no arranca.
+ */
+const isModuleCycle = (cycle: string[]): boolean => cycle.every((file) => /\.module\.[cm]?[jt]s$/.test(file));
+
 /** Regla 4 — Dependencias circulares. Reporta cada ciclo una sola vez. */
 export function checkCircularDeps(nodes: FileNode[]): Violation[] {
   const nodeByPath = new Map(nodes.map((n) => [n.path, n]));
@@ -52,6 +58,7 @@ export function checkCircularDeps(nodes: FileNode[]): Violation[] {
       line: evidence?.line,
       message: { code: 'rule.cycle', params: { p0: cycle.length - 1 } },
       detail: cycle.join(' → '),
+      confidence: isModuleCycle(cycle) ? 'suggestion' : 'confirmed',
       // Basta con suprimir una de sus aristas.
       isSuppressed: cycle.slice(1).some((to, i) => isEdgeSuppressed(nodeByPath.get(cycle[i]), to)),
     });

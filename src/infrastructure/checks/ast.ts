@@ -2,7 +2,7 @@ import {
   ArrowFunction, CallExpression, ConstructorDeclaration, FunctionDeclaration, FunctionExpression, GetAccessorDeclaration,
   JsxOpeningElement, JsxSelfClosingElement, KindToNodeMappings, MethodDeclaration, Node, SetAccessorDeclaration, SourceFile, SyntaxKind,
 } from 'ts-morph';
-import { CodeFact } from '../../domain/types';
+import { CodeFact, Confidence } from '../../domain/types';
 
 export type Fact = Omit<CodeFact, 'suppressedRules'>;
 export type FunctionNode =
@@ -69,7 +69,8 @@ export function checkCalls(sf: SourceFile, checks: CallCheck[]): Fact[] {
   });
 }
 
-export const factAt = (kind: Fact['kind'], node: Node, name: string): Fact => ({ kind, line: node.getStartLineNumber(), params: { p0: name } });
+export const factAt = (kind: Fact['kind'], node: Node, name: string, confidence?: Confidence): Fact =>
+  ({ kind, line: node.getStartLineNumber(), params: { p0: name }, ...(confidence && { confidence }) });
 
 /** Dónde se define un identificador. El servicio de lenguaje puede fallar con código a medio escribir. */
 export function definitionsOf(node: Node): Node[] {

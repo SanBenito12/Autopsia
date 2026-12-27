@@ -25,7 +25,9 @@ function timerLeaks(sf: SourceFile) {
     const clear = timer.replace('set', 'clear');
     const cleaned = candidates.some(c => timerName(c) === clear && sameHandle(handle, c.getArguments()[0]))
       || (!!effect && candidates.some(c => clearsEach(c, listHandle(call), clear)));
-    return cleaned ? [] : [factAt('timer-leak', call, timer)];
+    if (cleaned) return [];
+    // Un intervalo en un efecto se acumula en cada montaje; un setTimeout corre una vez y termina.
+    return [factAt('timer-leak', call, timer, timer === 'setTimeout' ? 'suggestion' : effect && 'confirmed')];
   };
 }
 
