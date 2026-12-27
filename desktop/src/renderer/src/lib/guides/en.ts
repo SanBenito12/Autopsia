@@ -214,4 +214,14 @@ try { await saveUser(user); } catch (e) { showError(e); }`,
   return applyDiscount(item.cost, discount);
 }`,
   },
+  'unused-export': {
+    why: 'An export nobody imports suggests that something else depends on it, so nobody dares to change or delete it.',
+    fixes: [
+      'Remove the export keyword if it is only used inside the file.',
+      'Delete it if nothing uses it any more.',
+    ],
+    ignoreReason: 'used by another package in this repository',
+    badCode: `export const formatPrice = (n: number) => \`$\${n}\`; // nobody imports it`,
+    goodCode: `const formatPrice = (n: number) => \`$\${n}\`;`,
+  },
 };

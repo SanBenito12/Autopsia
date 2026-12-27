@@ -8,6 +8,7 @@ import { runRules } from '../domain/rules/run';
 import { detectConfigSmells, detectSourceGaps } from '../domain/smells';
 import { AnalysisIssue, AutopsiaConfig, FileNode, ScanResult, Violation } from '../domain/types';
 import { t } from '../shared/i18n';
+import { initProject } from './init';
 import { Ports, ProjectFolder } from './ports';
 import { loadBaseline, resolveConfigPath } from './project-files';
 
@@ -21,6 +22,8 @@ export interface ScanProjectOptions {
   tsconfig?: string;
   /** false ignora autopsia-baseline.json */
   baseline?: boolean;
+  /** Sin configuración, usa la que propondría init, sin guardarla. */
+  detect?: boolean;
   /** Se llama justo antes de construir el grafo (tras validar la entrada). */
   onScanStart?: (root: string) => void;
 }
@@ -39,9 +42,13 @@ export interface ScanSuccess {
   result: ScanResult;
   config: AutopsiaConfig;
   configPath: string;
+  /** Capas supuestas porque no hay configuración: detectadas en las carpetas o solo de ejemplo. */
+  proposal?: Proposal;
   /** Todas las violaciones no suprimidas, incluidas las toleradas por el baseline. */
   allViolations: Violation[];
 }
+
+type Proposal = 'detected' | 'example';
 
 interface ScanFailure {
   ok: false;
@@ -54,15 +61,23 @@ interface LoadedConfig {
   ok: true;
   config: AutopsiaConfig;
   configPath: string;
+  proposal?: Proposal;
 }
 
 const fail = (code: ScanErrorCode, message: string, extra: Partial<ScanError> = {}): ScanFailure =>
   ({ ok: false, error: { code, message, ...extra } });
 
+function proposeConfig(ports: Ports, root: string): LoadedConfig | ScanFailure {
+  const { config, configPath, example } = initProject(ports, root, false, { dryRun: true });
+  if (!config) return fail('missing-config', t('cli.missingConfig', { p0: root }), { configPath });
+  return { ok: true, config, configPath, proposal: example ? 'example' : 'detected' };
+}
+
 /** Comprueba todo lo que el usuario puede corregir antes de empezar a analizar. */
-function loadConfig(folder: ProjectFolder, opts: ScanProjectOptions): LoadedConfig | ScanFailure {
+function loadConfig(ports: Ports, folder: ProjectFolder, opts: ScanProjectOptions): LoadedConfig | ScanFailure {
   if (!folder.exists('')) return fail('missing-path', t('cli.missingPath', { p0: folder.root }));
   const configPath = resolveConfigPath(folder, opts.config);
+  if (!folder.exists(configPath) && opts.detect) return proposeConfig(ports, folder.root);
   if (!folder.exists(configPath)) return fail('missing-config', t('cli.missingConfig', { p0: folder.root }), { configPath });
 
   let config: AutopsiaConfig;
@@ -84,12 +99,13 @@ function countByLayer(graph: FileNode[], config: AutopsiaConfig): Record<string,
   return Object.fromEntries(config.layers.map(({ name }) => [name, graph.filter((node) => node.layer === name).length]));
 }
 
-export function scanProject({ openFolder, analyzer }: Ports, scanPath: string, opts: ScanProjectOptions = {}): ScanOutcome {
+export function scanProject(ports: Ports, scanPath: string, opts: ScanProjectOptions = {}): ScanOutcome {
+  const { openFolder, analyzer } = ports;
   const root = path.resolve(scanPath);
   const folder = openFolder(root);
-  const loaded = loadConfig(folder, opts);
+  const loaded = loadConfig(ports, folder, opts);
   if (!loaded.ok) return loaded;
-  const { config, configPath } = loaded;
+  const { config, configPath, proposal } = loaded;
 
   opts.onScanStart?.(root);
   const { graph, inventory, issues } = analyzer.analyze(root, config, opts.tsconfig);
@@ -119,5 +135,5 @@ export function scanProject({ openFolder, analyzer }: Ports, scanPath: string, o
     // La salud refleja TODAS las violaciones (también las toleradas)
     healthByLayer: computeHealth({ violations: allViolations, filesByLayer, graph }),
   };
-  return { ok: true, result: { ...result, readiness: computeReadiness(result, config) }, config, configPath, allViolations };
+  return { ok: true, result: { ...result, readiness: computeReadiness(result, config) }, config, configPath, proposal, allViolations };
 }

@@ -10,7 +10,7 @@ const STEPS: { id: RemediationStepId; priority: RemediationPriority; rules: stri
   },
   { id: 'render-bottleneck', priority: 'high', rules: ['render-bottleneck'] },
   { id: 'ui-lists-size', priority: 'medium', rules: ['scrollview-map', 'flatlist-performance', 'component-size'] },
-  { id: 'clean-code', priority: 'medium', rules: ['clean-code'] },
+  { id: 'clean-code', priority: 'medium', rules: ['clean-code', 'unused-export'] },
 ];
 const MAX_FLOWS = 5;
 

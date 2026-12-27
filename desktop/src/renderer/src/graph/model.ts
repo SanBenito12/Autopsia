@@ -17,7 +17,7 @@ export interface GraphModel {
 /** Clave de "sin capa" en los filtros. */
 export const NO_LAYER = '∅';
 
-export const layerKey = ({ layer }: { layer: string | null }): string => layer ?? NO_LAYER;
+const layerKey = ({ layer }: { layer: string | null }): string => layer ?? NO_LAYER;
 export const radiusOf = ({ degree }: GraphNode): number => 3.5 + Math.min(9, Math.sqrt(degree) * 1.6);
 
 export function buildModel({ result, edges }: ScanOk): GraphModel {

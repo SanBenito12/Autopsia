@@ -37,6 +37,7 @@ const UI_RULES = new Set([
   'bug-risk',
   'security',
   'clean-code',
+  'unused-export',
 ]);
 interface Item { v: Violation; tolerated: boolean; key: string }
 

@@ -33,6 +33,7 @@ export const ALL_RULES = [
   'bug-risk',
   'security',
   'clean-code',
+  'unused-export',
 ] as const;
 
 export type RuleName = (typeof ALL_RULES)[number];
@@ -47,6 +48,7 @@ const DEFAULT_LEVELS: Partial<Record<RuleName, RuleLevel>> = {
   'runtime-safety': 'warning',
   'bug-risk': 'warning',
   'clean-code': 'warning',
+  'unused-export': 'warning',
 };
 
 export const defaultLevel = (rule: RuleName): RuleLevel => DEFAULT_LEVELS[rule] ?? 'error';

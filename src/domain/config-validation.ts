@@ -75,6 +75,7 @@ function areValidFeatures(features: unknown): boolean {
   return isObject(features) &&
     isOptional(features.patterns, isTextList) &&
     isOptional(features.enforcePublicApi, isBoolean) &&
+    isOptional(features.isolated, isBoolean) &&
     isOptional(features.allowedCrossImports, (cross) => isObject(cross) && Object.values(cross).every(isTextList));
 }
 

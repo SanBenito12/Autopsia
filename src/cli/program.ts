@@ -1,23 +1,23 @@
 import { Command, CommanderError, Help } from 'commander';
 import { t } from '../shared/i18n';
+import { parseErrorText } from './suggestions';
 
 /** Ayuda traducida: Commander solo sabe escribir los títulos en inglés. */
 function formatHelp(command: Command, helper: Help): string {
-  const section = (title: string, entries: [string, string][]): string[] =>
-    entries.length > 0 ? [`${title}:`, ...entries.map(([term, description]) => `  ${term}  ${description}`), ''] : [];
   const options = [...helper.visibleOptions(command), ...helper.visibleGlobalOptions(command)];
-  return [
-    `${t('cli.usage')}: ${helper.commandUsage(command)}`,
-    '',
-    command.description(),
-    '',
-    ...section(t('cli.arguments'), helper.visibleArguments(command).map((a) => [a.name(), a.description])),
-    ...section(t('cli.options'), options.map((o) => [o.flags, o.description])),
-    ...section(t('cli.commands'), helper.visibleCommands(command).map((c) => [helper.subcommandTerm(c), c.description()])),
-  ].join('\n');
+  const sections: [string, [string, string][]][] = [
+    [t('cli.commands'), helper.visibleCommands(command).map((c) => [helper.subcommandTerm(c).replace(' [options]', ''), c.description()])],
+    [t('cli.arguments'), helper.visibleArguments(command).map((a) => [a.name(), a.description])],
+    [t('cli.options'), options.map((o) => [o.flags, o.description])],
+  ];
+  const width = Math.max(...sections.flatMap(([, entries]) => entries.map(([term]) => term.length)));
+  const section = ([title, entries]: [string, [string, string][]]): string[] =>
+    entries.length > 0 ? [`${title}:`, ...entries.map(([term, text]) => `  ${term.padEnd(width)}  ${text}`), ''] : [];
+  const usage = command.parent ? helper.commandUsage(command) : t('cli.rootUsage');
+  return [`${t('cli.usage')}: ${usage}`, '', command.description(), '', ...sections.flatMap(section)].join('\n');
 }
 
-export function createProgram(version: string): Command {
+export function createProgram(version: string, language: string): Command {
   return new Command()
     .exitOverride()
     .configureOutput({ outputError: () => {} })
@@ -25,7 +25,7 @@ export function createProgram(version: string): Command {
     .addHelpCommand('help [command]', t('cli.help'))
     .configureHelp({ showGlobalOptions: true, formatHelp })
     .name('autopsia')
-    .option('--lang <language>', t('cli.lang'), 'en')
+    .option('--lang <language>', t('cli.lang'), language)
     .description(t('cli.description'))
     .version(version, '-V, --version', t('cli.version'))
     .addHelpText('after', t('cli.examples'));
@@ -38,7 +38,7 @@ export function reportFailure(error: unknown, program: Command): number {
     return 2;
   }
   if (error.exitCode === 0) return 0;
-  console.error(t('cli.parseError'));
-  program.outputHelp();
+  const running = program.commands.find((command) => command.name() === program.args[0]);
+  console.error(parseErrorText(error, running ? `autopsia ${running.name()}` : 'autopsia'));
   return error.exitCode;
 }

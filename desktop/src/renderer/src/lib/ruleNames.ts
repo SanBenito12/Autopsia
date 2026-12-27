@@ -18,6 +18,7 @@ const ruleNames: Record<Lang, Record<string, string>> = {
     'bug-risk': 'Riesgo de bug',
     security: 'Seguridad',
     'clean-code': 'Clean Code',
+    'unused-export': 'Export sin usar',
   },
   en: {
     'dependency-direction': 'Dependency direction',
@@ -36,6 +37,7 @@ const ruleNames: Record<Lang, Record<string, string>> = {
     'bug-risk': 'Bug risk',
     security: 'Security',
     'clean-code': 'Clean Code',
+    'unused-export': 'Unused export',
   },
 };
 export const ruleName = (lang: Lang, rule: string) => ruleNames[lang][rule] ?? rule;

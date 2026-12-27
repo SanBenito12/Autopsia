@@ -6,6 +6,8 @@ import { ScanResult } from '../domain/types';
 import { githubSummary } from '../presentation/github';
 import { t } from '../shared/i18n';
 
+export const VERSION: string = require('../../package.json').version;
+
 export const writeJson = (file: string, value: unknown): void => fs.writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`, 'utf-8');
 
 /** writeSync: process.exit no espera a que stdout termine de vaciarse en un pipe. */

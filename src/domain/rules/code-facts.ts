@@ -41,6 +41,8 @@ const MESSAGES: Partial<Record<CodeFactKind, { rule: string; message: MessageKey
   'explicit-any': { rule: 'clean-code', message: 'rule.explicitAny', detail: 'rule.explicitAnyHint' },
   'ts-suppression': { rule: 'clean-code', message: 'rule.tsSuppression', detail: 'rule.tsSuppressionHint' },
   'duplicate-function': { rule: 'clean-code', message: 'rule.duplicateFunction', detail: 'rule.duplicateFunctionHint' },
+  'unused-export': { rule: 'unused-export', message: 'rule.unusedExport', detail: 'rule.unusedExportHint' },
+  'derived-state': { rule: 'render-bottleneck', message: 'rule.derivedState', detail: 'rule.derivedStateHint' },
   'conditional-hook': { rule: 'react-hooks', message: 'rule.conditionalHook', detail: 'rule.conditionalHookHint' },
   'endless-effect': { rule: 'react-hooks', message: 'rule.endlessEffect', detail: 'rule.endlessEffectHint' },
   'missing-key': { rule: 'bug-risk', message: 'rule.missingKey', detail: 'rule.missingKeyHint' },

@@ -3,7 +3,7 @@ import * as path from 'path';
 import { AutopsiaConfig, SourceInventory } from '../domain/types';
 import { classifyFile } from '../domain/classifier';
 
-export const DEFAULT_IGNORE = [
+const DEFAULT_IGNORE = [
   'node_modules', 'dist', 'build', '.git', 'coverage', '__tests__', '__mocks__',
   '*.test.ts', '*.test.tsx', '*.spec.ts', '*.spec.tsx',
 ];
@@ -22,7 +22,7 @@ const GENERATED_DIRS = new Set([
   '.expo', '.next', '.nuxt', '.output', '.svelte-kit', '.yarn', 'web-build', 'storybook-static',
 ]);
 
-export function isIgnored(relPath: string, ignore: string[]): boolean {
+function isIgnored(relPath: string, ignore: string[]): boolean {
   const normalized = relPath.replace(/\\/g, '/');
   const parts = normalized.split('/');
   return ignore.some((rawPattern) => {
@@ -43,8 +43,19 @@ export interface Inventory extends SourceInventory {
   reliable: boolean;
 }
 
+const TEXT = /\.([cm]?[jt]sx?|vue|svelte|astro)$/i;
+
+/** Todo el código escrito a mano del proyecto, incluidos los tests y lo que la configuración ignora. */
+export function projectTexts(root: string): string[] {
+  const files: string[] = [];
+  walk(root, ['node_modules', '.git'], { reliable: true }, (rel, generated) => {
+    if (!generated && TEXT.test(rel) && !DECLARATION.test(rel)) files.push(rel);
+  });
+  return files;
+}
+
 /** Se conserva el alcance histórico de TS incluso en directorios excluidos solo para JS. */
-function walk(root: string, ignore: string[], inventory: Inventory, visit: (file: string, generated: boolean) => void) {
+function walk(root: string, ignore: string[], inventory: Pick<Inventory, 'reliable'>, visit: (file: string, generated: boolean) => void) {
   function descend(dir: string, generated: boolean): void {
     let entries: fs.Dirent[];
     try {

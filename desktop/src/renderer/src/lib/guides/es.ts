@@ -224,4 +224,14 @@ try { await saveUser(user); } catch (e) { showError(e); }`,
   return applyDiscount(item.cost, discount);
 }`,
   },
+  'unused-export': {
+    why: 'Un export que nadie importa hace creer que otra parte depende de él: nadie se atreve a cambiarlo ni a borrarlo.',
+    fixes: [
+      'Quita la palabra export si solo se usa dentro del archivo.',
+      'Bórralo si ya no se usa en ningún lado.',
+    ],
+    ignoreReason: 'lo usa otro paquete del repositorio',
+    badCode: `export const formatPrice = (n: number) => \`$\${n}\`; // nadie la importa`,
+    goodCode: `const formatPrice = (n: number) => \`$\${n}\`;`,
+  },
 };

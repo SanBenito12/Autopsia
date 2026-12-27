@@ -5,6 +5,7 @@ import { Fact } from './checks/ast';
 import { bugRiskFacts } from './checks/bug-risk';
 import { cleanCodeFacts } from './checks/clean-code';
 import { componentSizeFacts } from './checks/component-size';
+import { derivedStateFacts } from './checks/derived-state';
 import { directFetchFacts } from './checks/direct-fetch';
 import { listFacts } from './checks/lists';
 import { memoryLeakFacts } from './checks/memory-leaks';
@@ -50,7 +51,7 @@ export function collectCodeFacts(sf: SourceFile, limits: QualityLimits = {}, con
     ...runtimeSafetyFacts(sf),
     ...cleanCodeFacts(sf, resolved),
     ...bugRiskFacts(sf, context.react),
-    ...(context.react ? reactHookFacts(sf) : []),
+    ...(context.react ? [...reactHookFacts(sf), ...derivedStateFacts(sf)] : []),
     ...securityFacts(sf),
     ...runtimeGlobalFacts(sf, context.domain === true),
   ];

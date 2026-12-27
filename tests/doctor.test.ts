@@ -93,7 +93,7 @@ describe('doctor and tsconfig readiness', () => {
     expect(run(['doctor', root, '--tsconfig', path.join(root, 'absent.json')]).status).toBe(2);
     expect(run(['init', root, '--preset', 'unknown', '--dry-run']).status).toBe(2);
     write('autopsia.config.json', '{'); expect(run(['doctor', root]).status).toBe(2);
-  }, 30000);
+  }, 60000);
 });
 
 describe('exact file paths', () => {

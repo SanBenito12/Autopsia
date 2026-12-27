@@ -26,6 +26,11 @@ export interface FeatureRuleConfig {
   patterns?: string[];
   /** Si true (default), exige importar a través del index.ts o API pública de la feature */
   enforcePublicApi?: boolean;
+  /**
+   * Impide usar otra feature de la misma carpeta, ni siquiera por su API pública.
+   * Es la regla de slices de Feature-Sliced Design; su notación `@x` sigue permitida.
+   */
+  isolated?: boolean;
   /** Dependencias cruzadas permitidas entre features: { "cart": ["auth", "products"] } */
   allowedCrossImports?: Record<string, string[]>;
 }
@@ -156,6 +161,8 @@ export type CodeFactKind =
   | 'explicit-any'
   | 'ts-suppression'
   | 'duplicate-function'
+  | 'unused-export'
+  | 'derived-state'
   | 'conditional-hook'
   | 'endless-effect'
   | 'missing-key'

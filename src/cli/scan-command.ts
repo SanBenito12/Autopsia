@@ -6,10 +6,12 @@ import { ScanError, ScanSuccess } from '../application/scan';
 import { ScanResult, Violation } from '../domain/types';
 import { printGitHubAnnotations } from '../presentation/github';
 import { printComparison, printReport } from '../presentation/report';
+import { sarifReport } from '../presentation/sarif';
 import { present, t } from '../shared/i18n';
-import { openReport, writeGitHubSummary, writeHtml, writeJson, writeStdout } from './output';
+import { openReport, VERSION, writeGitHubSummary, writeHtml, writeJson, writeStdout } from './output';
+import { proposalNotice } from './proposal';
 
-interface ScanOptions {
+export interface ScanOptions {
   config: string;
   compare?: string;
   output?: string;
@@ -22,9 +24,16 @@ interface ScanOptions {
   watch?: boolean;
   format?: string;
   maxWarnings?: string;
+  /** Sin configuración, usar las capas detectadas en vez de fallar. */
+  detect?: boolean;
 }
 
-const FORMATS = ['cli', 'github', 'json'];
+export interface ScanRun {
+  exitCode: number;
+  outcome?: ScanSuccess;
+}
+
+const FORMATS = ['cli', 'github', 'json', 'sarif'];
 const DEFAULT_HTML = 'autopsia-report.html';
 
 /** Mensaje de error si las opciones de scan no son válidas. */
@@ -52,9 +61,9 @@ function printScanError({ code, message, issues = [] }: ScanError, scanPath: str
   }
   console.error(chalk.red(message));
   if (code !== 'missing-config') return;
+  const target = scanPath === '.' ? '' : ` ${scanPath}`;
   console.error(chalk.gray(t('cli.initHint')));
-  console.error(chalk.bold(`    npx autopsia-rn init ${scanPath}`));
-  console.error(chalk.bold(`    npx autopsia-rn scan ${scanPath}`));
+  console.error(chalk.bold(`    npx autopsia-rn${target}`));
 }
 
 function updateBaseline(root: string, violations: Violation[]): void {
@@ -90,11 +99,12 @@ function emitReport({ result, allViolations }: ScanSuccess, opts: ScanOptions): 
   emitHtml(result, opts);
 }
 
-/** Con --format json, stdout lleva solo el reporte para poder encadenarlo. */
-function emitJson({ result, allViolations }: ScanSuccess, opts: ScanOptions): void {
+/** Con --format json o sarif, stdout lleva solo el reporte para poder encadenarlo. */
+function emitData({ result, allViolations }: ScanSuccess, opts: ScanOptions): void {
   if (opts.updateBaseline) saveBaseline(result.root, allViolations);
   if (opts.output) writeJson(opts.output, result);
-  writeStdout(`${JSON.stringify(result, null, 2)}\n`);
+  const report = opts.format === 'sarif' ? sarifReport(result, VERSION) : result;
+  writeStdout(`${JSON.stringify(report, null, 2)}\n`);
   if (opts.html || opts.open) emitHtml(result, opts);
 }
 
@@ -107,7 +117,9 @@ function failsCi({ result, config }: ScanSuccess, { ci, maxWarnings }: ScanOptio
   return hasTooManyWarnings || isUnproven || warnings < result.violations.length;
 }
 
-function executeScan(scanPath: string, opts: ScanOptions, scan = scanProject): { exitCode: number; result?: ScanResult } {
+const isData = ({ format }: ScanOptions): boolean => format === 'json' || format === 'sarif';
+
+function executeScan(scanPath: string, opts: ScanOptions, scan = scanProject): ScanRun {
   const previous = previousReport(opts.compare);
   const error = invalidOption(opts) ?? previous.error;
   if (error) {
@@ -115,12 +127,12 @@ function executeScan(scanPath: string, opts: ScanOptions, scan = scanProject): {
     return { exitCode: 2 };
   }
 
-  const isJson = opts.format === 'json';
   const outcome = scan(scanPath, {
     config: opts.config,
     tsconfig: opts.tsconfig,
     baseline: opts.baseline,
-    onScanStart: isJson ? undefined : (root) => console.log(chalk.gray(t('cli.scanning', { p0: root }))),
+    detect: opts.detect,
+    onScanStart: isData(opts) ? undefined : (root) => console.log(chalk.gray(t('cli.scanning', { p0: root }))),
   });
   if (!outcome.ok) {
     printScanError(outcome.error, scanPath);
@@ -128,15 +140,17 @@ function executeScan(scanPath: string, opts: ScanOptions, scan = scanProject): {
   }
   const { result } = outcome;
   if (previous.report) result.comparison = compareReports(previous.report, result);
-  (isJson ? emitJson : emitReport)(outcome, opts);
-  return { exitCode: failsCi(outcome, opts) ? 1 : 0, result };
+  (isData(opts) ? emitData : emitReport)(outcome, opts);
+  if (outcome.proposal) console.error(proposalNotice(outcome));
+  return { exitCode: failsCi(outcome, opts) ? 1 : 0, outcome };
 }
 
 /** Escanea una vez o, con --watch, en cada cambio. */
-function scanOrWatch(scanPath: string, opts: ScanOptions): void {
+export function scanOrWatch(scanPath: string, opts: ScanOptions): ScanRun {
   if (!opts.watch) {
-    process.exitCode = executeScan(scanPath, opts).exitCode;
-    return;
+    const run = executeScan(scanPath, opts);
+    process.exitCode = run.exitCode;
+    return run;
   }
   const root = path.resolve(scanPath);
   const session = createScanSession();
@@ -149,48 +163,35 @@ function scanOrWatch(scanPath: string, opts: ScanOptions): void {
     onChange: (changed, { full }) => {
       if (full) session.clear();
       console.log(chalk.yellow(t('watcher.changed', { p0: changed })));
-      const { result } = executeScan(scanPath, { ...opts, open: false, ci: false }, session.scan);
+      const { outcome } = executeScan(scanPath, { ...opts, open: false, ci: false }, session.scan);
+      const result = outcome?.result;
       if (result?.analysis?.complete && result.violations.length === 0) console.log(chalk.green(t('watcher.clean')));
     },
   });
-  executeScan(scanPath, opts, session.scan);
+  const run = executeScan(scanPath, opts, session.scan);
   console.log(chalk.blue(t('watcher.start', { p0: root })));
+  return run;
 }
 
-const CONFIG_OPTION = ['-c, --config <file>', 'autopsia.config.json'] as const;
+/** Opciones que comparten todos los comandos que escanean. */
+export const withProjectOptions = (command: Command): Command => command
+  .option('-c, --config <file>', t('cli.config'), 'autopsia.config.json')
+  .option('--tsconfig <file>', t('cli.tsconfig'))
+  .option('-o, --output <file>', t('cli.output'));
+
+export const withScanOptions = (command: Command): Command => withProjectOptions(command)
+  .option('--html [file]', t('cli.html'))
+  .option('--open', t('cli.open'))
+  .option('--ci', t('cli.ci'))
+  .option('--max-warnings <n>', t('cli.maxWarnings'))
+  .option('--compare <file>', t('cli.compare'))
+  .option('--update-baseline', t('cli.baseline'))
+  .option('--no-baseline', t('cli.noBaseline'))
+  .option('-w, --watch', t('cli.watch'))
+  .option('--format <format>', t('cli.format'));
 
 export function registerScan(program: Command): void {
-  program
-    .command('scan')
-    .description(t('cli.scan'))
-    .argument('[path]', t('cli.path'), '.')
-    .option(CONFIG_OPTION[0], t('cli.config'), CONFIG_OPTION[1])
-    .option('-o, --output <file>', t('cli.output'))
-    .option('--tsconfig <file>', t('cli.tsconfig'))
-    .option('--html [file]', t('cli.html'))
-    .option('--open', t('cli.open'))
-    .option('--ci', t('cli.ci'))
-    .option('--max-warnings <n>', t('cli.maxWarnings'))
-    .option('--compare <file>', t('cli.compare'))
-    .option('--update-baseline', t('cli.baseline'))
-    .option('--no-baseline', t('cli.noBaseline'))
-    .option('-w, --watch', t('cli.watch'))
-    .option('--format <format>', t('cli.format'))
+  withScanOptions(program.command('scan').description(t('cli.scan')).argument('[path]', t('cli.path'), '.'))
     .addHelpText('after', t('cli.scanExamples'))
-    .action(scanOrWatch);
-}
-
-export function registerView(program: Command): void {
-  program
-    .command('view')
-    .description(t('cli.view'))
-    .argument('[path]', t('cli.path'), '.')
-    .option(CONFIG_OPTION[0], t('cli.config'), CONFIG_OPTION[1])
-    .option('-o, --output <file>', t('cli.output'))
-    .option('--tsconfig <file>', t('cli.tsconfig'))
-    .option('--html [file]', t('cli.html'))
-    .option('-w, --watch', t('cli.watch'))
-    .addHelpText('after', t('cli.viewExamples'))
-    .action((viewPath: string, opts: Pick<ScanOptions, 'config' | 'output' | 'tsconfig' | 'html' | 'watch'>) =>
-      scanOrWatch(viewPath, { ...opts, html: opts.html ?? true, open: true, baseline: true }));
+    .action((scanPath: string, opts: ScanOptions) => { scanOrWatch(scanPath, opts); });
 }

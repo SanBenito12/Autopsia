@@ -7,6 +7,7 @@ import { roleOf } from '../domain/layer-role';
 import { AutopsiaConfig, CodeFact, FileNode } from '../domain/types';
 import { Fact } from './checks/ast';
 import { duplicateFunctionFacts } from './checks/duplicates';
+import { unusedExportFacts } from './checks/unused-exports';
 import { resolveImports } from './imports/dependencies';
 import { createPlatformResolver, RuntimeContext } from './platform';
 import { collectCodeFacts } from './quality';
@@ -37,15 +38,18 @@ function examine({ source, path: file }: Source, config: AutopsiaConfig, root: s
   };
 }
 
-/** Las copias dependen del orden de todos los archivos y nunca se guardan con los hechos locales. */
+/** Lo que depende de varios archivos a la vez nunca se guarda con los hechos locales. */
 function assemble(sources: Source[], root: string, config: AutopsiaConfig): FileNode[] {
   const duplicates = duplicateFunctionFacts(sources);
   const runtimeOf = createPlatformResolver(root, config);
-  return sources.map(entry => {
-    const node = entry.local ??= examine(entry, config, root, runtimeOf(entry.path));
-    const extra = duplicates.get(entry.path);
-    if (!extra) return node;
-    return { ...node, codeFacts: [...(node.codeFacts ?? []), ...withSuppressions(extra, entry.source)] };
+  const examined = sources.map((entry) => ({
+    path: entry.path, source: entry.source, node: entry.local ??= examine(entry, config, root, runtimeOf(entry.path)),
+  }));
+  const unused = config.rules?.['unused-export'] === 'off' ? new Map<string, Fact[]>() : unusedExportFacts(examined, root);
+  return examined.map(({ path: file, source, node }) => {
+    const extra = [...(duplicates.get(file) ?? []), ...(unused.get(file) ?? [])];
+    if (extra.length === 0) return node;
+    return { ...node, codeFacts: [...(node.codeFacts ?? []), ...withSuppressions(extra, source)] };
   });
 }
 

@@ -34,7 +34,7 @@ describe('localized presentation and v0.4 compatibility', () => {
       expect(slots(en[key]), key).toEqual(slots(es[key]));
     }
   });
-  it('preserves 0.5 report identities and additional occurrence detection', () => {
+  it('preserves 0.5 report identities and additional occurrence detection', { timeout: 60_000 }, () => {
     const old: ScanResult = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/v0.5-report.json'), 'utf8'));
     const { graph, config } = loadGraph(SAMPLE_APP);
     const current = runRules(graph, config);

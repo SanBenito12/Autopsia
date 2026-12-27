@@ -2,7 +2,7 @@ import { CallExpression, Node, SourceFile, SyntaxKind } from 'ts-morph';
 import { enclosingFunction, Fact, forEachOwn, FunctionNode, isFunctionNode, isHookName, isReactScope, nodesOf } from './ast';
 
 /** El segundo binding de useState/useReducer puede tener cualquier nombre. */
-function isDispatcher(call: CallExpression): boolean {
+export function isDispatcher(call: CallExpression): boolean {
   const callee = call.getExpression();
   if (!Node.isIdentifier(callee)) return false;
   const binding = callee.getSymbol()?.getValueDeclaration();

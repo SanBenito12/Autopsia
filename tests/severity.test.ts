@@ -19,6 +19,7 @@ const QUALITY_RULES: string[] = [
   'runtime-safety',
   'bug-risk',
   'clean-code',
+  'unused-export',
 ];
 
 describe('severidad configurable por regla', () => {
@@ -106,6 +107,7 @@ describe('autopsia init genera la sección rules', () => {
       'bug-risk': 'warning',
       security: 'error',
       'clean-code': 'warning',
+      'unused-export': 'warning',
     });
   });
 
