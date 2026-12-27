@@ -22,13 +22,17 @@ export interface Reference {
 const namesOf = (declaration: ImportDeclaration): string[] | undefined =>
   declaration.getDefaultImport() || declaration.getNamespaceImport() ? undefined : declaration.getNamedImports().map((item) => item.getName());
 
+/** Vite: `./tarea.ts?worker` es el archivo `./tarea.ts`, cargado de otra manera. */
+const withoutQuery = (specifier: string, sf: SourceFile): SourceFile | undefined =>
+  specifier.includes('?') ? resolveCall(specifier.replace(/\?.*$/, ''), sf) : undefined;
+
 const importReferences = (sf: SourceFile): Reference[] => sf.getImportDeclarations().map((declaration) => ({
   specifier: declaration.getModuleSpecifierValue(),
   kind: 'import',
   typeOnly: importIsTypeOnly(declaration),
   at: declaration.getModuleSpecifier(),
   directiveLine: declaration.getStartLineNumber(),
-  target: declaration.getModuleSpecifierSourceFile(),
+  target: declaration.getModuleSpecifierSourceFile() ?? withoutQuery(declaration.getModuleSpecifierValue(), sf),
   names: namesOf(declaration),
 }));
 
@@ -74,7 +78,7 @@ const callReferences = (sf: SourceFile): Reference[] => nodesOf(sf, SyntaxKind.C
     return [{ specifier, kind, typeOnly: false, at: call, directiveLine: call.getStartLineNumber(), isComputed: true }];
   }
   const specifier = argument.getLiteralValue();
-  return [{ specifier, kind, typeOnly: false, at: argument, directiveLine: argument.getStartLineNumber(), target: resolveCall(specifier, sf) }];
+  return [{ specifier, kind, typeOnly: false, at: argument, directiveLine: argument.getStartLineNumber(), target: resolveCall(specifier, sf) ?? withoutQuery(specifier, sf) }];
 });
 
 /** Imports, reexports, import() y require() de un archivo. */

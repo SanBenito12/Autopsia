@@ -123,4 +123,4 @@ It needs Git 2.38 or later. It compares with what your computer knows about GitH
 
 ## What it does not do
 
-It does not build iOS, try the app on a real phone or measure its speed: warnings about smoothness come from reading the code. It cannot know whether the value a test expects is the right one either. At the end, `ready` lists what your project leaves out.
+It does not build iOS, try the app on a real phone or measure its speed: warnings about smoothness come from reading the code. It cannot know whether the value a test expects is the right one, nor see a logic error that no test covers: [`autopsia tests`](commands.md) shows you those gaps. At the end, `ready` lists what your project leaves out.

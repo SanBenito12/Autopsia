@@ -336,6 +336,8 @@ Default level: `warning`. Controls that look finished and do nothing:
 
 It accepts disabled controls, the ones that receive their props from outside, the ones inside a form and the ones with a comment explaining why they are empty.
 
+A button that tells people "coming soon" stays as a notice and does not stop a release: it may be on purpose.
+
 ## release-ready
 
 Default level: `warning`. Fine while you develop, but not for release:

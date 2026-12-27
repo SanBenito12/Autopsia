@@ -117,7 +117,7 @@
 <div class="table"><table><thead><tr><th>Option</th><th>What it does</th></tr></thead><tbody><tr><td><code>--from development</code></td><td>Branch you work on</td></tr><tr><td><code>--to staging</code></td><td>Branch that gets published</td></tr><tr><td><code>-o release.json</code></td><td>Saves the result as JSON</td></tr></tbody></table></div>
 <p>It needs Git 2.38 or later. It compares with what your computer knows about GitHub; if that is days old, the first step will be <code>git fetch</code>.</p>
 <h2 id="what-it-does-not-do"><a href="#what-it-does-not-do">What it does not do</a></h2>
-<p>It does not build iOS, try the app on a real phone or measure its speed: warnings about smoothness come from reading the code. It cannot know whether the value a test expects is the right one either. At the end, <code>ready</code> lists what your project leaves out.</p>
+<p>It does not build iOS, try the app on a real phone or measure its speed: warnings about smoothness come from reading the code. It cannot know whether the value a test expects is the right one, nor see a logic error that no test covers: <a href="commands.html"><code>autopsia tests</code></a> shows you those gaps. At the end, <code>ready</code> lists what your project leaves out.</p>
 
 <p class="edit"><a href="https://github.com/SanBenito12/Autopsia/edit/main/docs/publish.md">Suggest a change to this page</a></p>
 <nav class="next"><a rel="prev" href="index.html">Getting started</a><a rel="next" href="commands.html">Commands</a></nav>

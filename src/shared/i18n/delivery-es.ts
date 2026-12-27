@@ -1,3 +1,5 @@
+import { RUN } from './command';
+
 /** Textos de lo que falta para entregar: flujos rotos, trabajo a medias, avance y versión final. */
 export const deliveryEs = {
   "rule.uncheckedResponse": "{p0}: se lee la respuesta sin comprobar si la petición salió bien",
@@ -31,7 +33,9 @@ export const deliveryEs = {
   "rule.emptyHandler": "«{p0}» no hace nada al tocarlo",
   "rule.emptyHandlerHint": "La función está vacía: conéctala a la acción real o quita el control",
   "rule.placeholderHandler": "«{p0}» todavía no hace nada real",
-  "rule.placeholderHandlerHint": "Solo escribe en la consola o muestra un aviso: falta la acción de verdad",
+  "rule.placeholderHandlerHint": "Solo escribe en la consola: falta la acción de verdad",
+  "rule.comingSoon": "«{p0}» avisa de que todavía no está disponible",
+  "rule.comingSoonHint": "Si es a propósito, puedes publicar así; si no, conéctalo a la acción real u ocúltalo",
   "rule.inertControl": "«{p0}» parece un botón, pero no tiene ninguna acción",
   "rule.inertControlHint": "Añade onPress u onClick, o quítalo hasta que exista la función",
   "rule.devUrl": "Dirección de desarrollo en la app: {p0}",
@@ -111,6 +115,7 @@ export const deliveryEs = {
   "verify.scanLater": "{p0} {p0|aviso puede|avisos pueden} esperar",
   "verify.testTotal": "{p0} · tests encontrados: {p1}",
   "verify.testCount": "{p0} · {p1} pruebas, de las que {p2} no comprueban nada",
+  "limit.logic": `Un error de lógica que ningún test cubra. Para encontrar esos huecos: ${RUN} tests --all`,
   "limit.ios": "La versión de iOS no se compiló: hace falta una Mac",
   "limit.flows": "Nadie recorrió la app: no hay pruebas de pantalla (carpeta .maestro o script test:e2e)",
   "limit.dirty": "Hay cambios sin guardar en un commit: el resultado vale para tu carpeta, no para la rama",

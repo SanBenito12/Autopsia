@@ -194,6 +194,13 @@ describe('proyectos web', () => {
     expect(measureConfigCoverage(tmpRoot, config).percent).toBe(100);
   });
 
+  it('un servidor junto a la web también es donde se conecta todo', () => {
+    manifest({ hono: '4', react: '19', 'react-dom': '19', vite: '7' });
+    for (const file of ['domain/user.ts', 'infrastructure/repo.ts', 'presentation/App.tsx', 'main.tsx', 'server.ts']) write(`src/${file}`);
+    initProject(tmpRoot);
+    expect(readConfig().layers.find((l) => l.name === 'composition')?.files).toEqual(['src/main.tsx', 'src/server.ts']);
+  });
+
   it('reconoce Next sin src/ y no toca los proyectos React Native', () => {
     manifest({ next: '16', react: '19', 'react-dom': '19' });
     for (const file of ['app/page.tsx', 'components/Card.tsx', 'lib/format.ts', 'middleware.ts', 'next.config.ts']) write(file);

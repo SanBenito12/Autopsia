@@ -135,7 +135,7 @@ describe('autopsia ready', () => {
     fs.rmSync(path.join(root, 'autopsia.plan.json'));
     expect(await ready()).toMatchObject({ verdict: 'passed', build: 'passed', flows: 'not-applicable', plan: 'not-applicable' });
     const { limits, judgement } = await verifyProject(root, { release: true });
-    expect(limits.map(({ code }) => code)).toEqual(['limit.flows']);
+    expect(limits.map(({ code }) => code)).toEqual(['limit.logic', 'limit.flows']);
     expect(judgement?.state).toBe('ready');
   });
 

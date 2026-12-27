@@ -23,7 +23,7 @@ const FOLDER_LAYERS: FolderLayer[] = [
 ];
 const COMPOSITION = {
   folders: ['app', 'routes', 'router', 'providers', 'di'],
-  entry: /^(app|main|index|root|router|routes|entry([.-](client|server))?|middleware|proxy|instrumentation|setupTests)\.[cm]?[jt]sx?$/i,
+  entry: /^(app|main|index|server|root|router|routes|entry([.-](client|server))?|middleware|proxy|instrumentation|setupTests)\.[cm]?[jt]sx?$/i,
 };
 /** En un proyecto con capas reales, la interfaz completa es una sola capa. */
 const PRESENTATION_FOLDERS = ['pages', 'layouts', 'templates', 'widgets', 'styles', 'store', 'stores', 'state'];

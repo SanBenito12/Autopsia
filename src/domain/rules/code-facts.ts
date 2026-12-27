@@ -90,6 +90,7 @@ const MESSAGES: Partial<Record<CodeFactKind, { rule: string; message: MessageKey
   'promise-response': { rule: 'broken-flow', message: 'rule.promiseResponse', detail: 'rule.promiseResponseHint' },
   'empty-handler': { rule: 'unfinished', message: 'rule.emptyHandler', detail: 'rule.emptyHandlerHint' },
   'placeholder-handler': { rule: 'unfinished', message: 'rule.placeholderHandler', detail: 'rule.placeholderHandlerHint' },
+  'coming-soon': { rule: 'unfinished', message: 'rule.comingSoon', detail: 'rule.comingSoonHint' },
   'inert-control': { rule: 'unfinished', message: 'rule.inertControl', detail: 'rule.inertControlHint' },
   'dev-url': { rule: 'release-ready', message: 'rule.devUrl', detail: 'rule.devUrlHint' },
   'debug-signing': { rule: 'release-ready', message: 'rule.debugSigning', detail: 'rule.debugSigningHint' },

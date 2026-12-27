@@ -335,6 +335,7 @@ export type CodeFactKind =
   | 'promise-response'
   | 'empty-handler'
   | 'placeholder-handler'
+  | 'coming-soon'
   | 'inert-control'
   | 'dev-url'
   | 'debug-signing';

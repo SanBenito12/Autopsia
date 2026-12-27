@@ -1,3 +1,4 @@
+import { RUN } from './command';
 import { deliveryEs } from './delivery-es';
 
 export const deliveryEn: Record<keyof typeof deliveryEs, string> = {
@@ -32,7 +33,9 @@ export const deliveryEn: Record<keyof typeof deliveryEs, string> = {
   "rule.emptyHandler": "\"{p0}\" does nothing when tapped",
   "rule.emptyHandlerHint": "The function is empty: connect it to the real action or remove the control",
   "rule.placeholderHandler": "\"{p0}\" does not do anything real yet",
-  "rule.placeholderHandlerHint": "It only writes to the console or shows a notice: the real action is missing",
+  "rule.placeholderHandlerHint": "It only writes to the console: the real action is missing",
+  "rule.comingSoon": "\"{p0}\" says it is not available yet",
+  "rule.comingSoonHint": "If that is on purpose, you can publish it as is; otherwise connect it to the real action or hide it",
   "rule.inertControl": "\"{p0}\" looks like a button, but has no action",
   "rule.inertControlHint": "Add onPress or onClick, or remove it until the feature exists",
   "rule.devUrl": "Development address in the app: {p0}",
@@ -112,6 +115,7 @@ export const deliveryEn: Record<keyof typeof deliveryEs, string> = {
   "verify.scanLater": "{p0} {p0|warning|warnings} can wait",
   "verify.testTotal": "{p0} · tests found: {p1}",
   "verify.testCount": "{p0} · {p1} tests, {p2} of them prove nothing",
+  "limit.logic": `A logic error that no test covers. To find those gaps: ${RUN} tests --all`,
   "limit.ios": "The iOS version was not built: that needs a Mac",
   "limit.flows": "Nobody walked through the app: there are no screen tests (.maestro folder or test:e2e script)",
   "limit.dirty": "There are uncommitted changes: the result is about your folder, not the branch",

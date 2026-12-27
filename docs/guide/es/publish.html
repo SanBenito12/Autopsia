@@ -117,7 +117,7 @@
 <div class="table"><table><thead><tr><th>Opción</th><th>Qué hace</th></tr></thead><tbody><tr><td><code>--from development</code></td><td>Rama en la que trabajas</td></tr><tr><td><code>--to staging</code></td><td>Rama que se publica</td></tr><tr><td><code>-o publicar.json</code></td><td>Guarda el resultado en JSON</td></tr></tbody></table></div>
 <p>Necesita Git 2.38 o posterior. Compara con lo que tu equipo sabe de GitHub; si hace días que no lo actualizas, el primer paso será <code>git fetch</code>.</p>
 <h2 id="hasta-dónde-llega"><a href="#hasta-dónde-llega">Hasta dónde llega</a></h2>
-<p>No compila iOS, no prueba la app en un teléfono real y no mide su velocidad: los avisos de fluidez se deducen leyendo el código. Tampoco sabe si el valor que espera un test es el correcto. <code>ready</code> escribe al final qué queda fuera en tu proyecto.</p>
+<p>No compila iOS, no prueba la app en un teléfono real y no mide su velocidad: los avisos de fluidez se deducen leyendo el código. Tampoco sabe si el valor que espera un test es el correcto, ni ve un error de lógica que ningún test cubre: <a href="commands.html"><code>autopsia tests</code></a> te enseña esos huecos. <code>ready</code> escribe al final qué queda fuera en tu proyecto.</p>
 
 <p class="edit"><a href="https://github.com/SanBenito12/Autopsia/edit/main/docs/publish.es.md">Proponer un cambio en esta página</a></p>
 <nav class="next"><a rel="prev" href="index.html">Primeros pasos</a><a rel="next" href="commands.html">Comandos</a></nav>

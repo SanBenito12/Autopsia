@@ -142,8 +142,8 @@ it('keeps v1 timer debt stable across presentation languages and Windows paths',
   expect(
     compareReports(before, { ...before, violations: before.violations.map((item) => present(item, 'en')) }).added,
   ).toEqual([]);
-  expect(present(v, 'es').message).toMatch(/posible/i);
-  expect(localized.message).toMatch(/possible/i);
+  expect(present(v, 'es').message).toBe('setInterval sigue funcionando al terminar: nadie lo cancela');
+  expect(localized.message).toBe('setInterval keeps running when it should be over: nothing cancels it');
 });
 it('matches animation handles and avoids guessing when options are spread', () => {
   const code = [
@@ -181,11 +181,29 @@ it('only follows a cleanup helper when invoked, including non-null assertions', 
   expect(facts(code).filter(([kind]) => kind === 'timer-leak')).toEqual([['timer-leak', 2]]);
 });
 
+it('un listener en algo que ya existía sigue siendo una fuga aunque se quite otra cosa', () => {
+  const code = [
+    "useEffect(() => { video.addEventListener('playing', draw); return () => video.remove(); }, []);",
+    "useEffect(() => { const box = document.createElement('div'); window.addEventListener('resize', draw); return () => box.remove(); }, []);",
+  ].join('\n');
+  expect(facts(code).filter(([kind]) => kind === 'listener-leak')).toEqual([['listener-leak', 1], ['listener-leak', 2]]);
+});
+
+it('ordenar una copia propia no cambia los datos de nadie, tampoco si ya venía ordenada', () => {
+  const code = [
+    'export const a = (rows: readonly number[]) => { const list = [...rows].sort(); return list.reverse(); };',
+    'export const b = (rows: number[]) => { const list = rows.sort(); return list; };',
+    'export const c = (rows: number[]) => { const list = rows.sort(); return list.reverse(); };',
+  ].join('\n');
+  expect(facts(code).filter(([kind]) => kind === 'state-mutation')).toEqual([['state-mutation', 2], ['state-mutation', 3], ['state-mutation', 3]]);
+});
+
 describe('patrones vistos en apps React Native públicas', () => {
   const effect = (body: string) => `import { useEffect } from 'react';\ndeclare const EventEmitter: any, EV: string, show: any, draw: any, video: any, AppState: any, poll: any, navigation: any;\nexport function useX() {\n  useEffect(() => {\n${body}\n  }, []);\n}`;
 
   it.each([
     ['el emisor devuelve el listener que luego se quita', 'const l = EventEmitter.addEventListener(EV, show);\nreturn () => { EventEmitter.removeListener(EV, l); };'],
+    ['un elemento creado aquí que se quita entero', "const canvas = document.createElement('canvas');\ncanvas.addEventListener('wheel', show);\nreturn () => canvas.remove();"],
     ['varios temporizadores en una lista', 'const timers = [setTimeout(draw, 50), setTimeout(draw, 900)];\nreturn () => { timers.forEach(clearTimeout); };'],
     ['temporizadores que se van añadiendo', 'const timers: any[] = [];\ntimers.push(setTimeout(draw, 50));\nreturn () => timers.forEach((t) => clearTimeout(t));'],
     ['listener con señal de aborto', "const c = new AbortController();\nvideo.addEventListener('playing', draw, { signal: c.signal });\nreturn () => c.abort();"],

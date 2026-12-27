@@ -59,6 +59,7 @@ const TITLES: Partial<Record<RuleCode, [es: string, en: string]>> = {
   'rule.unknownScreen': ['Botones que llevan a pantallas que no existen', 'Buttons that lead to missing screens'],
   'rule.emptyHandler': ['Botones que no hacen nada', 'Buttons that do nothing'],
   'rule.placeholderHandler': ['Botones a medio hacer', 'Unfinished buttons'],
+  'rule.comingSoon': ['Botones que avisan «próximamente»', 'Buttons that say "coming soon"'],
   'rule.inertControl': ['Cosas que parecen botones y no lo son', 'Things that look like buttons but are not'],
   'rule.leakedRender': ['Listas vacías que pintan un 0', 'Empty lists that show a 0'],
   'rule.missingKey': ['Listas sin key', 'Lists without a key'],

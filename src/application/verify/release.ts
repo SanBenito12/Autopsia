@@ -60,12 +60,14 @@ async function flowsStep({ flows, hasScreens }: ReleaseTools, run: RunStep): Pro
 }
 
 /** Lo que conviene saber aunque salga «Listo». */
-function limitsOf({ hasIos, hasScreens }: ReleaseTools, flows: VerifyStep | undefined, scan: ScanOutcome): Limit[] {
+function limitsOf({ hasIos, hasScreens }: ReleaseTools, steps: VerifyStep[], scan: ScanOutcome): Limit[] {
+  const passed = (id: VerifyStep['id']): boolean => steps.some((step) => step.id === id && step.status === 'passed');
   const tolerated = scan.ok ? scan.result.tolerated?.length ?? 0 : 0;
   const unread = scan.ok ? scan.result.configWarnings?.find(({ diagnostic }) => diagnostic?.message.code === 'smell.skippedJs')?.diagnostic?.message.params.p0 : undefined;
   return [
+    ...(passed('tests') ? [{ code: 'limit.logic' as const, params: {} }] : []),
     ...(hasIos ? [{ code: 'limit.ios' as const, params: {} }] : []),
-    ...(hasScreens && flows?.status !== 'passed' ? [{ code: 'limit.flows' as const, params: {} }] : []),
+    ...(hasScreens && !passed('flows') ? [{ code: 'limit.flows' as const, params: {} }] : []),
     ...(scan.ok && scan.result.source?.isDirty ? [{ code: 'limit.dirty' as const, params: {} }] : []),
     ...(unread !== undefined ? [{ code: 'limit.unread' as const, params: { p0: unread } }] : []),
     ...(tolerated > 0 ? [{ code: 'limit.tolerated' as const, params: { p0: tolerated } }] : []),
@@ -76,10 +78,10 @@ function limitsOf({ hasIos, hasScreens }: ReleaseTools, flows: VerifyStep | unde
 export async function releaseSteps(ports: Ports, { root, scan, basic, run }: ReleaseContext): Promise<ReleaseEvidence> {
   const tools = findReleaseTools(ports.openFolder(root));
   const known = scan.ok ? [finishStep(scan), planStep(ports, scan)] : [skipped('finish'), skipped('plan')];
-  const limits = limitsOf(tools, undefined, scan);
+  const limits = limitsOf(tools, basic, scan);
   if ([...basic, ...known].some((step) => step.status === 'failed')) return { steps: [...known, skipped('build')], limits };
   const built = await buildStep(tools, run);
   if (built.status !== 'passed' && built.status !== 'not-applicable') return { steps: [...known, built], limits };
   const flows = await flowsStep(tools, run);
-  return { steps: [...known, built, flows], limits: limitsOf(tools, flows, scan) };
+  return { steps: [...known, built, flows], limits: limitsOf(tools, [...basic, flows], scan) };
 }

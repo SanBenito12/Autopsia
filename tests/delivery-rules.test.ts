@@ -85,6 +85,11 @@ describe('pantallas de React Native', () => {
     expect(scan().find((v) => v.rule === 'unfinished')?.severity).toBe('warning');
   });
 
+  it('un botón que avisa «próximamente» no impide publicar; uno que solo escribe en la consola, sí', () => {
+    write({ [SCREEN]: screen('<View>\n<Pressable onPress={() => toast("Calendario: próximamente")}><Text>Ver calendario</Text></Pressable>\n<Pressable onPress={() => console.log("pendiente")}><Text>Enviar</Text></Pressable>\n</View>') });
+    expect(scan().filter((v) => v.rule === 'unfinished').map((v) => [codeOf(v), v.confidence])).toEqual([['comingSoon', 'probable'], ['placeholderHandler', 'confirmed']]);
+  });
+
   it.each([
     ['uno desactivado', '<Pressable disabled onPress={() => {}}><Text>Pagar</Text></Pressable>'],
     ['una función vacía con su motivo', '<Pressable onPress={() => { /* el gesto lo atiende el padre */ }}><Text>Pagar</Text></Pressable>'],
@@ -219,6 +224,13 @@ describe('la app y su backend', () => {
     expect(violations[0].diagnostic?.detail).toEqual({ code: 'rule.unknownEndpointSimilar', params: { p0: '/api/orders' } });
   });
 
+  it('una dirección que solo se parece por la forma no es la misma ruta con otro método', () => {
+    fs.appendFileSync(path.join(backend, 'src/index.ts'), "\napp.post('/orders/:id/pay', (c) => c.json({}));\n");
+    calls('export const a = () => fetch(`/api/orders/${id}/charge`, { method: "POST" });', 'export const b = () => fetch(`/api/orders/${id}/pay`, { method: "POST" });', 'export const c = () => fetch(`/api/orders/${id}/pay`);');
+    const violations = scan().filter((v) => v.rule === 'api-calls');
+    expect(violations.map((v) => [v.line, codeOf(v), v.diagnostic?.detail?.params])).toEqual([[2, 'unknownEndpoint', { p0: '/api/orders/:id/pay' }], [4, 'wrongMethod', {}]]);
+  });
+
   it('acepta prefijos en la URL base, parámetros, query, axios y otros servicios', () => {
     write({ 'package.json': packageJson([...NATIVE, 'axios']) });
     calls("import axios from 'axios';", 'export const a = () => fetch(`${BASE}/orders`);', 'export const b = () => fetch(`${BASE}/api/orders/${id}?full=1`);',
@@ -293,5 +305,15 @@ describe('respuestas, esperas y botones en web', () => {
     expect(found('inertControl')).toEqual([]);
     write(page('<Dialog.Trigger asChild><button>Abrir</button></Dialog.Trigger>'));
     expect(found('inertControl')).toEqual([]);
+  });
+
+  it('un <button type="button"> no envía el formulario: sin onClick no hace nada', () => {
+    const page = (body: string) => ({ 'package.json': packageJson(['react', 'react-dom']), [FILE]: `export const Save = () => ${body};\n` });
+    write(page('<form><button type="button">Exportar</button></form>'));
+    expect(found('inertControl')).toEqual([`${FILE}:1`]);
+    for (const body of ['<button type="submit">Enviar</button>', '<button type="button" onClick={save}>Guardar</button>', '<button type="button" popoverTarget="menu">Menú</button>', '<button type={kind}>Enviar</button>', '<Dialog.Trigger asChild><button type="button">Abrir</button></Dialog.Trigger>']) {
+      write(page(body));
+      expect(found('inertControl')).toEqual([]);
+    }
   });
 });

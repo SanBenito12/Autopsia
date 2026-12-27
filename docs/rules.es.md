@@ -477,6 +477,8 @@ Nivel por defecto: `warning`. Controles que se ven terminados y no hacen nada:
 
 Acepta los desactivados, los que reciben sus props de fuera, los que están en un formulario y los que explican con un comentario por qué están vacíos.
 
+Un botón que le avisa a la persona («Próximamente») se queda como aviso y no te impide publicar: puede ser a propósito.
+
 ## release-ready
 
 Nivel por defecto: `warning`. Vale mientras desarrollas, pero no para publicar:

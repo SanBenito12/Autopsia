@@ -53,15 +53,18 @@ function unguardedParses(call: CallExpression, callee: string): Fact[] {
   return isClone || isHandledHere(call) || isGuardedByCallers(call) ? [] : [factAt('unsafe-json-parse', call, 'JSON.parse()')];
 }
 
-/** Copia propia: `const copy = [...items]`, `items.slice()`, `items.filter()`, `Array.from()`. */
-function isFreshArray(node: Node): boolean {
-  return definitionsOf(node).some((definition) => {
-    const value = Node.isVariableDeclaration(definition) ? definition.getInitializer() : undefined;
-    // Lo que se acaba de pedir con await tampoco lo comparte nadie.
-    if (!Node.isCallExpression(value)) return Node.isArrayLiteralExpression(value) || Node.isAwaitExpression(value);
-    return /\.(slice|filter|map|concat|flatMap)$|^Array\.from$|^Object\.(keys|values|entries)$/.test(value.getExpression().getText());
-  });
+/** Un arreglo recién creado: `[...items]`, `items.slice()`, `Array.from()`, o cualquiera de ellos ya ordenado. */
+function createsArray(value: Node | undefined): boolean {
+  // Lo que se acaba de pedir con await tampoco lo comparte nadie.
+  if (!Node.isCallExpression(value)) return Node.isArrayLiteralExpression(value) || Node.isAwaitExpression(value);
+  const callee = value.getExpression();
+  if (Node.isPropertyAccessExpression(callee) && ['sort', 'reverse'].includes(callee.getName())) return createsArray(callee.getExpression());
+  return /\.(slice|filter|map|concat|flatMap|toSorted|toReversed)$|^Array\.from$|^Object\.(keys|values|entries)$/.test(callee.getText());
 }
+
+/** Copia propia: `const copy = [...items]`. */
+const isFreshArray = (node: Node): boolean =>
+  definitionsOf(node).some((definition) => Node.isVariableDeclaration(definition) && createsArray(definition.getInitializer()));
 
 /** Mutación in-place con .sort() / .reverse() sobre estado o props. */
 function inPlaceMutations(call: CallExpression): Fact[] {

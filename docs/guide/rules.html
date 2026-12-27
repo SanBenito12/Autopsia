@@ -220,6 +220,7 @@ fetch(`${API}/api/orders`, { method: 'DELETE' });   <i class="bad">// ✖ it onl
 &lt;Button title=&quot;Send&quot; onPress={() =&gt; console.log('send')} /&gt;           <i class="bad">// ✖ only writes to the console</i>
 &lt;button&gt;Save&lt;/button&gt;                                                 <i class="bad">// ✖ no action</i></code></pre></div>
 <p>It accepts disabled controls, the ones that receive their props from outside, the ones inside a form and the ones with a comment explaining why they are empty.</p>
+<p>A button that tells people &quot;coming soon&quot; stays as a notice and does not stop a release: it may be on purpose.</p>
 <h2 id="release-ready"><a href="#release-ready">release-ready</a></h2>
 <p>Default level: <code>warning</code>. Fine while you develop, but not for release:</p>
 <ul>

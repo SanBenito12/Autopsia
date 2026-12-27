@@ -123,4 +123,4 @@ Necesita Git 2.38 o posterior. Compara con lo que tu equipo sabe de GitHub; si h
 
 ## Hasta dónde llega
 
-No compila iOS, no prueba la app en un teléfono real y no mide su velocidad: los avisos de fluidez se deducen leyendo el código. Tampoco sabe si el valor que espera un test es el correcto. `ready` escribe al final qué queda fuera en tu proyecto.
+No compila iOS, no prueba la app en un teléfono real y no mide su velocidad: los avisos de fluidez se deducen leyendo el código. Tampoco sabe si el valor que espera un test es el correcto, ni ve un error de lógica que ningún test cubre: [`autopsia tests`](commands.es.md) te enseña esos huecos. `ready` escribe al final qué queda fuera en tu proyecto.

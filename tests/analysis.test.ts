@@ -94,6 +94,15 @@ describe('dependencias completas del scanner', () => {
     expect(coverage.complete).toBe(true);
   });
 
+  it('sigue los imports de Vite con parámetros, como ?worker, y avisa si el archivo no existe', () => {
+    write('src/presentation/screen.ts', "import Task from './task.worker?worker';\nimport Inline from './task.worker.ts?worker&inline';\nimport logo from './logo.svg?url';\nimport Gone from './gone?worker';\nexport const all = [Task, Inline, logo, Gone];\n");
+    write('src/presentation/task.worker.ts', 'self.onmessage = () => {};\n');
+    const graph = buildGraph(root, config);
+    const coverage = computeAnalysisCoverage(graph, config);
+    expect(coverage.issues.map(({ message }) => message)).toEqual(['No se pudo resolver el import interno "./gone?worker"']);
+    expect(graph.find((node) => node.path.endsWith('screen.ts'))?.dependencies.filter((d) => d.resolvedPath).map((d) => d.resolvedPath?.replace(/\\/g, '/'))).toEqual(['src/presentation/task.worker.ts', 'src/presentation/task.worker.ts']);
+  });
+
   it('respeta rutas completas en ignore', () => {
     write('src/presentation/screen.ts', 'export const Screen = true;\n');
     write('src/legacy/old.ts', 'export const Old = true;\n');

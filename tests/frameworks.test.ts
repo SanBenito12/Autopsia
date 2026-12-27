@@ -129,6 +129,11 @@ describe('Astro', () => {
     expect(judge({ ...result, violations: [], configWarnings: [] }, [{ id: 'scan', status: 'passed' }, ...passed]).state).toBe('ready');
   });
 
+  it('un botón que conecta el <script> de la página no está sin acción', () => {
+    page('<button id="menu" type="button">Menú</button>\n<button>Tema</button>\n<script>document.getElementById("menu")?.addEventListener("click", () => {});</script>');
+    expect(found().filter((entry) => entry.startsWith('inertControl'))).toEqual([]);
+  });
+
   it('el modo observar también vuelve a leer los .astro', () => {
     const session = createScanSession();
     initLayers();
@@ -184,6 +189,13 @@ describe('tecnologías y aciertos', () => {
   it('en un monorepo mira cada parte y prefiere la versión instalada', () => {
     write({ 'package.json': '{ "workspaces": ["apps/*"] }', 'apps/api/package.json': JSON.stringify({ dependencies: { hono: 'catalog:' } }), 'apps/api/node_modules/hono/package.json': '{ "version": "4.9.1" }', 'apps/web/package.json': JSON.stringify({ dependencies: { astro: '^5.0.0' } }) });
     expect(names()).toEqual(['Astro 5', 'Hono 4']);
+  });
+
+  it('encuentra las partes que declara pnpm-workspace.yaml o package.json, se llamen como se llamen', () => {
+    write({ 'package.json': '{}', 'pnpm-workspace.yaml': "packages:\n  # la web\n  - web\n  - 'servers/*'\n  - '!servers/old'\ncatalog:\n  - nada\n", 'web/package.json': JSON.stringify({ dependencies: { astro: '^5.0.0' } }), 'servers/api/package.json': JSON.stringify({ dependencies: { hono: '^4.0.0' } }), 'nada/package.json': JSON.stringify({ dependencies: { vue: '^3.0.0' } }) });
+    expect(names()).toEqual(['Astro 5', 'Hono 4']);
+    write({ 'package.json': '{ "workspaces": { "packages": ["nada"] } }', 'pnpm-workspace.yaml': '' });
+    expect(names()).toEqual(['Vue 3']);
   });
 
   it('solo presume de lo que comprobó y salió limpio', () => {

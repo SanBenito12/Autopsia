@@ -7,7 +7,7 @@
 Autopsia now answers one question: is this project ready for production?
 
 ### Added
-- **One answer, everywhere**: *Ready for production*, *Not ready* or *Not checked*, with the reason and what to fix first. The terminal, the desktop app, GitHub and the web report say the same.
+- **One answer, everywhere**: *Ready for production*, *Not ready* or *Not checked*, with the reason and what to fix first. It also says what it cannot see, such as a logic error that no test covers. The terminal, the desktop app, GitHub and the web report say the same.
 - **`autopsia ready`** checks the code, types, lint, tests and build, and only says "Ready" if everything passed on that exact commit. The plan and the flows that walk through the app (Maestro or your own script) are added when they exist.
 - **`autopsia release`** compares your branch with the one you publish: missing changes, conflicts, new problems, environment variables, migrations and routes that would disappear, with the steps in order. It only reads.
 - **Certainty**: each finding is confirmed, probable or a suggestion. Only confirmed ones, and the layers you declared, stop a release.
@@ -36,6 +36,10 @@ Autopsia now answers one question: is this project ready for production?
 - Many false alarms, checked by hand against real projects. For example, importing only enums, types or errors from `@prisma/client` or `axios` is not data access, and an example token in API documentation is not a secret.
 - Running your scripts no longer lets pnpm install packages on its own, and missing dependencies are reported as missing instead of as a failure of your code.
 - The configuration Autopsia writes follows your project's formatter (Biome or Prettier), so saving it does not break your lint.
+- Vite imports such as `./task?worker` are followed to their file instead of being reported as unread code.
+- Your stack is recognized in every folder declared in `pnpm-workspace.yaml` or `workspaces`.
+- A `<button type="button">` without `onClick` is reported even inside a form.
+- A call to a route that does not exist is no longer described as a wrong method, and the suggestion is the route that differs in one word.
 - `progress` understands file paths in parentheses and ignores generated files and files of another project.
 - `--fix` scripts, test commands that pass without tests and files that could not be read no longer count as evidence.
 
