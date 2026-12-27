@@ -1,11 +1,11 @@
 # Changelog
 
-## [0.8.0] - Unreleased
+## [0.8.0] - 2026-12-27
 
 ### Added
-- **Shorter name**: the package is now `autopsia`, so the command is `npx autopsia`. `autopsia-rn` keeps working and gets the same versions.
+- **Shorter name**: the command is now `autopsia`. The npm package will use the same name; until it is published, use the GitHub command below. `autopsia-rn` keeps working.
 - **Runs straight from GitHub** with `npx github:SanBenito12/Autopsia`, the command shown in the docs until `autopsia` is on npm.
-- **Short commands**: `npx autopsia` checks the folder even without a configuration and offers to save one. `watch`, `accept`, `compare` and `ci` replace the longest `scan` options, which still work. A mistyped command suggests the closest one.
+- **Short commands**: `autopsia` checks the folder even without a configuration and offers to save one. `watch`, `accept`, `compare` and `ci` replace the longest `scan` options, which still work. A mistyped command suggests the closest one.
 - **Backends**: `init --preset backend`, detected automatically with Hono, Express, NestJS, Fastify and others, by folders, modules or loose files. Database libraries such as `pg`, Prisma, Mongoose or TypeORM count as data access.
 - **Route contracts (`contracts`)**: declare what every Hono or Express route must fulfil, such as validating its body or going through your session middleware. Autopsia follows routers, prefixes and middleware order across files.
 - **Tests that prove nothing (`test-quality`)**: tests without checks, checks that are always true, mocked subjects, swallowed failures, `.skip` and `.only`. `verify` no longer counts those tests as evidence.
@@ -58,7 +58,7 @@
 
 ### Upgrade notes
 - `domain-purity`, `react-hooks` and `security` default to `error`, `direct-data-access` now includes browser storage, and JavaScript files count. A CI that passed may fail. Review the findings, then use `autopsia accept` for existing debt or set the level in `rules`.
-- `unused-export` and derived state are warnings: they do not fail CI by themselves, but they count toward `--max-warnings`. Run `autopsia accept` or set `"unused-export": "off"` if you need more time.
+- `test-quality`, `unused-export` and derived state are warnings: they do not fail CI by themselves, but they count toward `--max-warnings`. Run `autopsia accept` or set `"unused-export": "off"` if you need more time.
 
 ## [0.6.0] - 2026-10-16
 
@@ -203,6 +203,7 @@ Versión inicial, publicada en npm como [`autopsia-rn`](https://www.npmjs.com/pa
 - Modo CI (`--ci`): exit code 1 si hay violaciones de severidad error.
 - Suite de tests (Vitest) y CI en GitHub Actions.
 
+[0.8.0]: https://github.com/SanBenito12/Autopsia/releases/tag/v0.8.0
 [0.4.0]: https://github.com/SanBenito12/Autopsia/releases/tag/v0.4.0
 [0.3.1]: https://github.com/SanBenito12/Autopsia/releases/tag/v0.3.1
 [0.3.0]: https://github.com/SanBenito12/Autopsia/releases/tag/v0.3.0

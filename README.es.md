@@ -67,9 +67,9 @@ La misma revisión en una ventana, con cada hallazgo junto a su código.
 
 | Tu equipo | Archivo |
 |---|---|
-| Mac con chip Apple (M1 o posterior) | [`Autopsia-0.1.0-arm64.dmg`](https://github.com/SanBenito12/Autopsia/releases/download/v0.7.0/Autopsia-0.1.0-arm64.dmg) |
-| Mac con Intel | [`Autopsia-0.1.0.dmg`](https://github.com/SanBenito12/Autopsia/releases/download/v0.7.0/Autopsia-0.1.0.dmg) |
-| Linux de 64 bits | Llega con la versión 0.8.0 |
+| Mac con chip Apple (M1 o posterior) | [`Autopsia-0.8.0-arm64.dmg`](https://github.com/SanBenito12/Autopsia/releases/download/v0.8.0/Autopsia-0.8.0-arm64.dmg) |
+| Mac con Intel | [`Autopsia-0.8.0.dmg`](https://github.com/SanBenito12/Autopsia/releases/download/v0.8.0/Autopsia-0.8.0.dmg) |
+| Linux de 64 bits | [`Autopsia-0.8.0.AppImage`](https://github.com/SanBenito12/Autopsia/releases/download/v0.8.0/Autopsia-0.8.0.AppImage) |
 
 macOS pide un paso más la primera vez, porque la app todavía no está firmada por Apple. [Cómo instalarla](https://sanbenito12.github.io/Autopsia/guide/es/desktop.html).
 
