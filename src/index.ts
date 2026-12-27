@@ -5,6 +5,7 @@ import { VERSION } from './cli/output';
 import { createProgram, reportFailure } from './cli/program';
 import { registerDoctor, registerInit, registerSetupCi, registerVerify } from './cli/project-commands';
 import { registerProgress, registerReady } from './cli/progress-command';
+import { registerRelease } from './cli/release-command';
 import { registerScan } from './cli/scan-command';
 import { registerAccept, registerCi, registerCompare, registerDefault, registerView, registerWatch } from './cli/shortcuts';
 import { registerTests } from './cli/tests-command';
@@ -23,7 +24,7 @@ const program = createProgram(VERSION, fallback);
 // En el orden en que se necesitan; la ayuda los muestra igual.
 const COMMANDS = [
   registerDefault, registerView, registerWatch, registerAccept, registerCompare, registerCi, registerSetupCi,
-  registerInit, registerDoctor, registerProgress, registerVerify, registerReady, registerTests, registerScan,
+  registerInit, registerDoctor, registerProgress, registerVerify, registerReady, registerRelease, registerTests, registerScan,
 ];
 for (const register of COMMANDS) register(program);
 

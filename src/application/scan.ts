@@ -1,5 +1,5 @@
 import * as path from 'path';
-import { applyBaseline } from '../domain/baseline';
+import { applyBaseline, Baseline, createBaseline } from '../domain/baseline';
 import { validateConfig } from '../domain/config-validation';
 import { computeAnalysisCoverage } from '../domain/coverage';
 import { computeHealth } from '../domain/health';
@@ -26,6 +26,10 @@ export interface ScanProjectOptions {
   baseline?: boolean;
   /** Sin configuración, usa la que propondría init, sin guardarla. */
   detect?: boolean;
+  /** Carpeta original, si se analiza una copia: desde ella se busca el backend. */
+  project?: string;
+  /** Problemas que ya existían en otra versión: se cuentan aparte, como los del baseline. */
+  known?: Violation[];
   /** Se llama justo antes de construir el grafo (tras validar la entrada). */
   onScanStart?: (root: string) => void;
 }
@@ -96,7 +100,7 @@ function loadConfig(ports: Ports, folder: ProjectFolder, opts: ScanProjectOption
   const issues = validateConfig(config);
   if (issues.length > 0) return fail('invalid-config', t('cli.invalidConfig'), { configPath, issues });
 
-  if (config.backend && !folder.isDirectory(config.backend)) return fail('read-error', t('cli.missingBackend', { p0: config.backend }), { configPath });
+  if (config.backend && !folder.isDirectory(path.resolve(opts.project ?? folder.root, config.backend))) return fail('read-error', t('cli.missingBackend', { p0: config.backend }), { configPath });
 
   const tsconfig = opts.tsconfig && path.resolve(opts.tsconfig);
   if (tsconfig && !folder.exists(tsconfig)) return fail('missing-tsconfig', t('cli.missingTsconfig', { p0: tsconfig }));
@@ -116,6 +120,13 @@ const withoutDemands = (violations: Violation[]): Violation[] => violations.map(
   return violation.rule === 'contracts' ? { ...violation, confidence: 'probable', severity: 'warning' } : violation;
 });
 
+/** Une la deuda guardada con la que ya tenía la rama de destino, sin contar dos veces lo mismo. */
+function withKnown(saved: Baseline | null, known: Violation[] | undefined): Baseline | null {
+  if (!known) return saved;
+  const { fresh } = applyBaseline(known, saved ?? createBaseline([], ''));
+  return { version: 1, updatedAt: saved?.updatedAt ?? '', violations: [...(saved?.violations ?? []), ...createBaseline(fresh, '').violations] };
+}
+
 export function scanProject(ports: Ports, scanPath: string, opts: ScanProjectOptions = {}): ScanOutcome {
   const { openFolder, analyzer } = ports;
   const root = path.resolve(scanPath);
@@ -126,7 +137,7 @@ export function scanProject(ports: Ports, scanPath: string, opts: ScanProjectOpt
 
   opts.onScanStart?.(root);
   const { graph, outside, inventory, issues } = analyzer.analyze(root, config, opts.tsconfig);
-  const backend = config.backend ? analyzer.readRoutes(path.resolve(root, config.backend)) : [];
+  const backend = config.backend ? analyzer.readRoutes(path.resolve(opts.project ?? root, config.backend)) : [];
   const evaluated = runRules(graph, config, { outside, backend });
   const found = proposal ? withoutDemands(evaluated) : evaluated;
   // Comentarios autopsia-ignore: las suprimidas solo se cuentan
@@ -134,7 +145,7 @@ export function scanProject(ports: Ports, scanPath: string, opts: ScanProjectOpt
   const suppressedCount = found.length - allViolations.length;
 
   // Baseline: las violaciones ya registradas se toleran; solo las nuevas cuentan
-  const baseline = opts.baseline === false ? null : loadBaseline(folder);
+  const baseline = withKnown(opts.baseline === false ? null : loadBaseline(folder), opts.known);
   const { fresh: violations, tolerated } = baseline
     ? applyBaseline(allViolations, baseline)
     : { fresh: allViolations, tolerated: undefined };

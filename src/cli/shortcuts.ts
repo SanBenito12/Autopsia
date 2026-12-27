@@ -1,6 +1,8 @@
 import chalk from 'chalk';
 import { Command } from 'commander';
 import * as fs from 'fs';
+import { problemsIn } from '../api';
+import { Violation } from '../domain/types';
 import { t } from '../shared/i18n';
 import { offerToSave } from './proposal';
 import { ScanOptions, scanOrWatch, withProjectOptions, withScanOptions } from './scan-command';
@@ -62,12 +64,22 @@ export function registerCompare(program: Command): void {
     });
 }
 
+/** En un pull request, lo que la rama de destino ya tenía no es culpa de quien lo abre. */
+function knownIn(root: string, { base = process.env.GITHUB_BASE_REF, config, format }: ScanOptions & { base?: string }): Violation[] | undefined {
+  if (!base) return undefined;
+  const known = problemsIn(root, base.replace(/^origin\//, ''), config);
+  // Con --format json, la salida normal es solo para el reporte.
+  if (format !== 'json' && format !== 'sarif') console.error(chalk.gray(t(known ? 'ci.onlyNew' : 'ci.noBase', { p0: base })));
+  return known;
+}
+
 export function registerCi(program: Command): void {
   withProjectOptions(program.command('ci').description(t('cli.ciCommand')).argument('[path]', t('cli.path'), '.'))
     .option('--max-warnings <n>', t('cli.maxWarnings'))
     .option('--format <format>', t('cli.format'))
     .option('--html [file]', t('cli.html'))
-    .action((ciPath: string, opts: ScanOptions) => {
-      scanOrWatch(ciPath, { ...opts, ci: true, baseline: true });
+    .option('--base <branch>', t('cli.ciBase'))
+    .action((ciPath: string, opts: ScanOptions & { base?: string }) => {
+      scanOrWatch(ciPath, { ...opts, ci: true, baseline: true, known: knownIn(ciPath, opts) });
     });
 }

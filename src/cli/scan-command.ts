@@ -27,6 +27,8 @@ export interface ScanOptions {
   maxWarnings?: string;
   /** Sin configuración, usar las capas detectadas en vez de fallar. */
   detect?: boolean;
+  /** Problemas que ya estaban en la rama de destino. */
+  known?: Violation[];
 }
 
 export interface ScanRun {
@@ -133,6 +135,7 @@ function executeScan(scanPath: string, opts: ScanOptions, scan = scanProject): S
     tsconfig: opts.tsconfig,
     baseline: opts.baseline,
     detect: opts.detect,
+    known: opts.known,
     onScanStart: isData(opts) ? undefined : (root) => console.log(chalk.gray(t('cli.scanning', { p0: root }))),
   });
   if (!outcome.ok) {

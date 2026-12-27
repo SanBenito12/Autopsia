@@ -88,6 +88,11 @@ function isValidContract(contract: unknown): boolean {
     isOptional(validates, (list) => isTextList(list) && list.every((source) => INPUTS.includes(source)));
 }
 
+function isValidRelease(release: unknown): boolean {
+  const { from, to } = (release ?? {}) as { from?: unknown; to?: unknown };
+  return typeof release === 'object' && release !== null && isOptional(from, isText) && isOptional(to, isText);
+}
+
 function configProblems(config: AutopsiaConfig): Problems {
   const check = (isValid: boolean, code: MessageKey): Problems => isValid ? [] : [problem(code)];
   const names = new Set(config.layers.map((layer) => layer?.name).filter(isText));
@@ -104,6 +109,7 @@ function configProblems(config: AutopsiaConfig): Problems {
     ...check(isOptional(config.contracts, (list) => Array.isArray(list) && list.every(isValidContract)), 'config.contracts'),
     ...check(isOptional(config.features, areValidFeatures), 'config.features'),
     ...check(isOptional(config.backend, isText), 'config.backend'),
+    ...check(isOptional(config.release, isValidRelease), 'config.release'),
   ];
 }
 

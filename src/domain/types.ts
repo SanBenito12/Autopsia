@@ -67,6 +67,8 @@ export interface AutopsiaConfig {
   contracts?: ContractConfig[];
   /** Carpeta del backend, si está en otro proyecto: sirve para comprobar a qué rutas llama la app. */
   backend?: string;
+  /** Rama en la que se trabaja y rama que se publica, para `autopsia release`. */
+  release?: { from?: string; to?: string };
   /** Severidad por regla. Si se omite, todas corren como "error". */
   rules?: Record<string, RuleLevel>;
   /** Fuerza la plataforma. Si se omite, se deduce del package.json más cercano a cada archivo. */
