@@ -117,11 +117,22 @@ describe('autopsia ready', () => {
     expect(await ready()).toEqual({ verdict: 'passed', scan: 'passed', types: 'not-applicable', lint: 'passed', tests: 'passed', finish: 'passed', plan: 'passed', build: 'passed', flows: 'not-applicable' });
   });
 
-  it('sin plan, o sin flujos que recorran una app con pantallas, falta evidencia', async () => {
+  it('el plan y las pruebas de pantalla son opcionales, pero dice qué dejó sin comprobar', async () => {
     write({ ...api, 'package.json': { ...api['package.json'], dependencies: { hono: '*', 'react-dom': '*' } } });
-    expect(await ready()).toMatchObject({ verdict: 'incomplete', build: 'passed', flows: 'missing' });
     fs.rmSync(path.join(root, 'autopsia.plan.json'));
-    expect(await ready()).toMatchObject({ verdict: 'incomplete', plan: 'missing' });
+    expect(await ready()).toMatchObject({ verdict: 'passed', build: 'passed', flows: 'not-applicable', plan: 'not-applicable' });
+    const { limits, judgement } = await verifyProject(root, { release: true });
+    expect(limits.map(({ code }) => code)).toEqual(['limit.flows']);
+    expect(judgement?.state).toBe('ready');
+  });
+
+  it('sin pruebas nunca dice que está listo', async () => {
+    write({ ...api, 'package.json': { ...api['package.json'], scripts: { lint: ok, build: ok } } });
+    expect(await ready()).toMatchObject({ verdict: 'incomplete', tests: 'missing' });
+    write({ ...api, 'autopsia.plan.json': {} });
+    fs.rmSync(path.join(root, 'autopsia.plan.json'));
+    write({ 'src/routes/health.test.ts': "it('está definido', () => { expect(1 + 1).toBeDefined(); });\n" });
+    expect(await ready()).toMatchObject({ verdict: 'incomplete', tests: 'missing' });
   });
 
   it('con el plan a medias o un control sin terminar no llega a compilar', async () => {

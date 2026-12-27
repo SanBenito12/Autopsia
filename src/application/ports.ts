@@ -1,5 +1,5 @@
 import { CodeChange } from '../domain/test-strength';
-import { AnalysisIssue, AutopsiaConfig, FileNode, Platform, SourceInventory } from '../domain/types';
+import { AnalysisIssue, AutopsiaConfig, FileNode, Platform, SourceInventory, SourceVersion } from '../domain/types';
 
 /** Carpeta de un proyecto. Las rutas son relativas a ella ('' es la raíz); una absoluta se respeta. */
 export interface ProjectFolder {
@@ -69,4 +69,6 @@ export interface Ports {
   openSandbox(root: string): Sandbox;
   /** Archivos cambiados según Git; undefined si no hay repositorio. */
   changedFiles(root: string): string[] | undefined;
+  /** Rama y commit actuales; undefined si no hay repositorio. */
+  sourceVersion(root: string): SourceVersion | undefined;
 }

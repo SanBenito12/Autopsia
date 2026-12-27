@@ -19,12 +19,6 @@ const EXPO_LAYERS: FolderLayer[] = [
   { name: 'constants', folders: ['constants', 'utils'] },
 ];
 
-const exampleLayers = (prefix: string): LayerConfig[] => [
-  { name: 'routes', patterns: [`${prefix}app/*`], allowedDependencies: ['components', 'services'] },
-  { name: 'components', patterns: [`${prefix}components/*`] },
-  { name: 'services', patterns: [`${prefix}services/*`] },
-];
-
 /** Genera configuración adaptada a Expo Router y estructuras por carpetas. */
 export function buildExpoConfig(project: ProjectFolder): AutopsiaConfig {
   const prefix = project.exists('src/app') ? 'src/' : '';
@@ -43,7 +37,7 @@ export function buildExpoConfig(project: ProjectFolder): AutopsiaConfig {
 
   const featureFolder = ['features', 'modules'].find(isPresent);
   return {
-    layers: layers.length > 0 ? layers : exampleLayers(prefix),
+    layers,
     dataAccessModules: detectPackageJsonDataAccess(project).dataAccessModules,
     noDirectDataAccessIn: ['routes', 'components'].filter((name) => names.includes(name)),
     rules: defaultRules(),

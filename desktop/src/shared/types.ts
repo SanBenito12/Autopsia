@@ -84,7 +84,7 @@ export interface InitPreview {
   configExists: boolean;
   configPath: string;
   json: string;
-  example: boolean;
+  hasNoLayers: boolean;
   coverage: { totalFiles: number; classifiedFiles: number; percent: number; unclassifiedExamples: string[] };
 }
 

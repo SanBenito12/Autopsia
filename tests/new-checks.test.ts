@@ -103,8 +103,8 @@ describe('preset feature-sliced', () => {
 
   it('se detecta solo y una estructura correcta sale limpia y completa', () => {
     write(app);
-    const { config, example } = initProject(root);
-    expect(example).toBe(false);
+    const { config, hasNoLayers } = initProject(root);
+    expect(hasNoLayers).toBe(false);
     expect(config?.layers.map(({ name, allowedDependencies }) => [name, allowedDependencies])).toEqual([
       ['app', ['pages', 'features', 'entities', 'shared']],
       ['pages', ['features', 'entities', 'shared']],

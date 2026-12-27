@@ -109,7 +109,7 @@ function configProblems(config: AutopsiaConfig): Problems {
 
 /** Valida errores de configuración que volverían ambiguo o incompleto el scan. */
 export function validateConfig(config: AutopsiaConfig): AnalysisIssue[] {
-  const hasLayers = Array.isArray(config?.layers) && config.layers.length > 0;
-  const problems = hasLayers ? configProblems(config) : [problem('config.layers')];
+  // Sin capas también es válido: se revisa el código sin exigir una arquitectura.
+  const problems = Array.isArray(config?.layers) ? configProblems(config) : [problem('config.layers')];
   return problems.map((message) => toIssue({ kind: 'invalid-config', message }));
 }

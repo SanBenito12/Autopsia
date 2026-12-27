@@ -10,7 +10,7 @@ export interface InitSummary {
   root: string;
   configPath: string;
   config: AutopsiaConfig;
-  isExample: boolean;
+  hasNoLayers: boolean;
   isDryRun: boolean;
   /** Ya había una configuración, que --dry-run no toca. */
   hasPrevious: boolean;
@@ -30,10 +30,8 @@ function previewLines({ isDryRun, hasPrevious, showsPolicy, config }: InitSummar
   ];
 }
 
-function layerLines({ isExample, config, coverage }: InitSummary): string[] {
-  if (isExample) {
-    return [chalk.yellow(t('init.noLayers')), ...[t('init.example'), t('init.patterns'), t('init.allowed'), t('init.modules')].map((line) => chalk.gray(line))];
-  }
+function layerLines({ hasNoLayers, config, coverage }: InitSummary): string[] {
+  if (hasNoLayers) return [chalk.green(t('init.noLayers')), ...[t('init.patterns'), t('init.allowed')].map((line) => chalk.gray(line))];
   const rows = config.layers.map(({ name, patterns = [], files = [] }) => `    ${name.padEnd(16)} ${chalk.gray([...patterns, ...files].join(', '))}`);
   return [isLow(coverage) ? chalk.yellow(t('init.partial')) : chalk.green(t('init.detected')), ...rows];
 }

@@ -66,12 +66,27 @@ describe('preset backend', () => {
     expect(found('dependency-direction', result)).toEqual(['src/users/users.controller.ts:1 Capa "routes" no puede depender de "repositories"']);
   });
 
-  it('solo escribe contratos cuando sabe leer las rutas, y exige tests que comprueben algo', () => {
+  it('reconoce las piezas de un proyecto de Nest y lo que lo rodea', () => {
+    install('@nestjs/core', '@prisma/client');
+    write({
+      'src/main.ts': 'export const m = 1;', 'src/app.module.ts': 'export class AppModule {}',
+      'src/orders/orders.module.ts': 'export class OrdersModule {}', 'src/orders/orders.service.ts': 'export const s = 1;',
+      'src/orders/interfaces/orders.service.interface.ts': 'export interface OrdersService { a: 1 }', 'src/orders/orders.mapper.ts': 'export const m = 1;',
+      'src/orders/orders.processor.ts': 'export const p = 1;', 'src/orders/orders.queue.ts': 'export const q = 1;', 'src/orders/orders.gateway.ts': 'export const g = 1;',
+      'src/orders/handlers/order-paid.handler.ts': 'export const h = 1;', 'src/common/decorators/user.decorator.ts': 'export const d = 1;',
+      'src/services/prisma/prisma.service.ts': 'export const p = 1;', 'prisma/seed.ts': 'export const s = 1;', 'vite.config.ts': 'export default {};',
+    });
+    const { analysis, filesByLayer, graph } = scan();
+    expect(analysis).toMatchObject({ unclassifiedFiles: 0, ambiguousFiles: 0 });
+    expect(filesByLayer).toEqual({ routes: 1, jobs: 1, middleware: 1, services: 4, schemas: 2, composition: 5 });
+    expect(graph.find(({ path: file }) => file.includes('order-paid'))?.layer).toBe('services');
+  });
+
+  it('solo escribe contratos cuando sabe leer las rutas', () => {
     write({ 'src/routes/a.ts': 'export const a = 1;' });
     const contractsWith = (name: string) => { install(name); return initProject(root, false, { dryRun: true }).config; };
     expect(contractsWith('hono')?.contracts).toEqual([{ name: expect.any(String), validates: ['body'] }]);
     expect(contractsWith('fastify')?.contracts).toBeUndefined();
-    expect(contractsWith('fastify')?.rules?.['test-quality']).toBe('error');
     expect(contractsWith('react-dom')?.contracts).toBeUndefined();
   });
 });

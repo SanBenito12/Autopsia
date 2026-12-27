@@ -5,7 +5,7 @@ import { buildBackendConfig, isBackend } from './backend-config';
 import { buildExpoConfig } from './expo-config';
 import { buildFeatureSlicedConfig, isFeatureSliced } from './feature-sliced-config';
 import { DetectedLayer, detectLayers, usesExpoRouter } from './layer-detection';
-import { buildConfig, exampleConfig } from './layered-config';
+import { buildConfig } from './layered-config';
 import { buildReactNativeConfig } from './react-native-config';
 import { buildWebConfig } from './web-config';
 
@@ -15,7 +15,7 @@ import { buildWebConfig } from './web-config';
  */
 export type InitPreset = 'react-native' | 'expo' | 'web' | 'backend' | 'feature-sliced';
 export interface InitOptions { preset?: InitPreset; dryRun?: boolean }
-export type InitStatus = 'created' | 'created-example' | 'exists' | 'preview';
+export type InitStatus = 'created' | 'created-without-layers' | 'exists' | 'preview';
 
 export interface InitResult {
   status: InitStatus;
@@ -23,7 +23,8 @@ export interface InitResult {
   detected: DetectedLayer[];
   /** Ausente solo si ya existía una configuración y no se tocó. */
   config?: AutopsiaConfig;
-  example?: boolean;
+  /** No se reconoció ninguna capa: se revisa el código sin exigir una arquitectura. */
+  hasNoLayers?: boolean;
 }
 
 export interface InitCoverage {
@@ -65,8 +66,8 @@ function inferPreset({ analyzer }: Ports, project: ProjectFolder, detected: Dete
   return platform === 'react-native' || project.exists('App.tsx') ? 'react-native' : undefined;
 }
 
-/** ¿Ninguna capa propuesta existe? Entonces la configuración es solo un ejemplo que hay que adaptar. */
-function isExample(project: ProjectFolder, { layers }: AutopsiaConfig): boolean {
+/** ¿Ninguna capa propuesta existe? Entonces no hay arquitectura que exigir. */
+function isGuess(project: ProjectFolder, { layers }: AutopsiaConfig): boolean {
   const targets = layers.flatMap(({ files = [], patterns = [] }) => [...files, ...patterns.map((pattern) => pattern.replace(/\*$/, ''))]);
   return !targets.some((target) => project.exists(target));
 }
@@ -82,11 +83,11 @@ export function initProject(ports: Ports, root: string, force = false, options: 
   if (project.exists(CONFIG_FILE) && !force && !options.dryRun) return { status: 'exists', configPath, detected };
 
   const preset = options.preset ?? inferPreset(ports, project, detected);
-  const fallback = detected.length > 0 ? buildConfig(detected, project) : exampleConfig(project);
-  const config = preset ? BUILDERS[preset](project) : fallback;
-  const example = isExample(project, config);
-  if (options.dryRun) return { status: 'preview', configPath, detected, config, example };
+  const proposed = preset ? BUILDERS[preset](project) : buildConfig(detected, project);
+  const hasNoLayers = isGuess(project, proposed);
+  const config = hasNoLayers ? { ...proposed, layers: [], noDirectDataAccessIn: [] } : proposed;
+  if (options.dryRun) return { status: 'preview', configPath, detected, config, hasNoLayers };
 
   project.writeText(CONFIG_FILE, toJson(config));
-  return { status: example ? 'created-example' : 'created', configPath, detected, config, example };
+  return { status: hasNoLayers ? 'created-without-layers' : 'created', configPath, detected, config, hasNoLayers };
 }

@@ -19,12 +19,12 @@ import { AutopsiaConfig, ScanResult, Violation } from './domain/types';
 import { analyzer } from './infrastructure/analyzer';
 import { runCommand } from './infrastructure/command-runner';
 import { loadD3 } from './infrastructure/d3-assets';
-import { changedFiles } from './infrastructure/git';
+import { changedFiles, sourceVersion } from './infrastructure/git';
 import { openFolder } from './infrastructure/project-folder';
 import { openSandbox } from './infrastructure/sandbox';
 import { renderHtml } from './presentation/viewer';
 
-const ports: Ports = { openFolder, analyzer, runCommand, openSandbox, changedFiles };
+const ports: Ports = { openFolder, analyzer, runCommand, openSandbox, changedFiles, sourceVersion };
 
 export const scanProject = (scanPath: string, options?: scan.ScanProjectOptions): scan.ScanOutcome =>
   scan.scanProject(ports, scanPath, options);
@@ -66,6 +66,9 @@ export { ARCH_RULES, CLEAN_CODE_RULES, computeFeatureHealth, computeReadiness, i
 export type { ProgressReport } from './domain/progress';
 export { ALL_RULES } from './domain/rules/run';
 export * from './domain/types';
+export { blocks, confidenceOf, needsReview } from './domain/confidence';
+export { groupFindings, judge, weightOf } from './domain/verdict';
+export type { FindingGroup, Limit, Proof, ProofId, ProofStatus, Verdict, VerdictState, Weight } from './domain/verdict';
 export { openInBrowser } from './infrastructure/browser';
 export { startWatcher } from './infrastructure/watcher';
 export { violationEdges } from './presentation/viewer';

@@ -1,4 +1,7 @@
 import * as path from 'path';
+import { blocks } from '../../domain/confidence';
+import { FileNode, SourceVersion } from '../../domain/types';
+import { isBlindSpot, judge, Limit, ProofId, ProofStatus, publishingFindings, Verdict } from '../../domain/verdict';
 import { MessageKey, t } from '../../shared/i18n';
 import { Command, Ports } from '../ports';
 import { ScanOutcome, scanProject } from '../scan';
@@ -9,8 +12,8 @@ import { releaseSteps } from './release';
  * `autopsia verify` — reúne la evidencia que el análisis estático no puede dar
  * solo: comprueba tipos, lint y tests con las herramientas del propio proyecto.
  */
-export type StepId = 'scan' | 'types' | 'lint' | 'tests' | 'finish' | 'plan' | 'build' | 'flows';
-export type StepStatus = 'passed' | 'failed' | 'missing' | 'not-applicable';
+export type StepId = ProofId;
+export type StepStatus = ProofStatus;
 export type VerifyVerdict = 'passed' | 'incomplete' | 'failed';
 
 export interface VerifyStep {
@@ -26,6 +29,12 @@ export interface VerifyReport {
   root: string;
   verdict: VerifyVerdict;
   steps: VerifyStep[];
+  /** Versión del código para la que vale. */
+  source?: SourceVersion;
+  /** Hallazgos agrupados y estado final; ausente si no se pudo analizar. */
+  judgement?: Verdict;
+  /** Lo que no cubre ni siquiera un «Listo» */
+  limits: Limit[];
 }
 
 export interface VerifyOptions {
@@ -34,6 +43,8 @@ export interface VerifyOptions {
   timeoutSeconds?: number;
   /** Añade lo que hace falta para publicar: plan, nada a medias, compilación y flujos. */
   release?: boolean;
+  /** Se llama al empezar cada comprobación, para enseñar el avance. */
+  onStep?: (id: StepId) => void;
 }
 
 export type RunStep = (id: StepId, commands: Command[], reason: MessageKey, status?: StepStatus) => Promise<VerifyStep>;
@@ -43,20 +54,25 @@ const OUTPUT_LINES = 20;
 
 function scanStep(outcome: ScanOutcome): VerifyStep {
   if (!outcome.ok) return { id: 'scan', status: 'failed', detail: outcome.error.message.trim() };
-  const { violations, tolerated, analysis } = outcome.result;
-  const errors = violations.filter((v) => v.severity === 'error').length;
-  const params = { p0: errors, p1: violations.length - errors, p2: tolerated?.length ?? 0 };
-  if (errors > 0) return { id: 'scan', status: 'failed', detail: t('verify.scanDetail', params) };
-  return analysis?.complete
-    ? { id: 'scan', status: 'passed', detail: t('verify.scanDetail', params) }
-    : { id: 'scan', status: 'missing', detail: t('verify.scanIncomplete', params) };
+  const { result } = outcome;
+  const found = publishingFindings(result);
+  const blocking = found.filter(blocks).length;
+  const params = { p0: blocking, p1: found.length - blocking, p2: result.tolerated?.length ?? 0 };
+  if (blocking > 0) return { id: 'scan', status: 'failed', detail: t('verify.scanDetail', params) };
+  return result.analysis?.issues.some(isBlindSpot)
+    ? { id: 'scan', status: 'missing', detail: t('verify.scanIncomplete', params) }
+    : { id: 'scan', status: 'passed', detail: t('verify.scanDetail', params) };
 }
 
-/** Unos tests en verde no son evidencia si parte de ellos no puede fallar. */
+const HOLLOW = new Set(['rule.testNoAssert', 'rule.testTautology', 'rule.testWeak', 'rule.testSwallowed', 'rule.testConditional', 'rule.testAssertsMock']);
+
+/** Unos tests en verde no son evidencia si la mayoría de ellos no puede fallar. */
 function weighTests(step: VerifyStep, outcome: ScanOutcome): VerifyStep {
-  const hollow = outcome.ok ? outcome.result.violations.filter((v) => v.rule === 'test-quality').length : 0;
-  if (step.status !== 'passed' || hollow === 0) return step;
-  return { ...step, status: 'missing', detail: t('verify.hollowTests', { p0: step.detail, p1: hollow }) };
+  if (step.status !== 'passed' || !outcome.ok) return step;
+  const hollow = outcome.allViolations.filter((violation) => HOLLOW.has(violation.diagnostic?.message.code ?? '')).length;
+  const total = outcome.tests.reduce((sum: number, { testCount = 0 }: FileNode) => sum + testCount, 0);
+  const detail = t('verify.testCount', { p0: step.detail, p1: total, p2: hollow });
+  return hollow * 2 > total ? { ...step, status: 'missing', detail: t('verify.hollowTests', { p0: step.detail, p1: hollow }) } : { ...step, detail };
 }
 
 const lastLines = (output: string): string => output.trimEnd().split('\n').slice(-OUTPUT_LINES).join('\n');
@@ -86,18 +102,28 @@ export async function verifyProject(ports: Ports, scanPath: string, options: Ver
   const where = { root, timeoutSeconds: options.timeoutSeconds ?? DEFAULT_TIMEOUT_SECONDS };
   const tools = findProjectTools(ports.openFolder(root), options);
 
-  const step: RunStep = async (id, commands, reason, status = 'missing') =>
-    commands.length > 0 ? runStep(ports, id, commands, where) : { id, status, detail: t(reason) };
+  const step: RunStep = async (id, commands, reason, status = 'missing') => {
+    if (commands.length === 0) return { id, status, detail: t(reason) };
+    options.onStep?.(id);
+    return runStep(ports, id, commands, where);
+  };
 
+  options.onStep?.('scan');
   const outcome = scanProject(ports, root, { config: options.config, tsconfig: options.tsconfig, detect: options.release });
   const [types, lint, tests] = await Promise.all([
     tools.usesTypescript
       ? step('types', tools.types, 'verify.missingTypes')
       : step('types', tools.types, 'verify.notApplicable', 'not-applicable'),
-    step('lint', tools.lint, 'verify.missingLint'),
+    tools.usesLinter
+      ? step('lint', tools.lint, 'verify.missingLint')
+      : step('lint', tools.lint, 'verify.noLinter', 'not-applicable'),
     step('tests', tools.tests, 'verify.missingTests'),
   ]);
   const basic = [scanStep(outcome), types, lint, weighTests(tests, outcome)];
-  const steps = options.release ? [...basic, ...await releaseSteps(ports, { root, scan: outcome, basic, run: step })] : basic;
-  return { schemaVersion: 1, root, verdict: verdictOf(steps), steps };
+  const release = options.release ? await releaseSteps(ports, { root, scan: outcome, basic, run: step }) : { steps: [], limits: [] };
+  const steps = [...basic, ...release.steps];
+  return {
+    schemaVersion: 1, root, verdict: verdictOf(steps), steps, limits: release.limits,
+    ...(outcome.ok && { source: outcome.result.source, judgement: judge(outcome.result, steps) }),
+  };
 }

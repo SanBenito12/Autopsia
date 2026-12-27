@@ -57,7 +57,7 @@ function runInit(root: string, opts: WriteOptions & { preset?: string }): number
   if (opts.preset !== undefined && !preset) return reject(t('init.invalidPreset'));
 
   console.log(chalk.gray(t('init.inspect', { p0: root })));
-  const { status, configPath, config, example } = initProject(root, opts.force, { preset, dryRun: opts.dryRun });
+  const { status, configPath, config, hasNoLayers } = initProject(root, opts.force, { preset, dryRun: opts.dryRun });
   if (!config) {
     console.error(chalk.red(t('init.exists', { p0: configPath })));
     console.error(chalk.gray(t('init.forceHint')));
@@ -68,7 +68,7 @@ function runInit(root: string, opts: WriteOptions & { preset?: string }): number
     root,
     configPath,
     config,
-    isExample: example === true,
+    hasNoLayers: hasNoLayers === true,
     isDryRun,
     hasPrevious: isDryRun && fs.existsSync(configPath),
     showsPolicy: isDryRun || preset !== undefined,

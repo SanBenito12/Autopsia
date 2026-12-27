@@ -4,6 +4,7 @@ import { validateConfig } from '../domain/config-validation';
 import { computeAnalysisCoverage } from '../domain/coverage';
 import { computeHealth } from '../domain/health';
 import { computeReadiness } from '../domain/readiness';
+import { LAYER_RULES } from '../domain/readiness/rule-groups';
 import { runRules } from '../domain/rules/run';
 import { detectConfigSmells, detectSourceGaps } from '../domain/smells';
 import { AnalysisIssue, AutopsiaConfig, FileNode, ScanResult, Violation } from '../domain/types';
@@ -42,7 +43,7 @@ export interface ScanSuccess {
   result: ScanResult;
   config: AutopsiaConfig;
   configPath: string;
-  /** Capas supuestas porque no hay configuración: detectadas en las carpetas o solo de ejemplo. */
+  /** Capas supuestas porque no hay configuración: detectadas en las carpetas, o ninguna. */
   proposal?: Proposal;
   /** Todas las violaciones no suprimidas, incluidas las toleradas por el baseline. */
   allViolations: Violation[];
@@ -52,7 +53,7 @@ export interface ScanSuccess {
   backend: FileNode[];
 }
 
-type Proposal = 'detected' | 'example';
+type Proposal = 'detected' | 'no-layers';
 
 interface ScanFailure {
   ok: false;
@@ -72,9 +73,9 @@ const fail = (code: ScanErrorCode, message: string, extra: Partial<ScanError> = 
   ({ ok: false, error: { code, message, ...extra } });
 
 function proposeConfig(ports: Ports, root: string): LoadedConfig | ScanFailure {
-  const { config, configPath, example } = initProject(ports, root, false, { dryRun: true });
+  const { config, configPath, hasNoLayers } = initProject(ports, root, false, { dryRun: true });
   if (!config) return fail('missing-config', t('cli.missingConfig', { p0: root }), { configPath });
-  return { ok: true, config, configPath, proposal: example ? 'example' : 'detected' };
+  return { ok: true, config, configPath, proposal: hasNoLayers ? 'no-layers' : 'detected' };
 }
 
 /** Comprueba todo lo que el usuario puede corregir antes de empezar a analizar. */
@@ -107,6 +108,10 @@ function countByLayer(graph: FileNode[], config: AutopsiaConfig): Record<string,
   return Object.fromEntries(config.layers.map(({ name }) => [name, graph.filter((node) => node.layer === name).length]));
 }
 
+/** Nadie ha dicho que quiera estas capas: lo que las contradice se sugiere, no se exige. */
+const withoutDemands = (violations: Violation[]): Violation[] =>
+  violations.map((violation) => LAYER_RULES.has(violation.rule) ? { ...violation, confidence: 'suggestion', severity: 'warning' } : violation);
+
 export function scanProject(ports: Ports, scanPath: string, opts: ScanProjectOptions = {}): ScanOutcome {
   const { openFolder, analyzer } = ports;
   const root = path.resolve(scanPath);
@@ -118,7 +123,8 @@ export function scanProject(ports: Ports, scanPath: string, opts: ScanProjectOpt
   opts.onScanStart?.(root);
   const { graph, outside, inventory, issues } = analyzer.analyze(root, config, opts.tsconfig);
   const backend = config.backend ? analyzer.readRoutes(path.resolve(root, config.backend)) : [];
-  const found = runRules(graph, config, { outside, backend });
+  const evaluated = runRules(graph, config, { outside, backend });
+  const found = proposal ? withoutDemands(evaluated) : evaluated;
   // Comentarios autopsia-ignore: las suprimidas solo se cuentan
   const allViolations = found.filter((v) => !v.suppressed);
   const suppressedCount = found.length - allViolations.length;
@@ -130,9 +136,11 @@ export function scanProject(ports: Ports, scanPath: string, opts: ScanProjectOpt
     : { fresh: allViolations, tolerated: undefined };
 
   const filesByLayer = countByLayer(graph, config);
+  const source = ports.sourceVersion(root);
   const result: Omit<ScanResult, 'readiness'> = {
     scannedAt: new Date().toISOString(),
     root,
+    ...(source && { source }),
     totalFiles: graph.length,
     filesByLayer,
     violations,

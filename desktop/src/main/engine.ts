@@ -68,13 +68,13 @@ function doctor(root: string, lang: Lang): DoctorView {
 const presetOption = (preset: InitPreset) => (preset === 'auto' ? undefined : preset);
 
 function initPreview(root: string, preset: InitPreset): InitPreview {
-  const { config, configPath, example } = initProject(root, false, { preset: presetOption(preset), dryRun: true });
+  const { config, configPath, hasNoLayers } = initProject(root, false, { preset: presetOption(preset), dryRun: true });
   if (!config) throw new Error(`No configuration could be generated for ${root}`);
   return {
     configExists: fs.existsSync(configPath),
     configPath,
     json: JSON.stringify(config, null, 2),
-    example: example === true,
+    hasNoLayers: hasNoLayers === true,
     coverage: measureConfigCoverage(root, config),
   };
 }

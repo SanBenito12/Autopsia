@@ -7,7 +7,7 @@ import { checkTests } from '../src/application/test-strength';
 import { Command, CommandResult, Ports } from '../src/application/ports';
 import { analyzer } from '../src/infrastructure/analyzer';
 import { runCommand } from '../src/infrastructure/command-runner';
-import { changedFiles } from '../src/infrastructure/git';
+import { changedFiles, sourceVersion } from '../src/infrastructure/git';
 import { openFolder } from '../src/infrastructure/project-folder';
 import { openSandbox } from '../src/infrastructure/sandbox';
 import { applyChange } from '../src/domain/test-strength';
@@ -154,7 +154,7 @@ describe('archivos cambiados según Git', () => {
 });
 
 describe('autopsia tests', () => {
-  const real: Ports = { openFolder, analyzer, runCommand, openSandbox, changedFiles };
+  const real: Ports = { openFolder, analyzer, runCommand, openSandbox, changedFiles, sourceVersion };
   /** Responde como lo harían los tests, según el código que haya en la copia. */
   const answering = (answer: (code: string, command: Command) => Partial<CommandResult>): Ports => ({
     ...real,

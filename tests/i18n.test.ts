@@ -97,8 +97,8 @@ describe('localized presentation and v0.4 compatibility', () => {
       expect(result.stdout).toContain(lang === 'en' ? 'Detected layers' : 'Capas detectadas');
     }
     fs.writeFileSync(path.join(root, 'autopsia.config.json'), '{}');
-    expect(run(['scan', root]).stderr).toContain('"layers" must contain at least one layer');
-    expect(run(['scan', root, '--lang', 'es']).stderr).toContain('"layers" debe contener al menos una capa');
+    expect(run(['scan', root]).stderr).toContain('"layers" must be a list');
+    expect(run(['scan', root, '--lang', 'es']).stderr).toContain('"layers" debe ser una lista');
   });
   it('produces equal canonical JSON and CI decisions across languages, including a v1 baseline', { timeout: 60000 }, () => {
     const root = workspace();

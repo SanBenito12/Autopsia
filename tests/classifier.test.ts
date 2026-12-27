@@ -17,6 +17,12 @@ describe('classifier', () => {
     expect(classifyFile('src/presentation/hooks/useAuth.ts', config)).toBe('presentation');
   });
 
+  it('con ./ la carpeta tiene que estar en la raíz', () => {
+    const config = configWith(['./prisma/*'], 'composition');
+    expect(classifyFile('prisma/seed.ts', config)).toBe('composition');
+    expect(classifyFile('src/services/prisma/client.ts', config)).toBeNull();
+  });
+
   it('matchea patrón sin * como substring de la ruta', () => {
     const config = configWith(['src/domain'], 'domain');
     expect(classifyFile('src/domain/entities/User.ts', config)).toBe('domain');

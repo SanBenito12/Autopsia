@@ -129,6 +129,10 @@ function mockedSubjects(sf: SourceFile): Fact[] {
   });
 }
 
+/** Pruebas que se ejecutan: las desactivadas no cuentan. */
+export const countTests = (sf: SourceFile): number =>
+  testCases(sf).filter((test) => isCase(test) && !SKIPPED.test(test.callee)).length;
+
 /** Tests que salen en verde sin demostrar que el código funciona. */
 export function testQualityFacts(sf: SourceFile, imports: AssertingImports): Fact[] {
   const cases = testCases(sf);

@@ -102,7 +102,7 @@ function InitPanel({ t, root, overwrite, onCreated, toast }: InitPanelProps) {
             <p className="warnline">{t('initNoFiles')}</p>
           ) : (
             <>
-              {preview.example && <p className="warnline">{t('exampleWarning')}</p>}
+              {preview.hasNoLayers && <p className="warnline">{t('noLayersNotice')}</p>}
               <pre className="json mono selectable">{preview.json}</pre>
               <button className="btn primary" onClick={create} disabled={busy}>{overwrite ? t('overwriteConfig') : t('createConfig')}</button>
             </>

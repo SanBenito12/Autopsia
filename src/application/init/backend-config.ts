@@ -1,10 +1,11 @@
+import * as path from 'path';
 import { AutopsiaConfig, ContractConfig, LayerConfig } from '../../domain/types';
 import { t } from '../../shared/i18n';
 import { ProjectFolder } from '../ports';
 import { detectPackageJsonDataAccess, installedPackages } from './data-access';
 import { compositionOf, directionsOf, extendPresentation, FolderLayer, layersFrom, patternsOf, SHARED_FOLDERS } from './folder-layers';
 import { detectLayers } from './layer-detection';
-import { buildConfig, exampleConfig, LAYERED_DIRECTIONS, withDirections } from './layered-config';
+import { buildConfig, LAYERED_DIRECTIONS, withDirections } from './layered-config';
 
 /** Frameworks cuyas rutas sabe leer el motor. */
 const READABLE = ['hono', '@hono/zod-openapi', 'express'];
@@ -17,26 +18,34 @@ interface BackendLayer extends FolderLayer {
   loose?: string[];
 }
 
+/** Lo que está fuera de `src/` y prepara o acompaña a la API: semillas, migraciones, scripts. */
+const TOOLING_FOLDERS = ['prisma', 'scripts', 'seeds', 'migrations', 'drizzle', 'test', 'tests'];
+
 const LAYERS: BackendLayer[] = [
   { name: 'routes', folders: ['routes', 'routers', 'router', 'controllers', 'handlers', 'endpoints', 'api'],
-    suffixes: ['route', 'routes', 'router', 'controller', 'controllers', 'handler', 'handlers'],
+    suffixes: ['route', 'routes', 'router', 'controller', 'controllers', 'handler', 'handlers', 'gateway', 'resolver'],
     allowed: ['middleware', 'services', 'schemas', 'domain', 'shared'] },
-  { name: 'jobs', folders: ['jobs', 'workers', 'queues', 'cron', 'tasks', 'consumers', 'subscribers'], suffixes: ['job', 'worker', 'cron'],
+  { name: 'jobs', folders: ['jobs', 'workers', 'queues', 'cron', 'tasks', 'consumers', 'subscribers', 'listeners', 'processors'],
+    suffixes: ['job', 'worker', 'cron', 'processor', 'listener', 'consumer', 'scheduler', 'subscriber'],
     allowed: ['services', 'schemas', 'domain', 'shared'] },
-  { name: 'middleware', folders: ['middleware', 'middlewares'], suffixes: ['middleware', 'guard', 'interceptor'],
+  { name: 'middleware', folders: ['middleware', 'middlewares', 'guards', 'interceptors', 'filters', 'pipes', 'decorators', 'strategies'],
+    suffixes: ['middleware', 'guard', 'interceptor', 'filter', 'pipe', 'decorator', 'strategy'],
     allowed: ['services', 'schemas', 'domain', 'shared'] },
-  { name: 'services', folders: ['services', 'application', 'usecases', 'use-cases'], suffixes: ['service', 'services', 'usecase'],
+  { name: 'services', folders: ['services', 'application', 'usecases', 'use-cases', 'providers', 'integrations', 'clients'],
+    suffixes: ['service', 'services', 'usecase', 'use-case', 'provider', 'loader', 'helper', 'helpers', 'util', 'utils', 'client', 'queue'],
     allowed: ['repositories', 'database', 'schemas', 'domain', 'shared'] },
   { name: 'repositories', folders: ['repositories', 'repository', 'data', 'persistence', 'infrastructure', 'infra'], suffixes: ['repository', 'repo'],
     allowed: ['database', 'schemas', 'domain', 'shared'] },
   { name: 'database', folders: ['db', 'database', 'prisma', 'drizzle', 'models'], suffixes: ['model', 'entity'], allowed: ['domain', 'shared'] },
   // drizzle-zod crea los esquemas a partir de las tablas.
-  { name: 'schemas', folders: ['schemas', 'schema', 'validators', 'validations', 'dto', 'dtos'], suffixes: ['schema', 'schemas', 'dto', 'validator', 'validation'],
+  { name: 'schemas', folders: ['schemas', 'schema', 'validators', 'validations', 'dto', 'dtos'], suffixes: [
+    'schema', 'schemas', 'dto', 'validator', 'validation', 'interface', 'interfaces', 'type', 'types', 'enum', 'enums',
+    'constant', 'constants', 'event', 'events', 'mapper', 'mappers'],
     allowed: ['database', 'domain', 'shared'] },
   { name: 'domain', folders: ['domain', 'core', 'entities'], suffixes: [], allowed: [] },
   { name: 'shared', folders: SHARED_FOLDERS, suffixes: [], loose: ['env', 'logger', 'errors', 'bindings', 'context'], allowed: [] },
 ];
-const COMPOSITION = { folders: ['app', 'di', 'loaders', 'bootstrap'], entry: /^(app|main|index|server|worker|instrument)\.[cm]?[jt]sx?$/i };
+const COMPOSITION = { folders: ['app', 'di', 'loaders', 'bootstrap'], entry: /^(app|main|index|server|worker|instrument)(\.module)?\.[cm]?[jt]sx?$/i };
 const HTTP_FOLDERS = ['http', ...LAYERS.filter(({ name }) => ['routes', 'middleware', 'schemas'].includes(name)).flatMap(({ folders }) => folders)];
 /** Quién puede encargarse de los datos: sin ninguno, prohibírselo a las rutas no les dejaría un camino correcto. */
 const DATA_OWNERS = ['services', 'repositories'];
@@ -54,22 +63,39 @@ const filesUnder = (project: ProjectFolder, folder: string): string[] => [
   ...project.folders(folder).flatMap((name) => filesUnder(project, `${folder}/${name}`).map((file) => `${name}/${file}`)),
 ];
 
+/** Un handler de Nest atiende eventos, no peticiones: es lógica del módulo. */
+const NEST_HANDLERS = ['handler', 'handlers'];
+
+/** Cómo aparece un sufijo en la carpeta: `users.service.ts`, `service.ts` o `v1/service.ts`. La extensión evita confundirlo con `users.service.interface.ts`. */
+function suffixPatterns(files: string[], suffix: string): string[] {
+  const extensions = [...new Set(files.map((file) => path.extname(file)).filter((extension) => /^\.[cm]?[jt]sx?$/.test(extension)))];
+  return extensions.flatMap((extension) => {
+    const name = suffix + extension;
+    return [
+      ...(files.some((file) => file.endsWith(`.${name}`)) ? [`*.${name}`] : []),
+      ...(files.includes(name) ? [name] : []),
+      ...(files.some((file) => file.endsWith(`/${name}`)) ? [`*/${name}`] : []),
+    ];
+  });
+}
+
 /** Proyectos por módulos (`users/users.service.ts`): la capa la dice el nombre del archivo. */
 function addModules(project: ProjectFolder, prefix: string, layers: LayerConfig[]): LayerConfig[] {
   const known = new Set([...LAYERS.flatMap(({ folders }) => folders), ...COMPOSITION.folders, 'node_modules', 'test', 'tests']);
   const modules = project.folders(prefix.slice(0, -1)).filter((name) => prefix !== '' && !known.has(name));
-  return LAYERS.flatMap(({ name, suffixes }) => {
-    const found = modules.flatMap((folder) => {
-      const files = filesUnder(project, `${prefix}${folder}`);
-      return suffixes.flatMap((suffix) => [
-        ...(files.some((file) => file.includes(`.${suffix}.`)) ? [`${prefix}${folder}/*.${suffix}.*`] : []),
-        ...(files.some((file) => file.startsWith(`${suffix}.`)) ? [`${prefix}${folder}/${suffix}.*`] : []),
-        ...(files.some((file) => file.includes(`/${suffix}.`)) ? [`${prefix}${folder}/*/${suffix}.*`] : []),
-      ]);
-    });
-    const patterns = [...(layers.find((layer) => layer.name === name)?.patterns ?? []), ...found];
+  const patternsFor = (suffixes: string[]) => modules.flatMap((folder) => {
+    const files = filesUnder(project, prefix + folder);
+    return suffixes.flatMap((suffix) => suffixPatterns(files, suffix).map((pattern) => `${prefix}${folder}/${pattern}`));
+  });
+  const isNest = installedPackages(project).has('@nestjs/core');
+  const named = LAYERS.flatMap(({ name, suffixes }) => {
+    const own = isNest ? suffixes.filter((suffix) => !NEST_HANDLERS.includes(suffix)) : suffixes;
+    const handlers = isNest && name === 'services' ? NEST_HANDLERS : [];
+    const patterns = [...(layers.find((layer) => layer.name === name)?.patterns ?? []), ...patternsFor([...own, ...handlers])];
     return patterns.length > 0 ? [{ name, patterns }] : [];
   });
+  const wiring = isNest ? patternsFor(['module']) : [];
+  return wiring.length > 0 ? [...named, { name: 'composition', patterns: wiring }] : named;
 }
 
 /** API pequeña con todo en la raíz: `src/routes.ts`, `src/db.ts`, `src/env.ts`. */
@@ -114,9 +140,21 @@ function layeredBackend(project: ProjectFolder, prefix: string): Pick<AutopsiaCo
   };
 }
 
+/** Los módulos de Nest y lo que rodea a la API conectan piezas: son composición, no una capa más. */
+function joinComposition(project: ProjectFolder, prefix: string, layers: LayerConfig[]): LayerConfig[] {
+  const wiring = layers.find((layer) => layer.name === 'composition')?.patterns ?? [];
+  const [entry] = compositionOf(project, prefix, COMPOSITION);
+  const outside = prefix ? patternsOf(project, '', TOOLING_FOLDERS).map((pattern) => `./${pattern}`) : [];
+  const patterns = [...(entry?.patterns ?? []), ...wiring, ...outside];
+  const others = layers.filter((layer) => layer.name !== 'composition');
+  if (!entry && patterns.length === 0) return others;
+  return [...others, { name: 'composition', ...(patterns.length > 0 && { patterns }), ...(entry?.files && { files: entry.files }) }];
+}
+
 function folderBackend(project: ProjectFolder, prefix: string): Pick<AutopsiaConfig, 'layers' | 'noDirectDataAccessIn'> | undefined {
-  const layers = addLooseFiles(project, prefix, addModules(project, prefix, layersFrom(project, prefix, LAYERS)));
-  const all = [...layers, ...compositionOf(project, prefix, COMPOSITION)];
+  const named = addModules(project, prefix, layersFrom(project, prefix, LAYERS));
+  const layers = addLooseFiles(project, prefix, named);
+  const all = joinComposition(project, prefix, [...layers, ...named.filter((layer) => layer.name === 'composition')]);
   if (all.length === 0) return undefined;
   const names = layers.map((layer) => layer.name);
   const { domainForbidden } = detectPackageJsonDataAccess(project);
@@ -132,12 +170,6 @@ export function buildBackendConfig(project: ProjectFolder): AutopsiaConfig {
   const prefix = sourcePrefix(project);
   const hasDomain = detectLayers(project).some((layer) => layer.name === 'domain');
   const found = hasDomain ? layeredBackend(project, prefix) : folderBackend(project, prefix);
-  const base = found ? { ...buildConfig([], project), ...found } : exampleConfig(project);
   const contracts = defaultContracts(project);
-  return {
-    ...base,
-    ...(contracts && { contracts }),
-    // Un test que no comprueba nada da una seguridad falsa: en una API nueva debe frenar el CI.
-    rules: { ...base.rules, 'test-quality': 'error' },
-  };
+  return { ...buildConfig([], project), ...found, ...(contracts && { contracts }) };
 }
