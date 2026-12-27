@@ -2,18 +2,17 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { spawnSync } from 'child_process';
 import { diagnose } from '../src/api';
 import { matchingLayers } from '../src/domain/classifier';
 import { validateConfig } from '../src/domain/config-validation';
 import { AutopsiaConfig } from '../src/domain/types';
 import { buildGraph } from '../src/infrastructure/scanner';
 import { loadTsconfig } from '../src/infrastructure/tsconfig';
+import { runCli } from './setup/cli';
 let root: string;
 const config: AutopsiaConfig = { layers: [{ name: 'app', files: ['App.tsx'] }], dataAccessModules: [], noDirectDataAccessIn: [], strict: true };
 function write(file: string, value: unknown) { const dest = path.join(root, file); fs.mkdirSync(path.dirname(dest), { recursive: true }); fs.writeFileSync(dest, typeof value === 'string' ? value : JSON.stringify(value)); }
-const cli = path.resolve('src/index.ts');
-const run = (args: string[]) => spawnSync(process.execPath, ['--import', 'tsx', cli, ...args], { encoding: 'utf8', cwd: process.cwd(), env: { ...process.env, FORCE_COLOR: '0' } });
+const run = (args: string[]) => runCli(args);
 beforeEach(() => { root = fs.mkdtempSync(path.join(os.tmpdir(), 'autopsia-doctor-')); write('App.tsx', 'export const App = 1;'); write('autopsia.config.json', config); });
 afterEach(() => fs.rmSync(root, { recursive: true, force: true }));
 

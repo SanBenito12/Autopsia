@@ -1,20 +1,8 @@
-import { spawnSync } from 'child_process';
-import * as path from 'path';
 import { describe, expect, it } from 'vitest';
 import { SAMPLE_APP } from './helpers';
+import { runCli } from './setup/cli';
 
-const CLI = path.resolve(__dirname, '../src/index.ts');
-
-function runScan(args: string[] = []): { status: number | null; stdout: string } {
-  // `node --import tsx` evita que el binario de tsx abra un socket IPC, lo que
-  // hace esta prueba estable también en CI y sandboxes restringidos.
-  const res = spawnSync(process.execPath, ['--import', 'tsx', CLI, 'scan', ...args], {
-    cwd: SAMPLE_APP,
-    encoding: 'utf-8',
-    env: { ...process.env, FORCE_COLOR: '0' },
-  });
-  return { status: res.status, stdout: res.stdout };
-}
+const runScan = (args: string[] = []) => runCli(['scan', ...args], { cwd: SAMPLE_APP });
 
 describe('autopsia scan sin argumento', () => {
   it('usa el directorio actual y produce el mismo reporte que "scan ."', { timeout: 60_000 }, () => {

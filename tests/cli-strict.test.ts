@@ -1,10 +1,9 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { spawnSync } from 'child_process';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { runCli } from './setup/cli';
 
-const cli = path.resolve(__dirname, '../src/index.ts');
 let root: string;
 const config = { strict: true, layers: [{ name: 'ui', patterns: ['src/*'] }], dataAccessModules: ['axios'], noDirectDataAccessIn: ['ui'] };
 function write(file: string, text: string): void {
@@ -12,9 +11,7 @@ function write(file: string, text: string): void {
   fs.mkdirSync(path.dirname(dest), { recursive: true });
   fs.writeFileSync(dest, text);
 }
-function scan(...args: string[]) {
-  return spawnSync(process.execPath, ['--import', 'tsx', cli, 'scan', root, ...args], { encoding: 'utf8', env: { ...process.env, FORCE_COLOR: '0' } });
-}
+const scan = (...args: string[]) => runCli(['scan', root, ...args]);
 beforeEach(() => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), 'autopsia-cli-strict-'));
   write('autopsia.config.json', JSON.stringify(config));

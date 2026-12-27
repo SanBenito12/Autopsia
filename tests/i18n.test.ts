@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { spawnSync } from 'child_process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -10,14 +9,12 @@ import { computeAnalysisCoverage } from '../src/domain/coverage';
 import { runRules } from '../src/domain/rules/run';
 import { en, es, present, setLocale } from '../src/shared/i18n';
 import { loadGraph, SAMPLE_APP } from './helpers';
+import { runCli } from './setup/cli';
 import type { ScanResult } from '../src/domain/types';
 
-const cli = path.resolve(__dirname, '../src/index.ts');
 const previous: ScanResult = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/v0.4-report.json'), 'utf8'));
 const temp: string[] = [];
-const run = (args: string[], cwd = SAMPLE_APP) => spawnSync(process.execPath, ['--import', 'tsx', cli, ...args], {
-  cwd, encoding: 'utf8', env: { ...process.env, FORCE_COLOR: '0' },
-});
+const run = (args: string[], cwd = SAMPLE_APP) => runCli(args, { cwd });
 function workspace() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'autopsia-language-'));
   fs.cpSync(SAMPLE_APP, dir, { recursive: true });

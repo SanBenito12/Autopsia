@@ -70,7 +70,7 @@
     {
       "name": "tooling",
       "patterns": ["scripts/*"],
-      "files": ["desktop/electron.vite.config.ts", "docs/benchmark.cjs"],
+      "files": ["desktop/electron.vite.config.ts", "docs/benchmark.cjs", "vitest.config.mts"],
       "allowedDependencies": ["composition"]
     }
   ],

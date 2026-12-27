@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './cli/compile-cache';
 import { isLocale, requestedLanguage, systemLanguage } from './cli/language';
 import { VERSION } from './cli/output';
 import { createProgram, reportFailure } from './cli/program';

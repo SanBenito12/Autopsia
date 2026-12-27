@@ -28,7 +28,7 @@
     "build": "tsc && node scripts/build.cjs",
     "prepare": "npm run build",
     "test:package": "node scripts/test-package.cjs",
-    "test": "vitest run --testTimeout=30000",
+    "test": "vitest run",
     "prepublishOnly": "npm run build && npm test && npm run test:package",
     "scan:self": "tsx src/index.ts scan . --ci --max-warnings 0",
     "scan:fixture": "tsx src/index.ts scan fixtures/sample-app --config fixtures/sample-app/autopsia.config.json",
