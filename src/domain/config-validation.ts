@@ -103,6 +103,7 @@ function configProblems(config: AutopsiaConfig): Problems {
     ...ruleProblems(config.rules),
     ...check(isOptional(config.contracts, (list) => Array.isArray(list) && list.every(isValidContract)), 'config.contracts'),
     ...check(isOptional(config.features, areValidFeatures), 'config.features'),
+    ...check(isOptional(config.backend, isText), 'config.backend'),
   ];
 }
 

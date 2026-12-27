@@ -65,6 +65,8 @@ export interface AutopsiaConfig {
   ignore?: string[];
   /** Lo que deben cumplir las rutas de Hono o Express. */
   contracts?: ContractConfig[];
+  /** Carpeta del backend, si está en otro proyecto: sirve para comprobar a qué rutas llama la app. */
+  backend?: string;
   /** Severidad por regla. Si se omite, todas corren como "error". */
   rules?: Record<string, RuleLevel>;
   /** Fuerza la plataforma. Si se omite, se deduce del package.json más cercano a cada archivo. */
@@ -143,6 +145,10 @@ export interface RouteEvidence {
   /** Datos de la petición que se usan sin pasar por un esquema. */
   unvalidated: InputSource[];
   suppressedRules?: string[];
+  /** El parámetro solo acepta ciertos valores (`:id{[0-9]+}`), así que no tapa a las rutas siguientes. */
+  isSelective?: boolean;
+  /** Quien atiende la ruta comprueba dentro quién llama. */
+  checksCaller?: boolean;
 }
 
 /** Un router que cuelga de otro: `app.route('/users', users)`. */
@@ -151,6 +157,31 @@ export interface MountEvidence {
   target: RouterId;
   path: string;
   middleware: MiddlewareUse[];
+}
+
+/** Petición de la app a su API: `fetch(`${BASE}/orders/${id}`)`. */
+export interface ApiCall {
+  /** '*' cuando el método se decide al ejecutar */
+  method: string;
+  /** Sin query; cada valor interpolado queda como `:param` */
+  path: string;
+  line: number;
+  suppressedRules?: string[];
+}
+
+export interface RegisteredScreen {
+  name: string;
+  /** Componente que la dibuja y archivo del que se importa */
+  component?: string;
+  file?: string;
+}
+
+/** Pantallas que un archivo registra en React Navigation y a cuáles navega. */
+export interface ScreenLinks {
+  registered: RegisteredScreen[];
+  /** Hay pantallas cuyo nombre solo se conoce al ejecutar: no se puede afirmar que falte alguna. */
+  hasUnknown: boolean;
+  visited: { name: string; line: number; suppressedRules?: string[] }[];
 }
 
 export interface FileNode {
@@ -169,9 +200,11 @@ export interface FileNode {
   suppressions?: FileSuppressions;
   /** Solo presente si el AST tiene hallazgos de calidad de React Native */
   codeFacts?: CodeFact[];
-  /** Rutas HTTP del archivo. Solo se buscan si la configuración declara contratos. */
+  /** Rutas HTTP que publica el archivo */
   routes?: RouteEvidence[];
   mounts?: MountEvidence[];
+  apiCalls?: ApiCall[];
+  screens?: ScreenLinks;
 }
 
 export type CodeFactKind =
@@ -245,7 +278,21 @@ export type CodeFactKind =
   | 'test-mocked-subject'
   | 'test-swallowed'
   | 'test-conditional'
-  | 'test-asserts-mock';
+  | 'test-asserts-mock'
+  | 'unchecked-response'
+  | 'leaked-password'
+  | 'raw-text'
+  | 'undeclared-package'
+  | 'missing-permission'
+  | 'missing-usage-text'
+  | 'missing-env'
+  | 'missing-expo-env'
+  | 'promise-response'
+  | 'empty-handler'
+  | 'placeholder-handler'
+  | 'inert-control'
+  | 'dev-url'
+  | 'debug-signing';
 
 export type CleanArchVerdict = 'verified' | 'partial' | 'unverified' | 'failing';
 

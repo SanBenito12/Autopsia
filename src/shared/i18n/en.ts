@@ -1,7 +1,9 @@
 import { RUN } from './command';
+import { deliveryEn } from './delivery-en';
 import { MessageKey } from './es';
 
 export const en: Record<MessageKey, string> = {
+  ...deliveryEn,
   "rule.consoleInWeb": "{p0} call left in production code",
   "rule.consoleInWebHint": "It exposes internal data in the user's browser console; remove it or use a development-only logger",
   "rule.cleartextHttpWeb": "Insecure cleartext HTTP URL ({p0}) in production code",
@@ -233,6 +235,8 @@ export const en: Record<MessageKey, string> = {
   "cli.noBaseline": "Ignore the existing baseline for this scan",
   "cli.compareError": "✖ Could not compare: {p0}",
   "cli.missingPath": "✖ Path does not exist: {p0}",
+  "config.backend": "\"backend\" must be the path to the backend folder",
+  "cli.missingBackend": "The folder set in \"backend\" does not exist: {p0}",
   "cli.missingConfig": "✖ No autopsia.config.json found in {p0}",
   "cli.initHint": "  Check it anyway with the detected layers, and save them if they fit:",
   "cli.readError": "✖ Could not read config: {p0}",

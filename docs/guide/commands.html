@@ -36,7 +36,7 @@
 <nav id="pages" aria-label="Guide">
 <h2>Start</h2>
 <ul><li><a href="index.html">Getting started</a></li>
-<li><a href="commands.html" aria-current="page">Commands</a><ul><li><a href="#every-day">Every day</a></li><li><a href="#setting-up">Setting up</a></li><li><a href="#in-ci">In CI</a></li><li><a href="#are-your-tests-useful-autopsia-tests">Are your tests useful? autopsia tests</a></li><li><a href="#scan-every-option">scan: every option</a></li><li><a href="#language">Language</a></li><li><a href="#exit-codes">Exit codes</a></li></ul></li>
+<li><a href="commands.html" aria-current="page">Commands</a><ul><li><a href="#every-day">Every day</a></li><li><a href="#setting-up">Setting up</a></li><li><a href="#in-ci">In CI</a></li><li><a href="#how-much-is-left-autopsia-progress">How much is left? autopsia progress</a></li><li><a href="#is-everything-ready-autopsia-ready">Is everything ready? autopsia ready</a></li><li><a href="#are-your-tests-useful-autopsia-tests">Are your tests useful? autopsia tests</a></li><li><a href="#scan-every-option">scan: every option</a></li><li><a href="#language">Language</a></li><li><a href="#exit-codes">Exit codes</a></li></ul></li>
 <li><a href="desktop.html">Desktop app</a></li></ul>
 <h2>Reference</h2>
 <ul><li><a href="configuration.html">Configuration</a></li>
@@ -53,7 +53,7 @@
 <h1>Commands</h1>
 <p>Run them all from your project&#39;s folder with <code>npx github:SanBenito12/Autopsia</code>. To check another folder, add it at the end: <code>npx github:SanBenito12/Autopsia view apps/mobile</code>.</p>
 <h2 id="every-day"><a href="#every-day">Every day</a></h2>
-<div class="table"><table><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>autopsia</code></td><td>Checks the current folder, even with no configuration</td></tr><tr><td><code>autopsia view</code></td><td>Opens the interactive graph in the browser</td></tr><tr><td><code>autopsia watch</code></td><td>Checks again every time you save a file</td></tr><tr><td><code>autopsia accept</code></td><td>Accepts today&#39;s findings: only new ones will fail</td></tr><tr><td><code>autopsia compare before.json</code></td><td>Shows what changed since an earlier report</td></tr></tbody></table></div>
+<div class="table"><table><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>autopsia</code></td><td>Checks the current folder, even with no configuration</td></tr><tr><td><code>autopsia view</code></td><td>Opens the interactive graph in the browser</td></tr><tr><td><code>autopsia watch</code></td><td>Checks again every time you save a file</td></tr><tr><td><code>autopsia accept</code></td><td>Accepts today&#39;s findings: only new ones will fail</td></tr><tr><td><code>autopsia compare before.json</code></td><td>Shows what changed since an earlier report</td></tr><tr><td><code>autopsia progress</code></td><td>Measures how much is really done</td></tr><tr><td><code>autopsia ready</code></td><td>Tells whether everything is ready to publish</td></tr></tbody></table></div>
 <p>To compare, save a report first:</p>
 <div class="code"><button type="button">copy</button><pre><code>npx github:SanBenito12/Autopsia -o before.json
 <i># …make your changes…</i>
@@ -66,6 +66,35 @@ npx github:SanBenito12/Autopsia compare before.json</code></pre></div>
 <h2 id="in-ci"><a href="#in-ci">In CI</a></h2>
 <div class="table"><table><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>autopsia ci</code></td><td>Checks and fails if there are new errors</td></tr><tr><td><code>autopsia verify</code></td><td>The same plus the project&#39;s own types, lint and tests</td></tr><tr><td><code>autopsia tests</code></td><td>Breaks your code in a copy and sees whether your tests notice</td></tr></tbody></table></div>
 <p><code>verify</code> runs the scripts in your <code>package.json</code>, so use it only on projects you trust. It skips scripts that rewrite files (<code>--fix</code>, <code>--write</code>) or never end (<code>--watch</code>). If something is missing, such as tests, the result is incomplete rather than passed.</p>
+<h2 id="how-much-is-left-autopsia-progress"><a href="#how-much-is-left-autopsia-progress">How much is left? <code>autopsia progress</code></a></h2>
+<p>Measures progress from what is in the code, not from what someone says they did. Start by creating the plan:</p>
+<div class="code"><button type="button">copy</button><pre><code>npx github:SanBenito12/Autopsia progress --init</code></pre></div>
+<p>That writes <code>autopsia.plan.json</code> with the screens and routes you already have and the ones your code asks for but do not exist yet. Add what is still to be built:</p>
+<div class="code"><button type="button">copy</button><pre><code>{
+  &quot;goals&quot;: [
+    { &quot;name&quot;: &quot;Sign in&quot;, &quot;screens&quot;: [&quot;Login&quot;], &quot;routes&quot;: [&quot;POST /api/auth/login&quot;] },
+    { &quot;name&quot;: &quot;Pay&quot;, &quot;screens&quot;: [&quot;Checkout&quot;], &quot;routes&quot;: [&quot;POST /api/orders&quot;], &quot;files&quot;: [&quot;src/services/pay.ts&quot;] }
+  ]
+}</code></pre></div>
+<p>Then <code>autopsia progress</code> shows the percentage, what is missing in each goal and what to do next:</p>
+<div class="code"><button type="button">copy</button><pre><code>  ██████████░░░░░░░░░░░░░░░░░░░░ 33%
+  2 of 6 pieces proven
+
+  Sign in  ███████░░░ 66% 2/3
+    ○ test · no test uses its files
+
+  Pay  ░░░░░░░░░░ 0% 0/3
+    ✖ screen Checkout · 1 to fix in src/screens/CheckoutScreen.tsx
+    ○ route POST /api/orders · does not exist in the backend
+    ○ test · no test uses its files</code></pre></div>
+<p>A piece counts when it exists and its file has no errors or unfinished parts (<code>unfinished</code>, <code>release-ready</code>), even if you accepted them with <code>accept</code>. Each goal also needs a test that imports its files; name others with <code>&quot;tests&quot;: [&quot;e2e/pay&quot;]</code>, or use <code>&quot;tests&quot;: false</code> if it needs none. In Expo Router and Next, write screens by their address: <code>&quot;/login&quot;</code>.</p>
+<p><strong>With SpecKit:</strong> it also reads <code>specs/*/tasks.md</code>. A ticked box only counts if the files it names exist and are clean.</p>
+<div class="table"><table><thead><tr><th>Option</th><th>What it does</th></tr></thead><tbody><tr><td><code>--init</code></td><td>Creates the plan; never overwrites an existing one</td></tr><tr><td><code>-w, --watch</code></td><td>Measures again every time you save</td></tr><tr><td><code>--min 80</code></td><td>Exits with 1 if progress is lower</td></tr><tr><td><code>-o progress.json</code></td><td>Saves the result as JSON</td></tr></tbody></table></div>
+<p>The percentage tells how much of the plan is proven. If something is not in the plan, it cannot be missed.</p>
+<h2 id="is-everything-ready-autopsia-ready"><a href="#is-everything-ready-autopsia-ready">Is everything ready? <code>autopsia ready</code></a></h2>
+<p>Puts everything into one verdict: <code>verify</code>, no unfinished controls or settings, the plan at 100%, the release build and the flows that walk through the app.</p>
+<div class="table"><table><thead><tr><th>Check</th><th>What it uses</th></tr></thead><tbody><tr><td>Release build</td><td><code>android/gradlew assembleRelease</code> or your <code>build</code> script</td></tr><tr><td>Flows in the app</td><td>Your <code>test:e2e</code> script, or <a href="https://maestro.dev">Maestro</a> if there is a <code>.maestro</code> folder and an open emulator</td></tr></tbody></table></div>
+<p>It only builds once nothing before it fails. Anything that could not be checked is reported as pending, never as passed, and the command exits with 0 only if everything passed. An API without screens needs no flows. It does not build iOS or try the app on a real phone.</p>
 <h2 id="are-your-tests-useful-autopsia-tests"><a href="#are-your-tests-useful-autopsia-tests">Are your tests useful? <code>autopsia tests</code></a></h2>
 <p>A green test proves little if it would stay green with broken code. <code>tests</code> makes one change at a time, such as removing a validation or <code>requireAuth</code>, runs your tests and notes whether any of them fails:</p>
 <div class="code"><button type="button">copy</button><pre><code>8 of 21 changes detected (38%)

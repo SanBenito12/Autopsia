@@ -7,8 +7,12 @@ import { roleOf } from '../domain/layer-role';
 import { AutopsiaConfig, CodeFact, FileNode } from '../domain/types';
 import { Fact } from './checks/ast';
 import { duplicateFunctionFacts } from './checks/duplicates';
+import { undeclaredPackageFacts } from './checks/undeclared-packages';
 import { unusedExportFacts } from './checks/unused-exports';
 import { resolveImports } from './imports/dependencies';
+import { apiCalls } from './links/api-calls';
+import { screenLinks } from './links/screens';
+import { missingPermissionFacts, nativeSettings } from './native-settings';
 import { createPlatformResolver, RuntimeContext } from './platform';
 import { collectCodeFacts } from './quality';
 import { routeEvidence } from './routes/evidence';
@@ -30,33 +34,50 @@ function withSuppressions(facts: Fact[], sf: SourceFile): CodeFact[] {
   });
 }
 
-function withRouteSuppressions({ routes, mounts }: Required<Pick<FileNode, 'routes' | 'mounts'>>, sf: SourceFile) {
-  if (routes.length + mounts.length === 0) return {};
+type Links = Pick<FileNode, 'routes' | 'mounts' | 'apiCalls' | 'screens'>;
+
+/** Lo que el archivo ofrece a otros o pide de ellos: rutas, peticiones y pantallas. */
+function linksOf(sf: SourceFile, root: string, { platform, serves }: RuntimeContext): Links {
+  const { routes, mounts } = serves ? routeEvidence(sf, root) : { routes: [], mounts: [] };
+  const calls = platform === 'node' ? [] : apiCalls(sf);
+  const screens = platform === 'react-native' ? screenLinks(sf, root) : undefined;
+  if (routes.length + mounts.length + calls.length === 0 && !screens) return {};
   const ignores = parseIgnoreDirectives(sf.getFullText());
-  return { routes: routes.map((route) => ({ ...route, suppressedRules: rulesAtLine(ignores, route.line) })), mounts };
+  const suppressible = <T extends { line: number }>(entry: T) => ({ ...entry, suppressedRules: rulesAtLine(ignores, entry.line) });
+  return {
+    ...(routes.length + mounts.length > 0 && { routes: routes.map(suppressible), mounts }),
+    ...(calls.length > 0 && { apiCalls: calls.map(suppressible) }),
+    ...(screens && { screens: { ...screens, visited: screens.visited.map(suppressible) } }),
+  };
 }
 
 function examine({ source, path: file }: Source, config: AutopsiaConfig, root: string, context: RuntimeContext): FileNode {
   const layer = classifyFile(file, config);
   const domain = layer !== null && roleOf(layer) === 'domain';
-  const facts = collectCodeFacts(source, config.limits, { ...context, domain });
+  const facts = collectCodeFacts(source, config.limits, { ...context, domain, file });
   return {
     path: file, layer, ...resolveImports(source, root),
     ...(facts.length > 0 && { codeFacts: withSuppressions(facts, source) }),
-    ...(config.contracts?.length && withRouteSuppressions(routeEvidence(source, root), source)),
+    ...linksOf(source, root, { ...context, serves: context.serves || !!config.contracts?.length }),
   };
 }
 
+/** Módulos que el proyecto declara a mano en sus .d.ts: no hace falta instalarlos. */
+const ambientModules = (root: string, declarations: string[]): string =>
+  declarations.filter((file) => file.endsWith('.ts')).map((file) => fs.readFileSync(path.join(root, file), 'utf8')).filter((text) => /declare module/.test(text)).join('\n');
+
 /** Lo que depende de varios archivos a la vez nunca se guarda con los hechos locales. */
-function assemble(sources: Source[], root: string, config: AutopsiaConfig): FileNode[] {
+function assemble(sources: Source[], root: string, config: AutopsiaConfig, declarations: string[]): FileNode[] {
   const duplicates = duplicateFunctionFacts(sources);
   const runtimeOf = createPlatformResolver(root, config);
   const examined = sources.map((entry) => ({
     path: entry.path, source: entry.source, node: entry.local ??= examine(entry, config, root, runtimeOf(entry.path)),
   }));
   const unused = config.rules?.['unused-export'] === 'off' ? new Map<string, Fact[]>() : unusedExportFacts(examined, root);
+  const nodes = examined.map(({ node }) => node);
+  const shared = [duplicates, unused, undeclaredPackageFacts(nodes, root, ambientModules(root, declarations)), missingPermissionFacts(nodes, root)];
   return examined.map(({ path: file, source, node }) => {
-    const extra = [...(duplicates.get(file) ?? []), ...(unused.get(file) ?? [])];
+    const extra = shared.flatMap((facts) => facts.get(file) ?? []);
     if (extra.length === 0) return node;
     return { ...node, codeFacts: [...(node.codeFacts ?? []), ...withSuppressions(extra, source)] };
   });
@@ -85,14 +106,27 @@ function load({ root, inventory, options }: Inputs) {
   return loadSources(project, root, inventory);
 }
 
+/** Rutas de un backend que vive en otra carpeta; de él no interesa nada más. */
+export function readRoutes(root: string): FileNode[] {
+  const input = inputs(root, { layers: [], dataAccessModules: [], noDirectDataAccessIn: [] });
+  return load(input).map(({ path: file, source }) => ({
+    path: file, layer: null, internalImports: [], externalImports: [], typeOnlyImports: [], ...routeEvidence(source, root),
+  }));
+}
+
+/** Tests y ajustes nativos: pueden tener hallazgos, pero no pertenecen a ninguna capa. */
+const outsideGraph = (root: string, config: AutopsiaConfig, graph: FileNode[]): FileNode[] =>
+  [...analyzeTests(root, config), ...nativeSettings(graph.map((node) => node.path), root)];
+
 export function analyze(root: string, config: AutopsiaConfig, tsconfig?: string) {
   const input = inputs(root, config, tsconfig);
-  const graph = assemble(load(input), root, config);
-  return { graph, tests: analyzeTests(root, config), inventory: input.inventory, issues: input.issues };
+  const graph = assemble(load(input), root, config, input.inventory.auxiliary);
+  return { graph, outside: outsideGraph(root, config, graph), inventory: input.inventory, issues: input.issues };
 }
 
 export function buildGraph(root: string, config: AutopsiaConfig, tsconfig?: string): FileNode[] {
-  return assemble(load(inputs(root, config, tsconfig)), root, config);
+  const input = inputs(root, config, tsconfig);
+  return assemble(load(input), root, config, input.inventory.auxiliary);
 }
 
 /** Una importación de tipos también puede cambiar los hechos semánticos de sus consumidores. */
@@ -181,9 +215,9 @@ export function createGraphSession() {
     const valid = input.inventory.reliable && !input.issues.length;
     const sources = valid && cached?.key === key && current(cached) ? cached.sources : load(input);
     reused = sources.filter(entry => entry.local).length;
-    const graph = assemble(sources, root, config);
+    const graph = assemble(sources, root, config, input.inventory.auxiliary);
     if (valid && input.inventory.reliable) previous = { key, sources, dependencies: dependencies(sources) };
-    return { graph: structuredClone(graph), tests: analyzeTests(root, config), inventory: input.inventory, issues: input.issues };
+    return { graph: structuredClone(graph), outside: outsideGraph(root, config, graph), inventory: input.inventory, issues: input.issues };
   }
   return {
     analyze: incremental,

@@ -12,11 +12,13 @@ function stepLines({ id, status, detail, output }: VerifyStep): string[] {
   return output ? [summary, chalk.gray(output.replace(/^/gm, '      '))] : [summary];
 }
 
-export function printVerify({ steps, verdict }: VerifyReport): void {
+/** `verify` y `ready` cuentan lo mismo; cambia la pregunta que responden. */
+export function printVerify({ steps, verdict }: VerifyReport, question: 'verify' | 'ready' = 'verify'): void {
   console.log([
-    `\n${chalk.bold(t('verify.title'))}\n`,
+    `\n${chalk.bold(t(`${question}.title`))}\n`,
     ...steps.flatMap(stepLines),
-    `\n  ${boldFor(verdict === 'passed', verdict === 'failed')(t(`verify.${verdict}`))}`,
-    `${chalk.gray(t('verify.scope'))}\n`,
+    `\n  ${boldFor(verdict === 'passed', verdict === 'failed')(t(`${question}.${verdict}`))}`,
+    chalk.gray(t('verify.scope')),
+    question === 'ready' ? `${chalk.gray(t('ready.scope'))}\n` : '',
   ].join('\n'));
 }

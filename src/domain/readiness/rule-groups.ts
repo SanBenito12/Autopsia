@@ -21,6 +21,10 @@ export const UI_QUALITY_RULES = new Set([
   'unused-export',
   'contracts',
   'test-quality',
+  'broken-flow',
+  'api-calls',
+  'unfinished',
+  'release-ready',
 ]);
 
 export const CLEAN_CODE_RULES = new Set(['clean-code', 'component-size', 'unused-export']);

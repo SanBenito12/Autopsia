@@ -36,7 +36,7 @@ const smells = (result: ScanResult) => (result.configWarnings ?? []).map((w) => 
 beforeEach(() => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), 'autopsia-web-'));
   write('autopsia.config.json', JSON.stringify(config));
-  write('package.json', JSON.stringify({ dependencies: { react: '19', 'react-dom': '19' } }));
+  write('package.json', JSON.stringify({ dependencies: { react: '19', 'react-dom': '19', axios: '1' } }));
   write('src/data/client.js', 'export const client = 1;\n');
 });
 afterEach(() => fs.rmSync(root, { recursive: true, force: true }));

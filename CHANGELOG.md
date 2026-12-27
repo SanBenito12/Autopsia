@@ -1,5 +1,24 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+- **Broken flows (`broken-flow`)**: navigating to a screen nobody registers, text outside `<Text>`, packages that are neither declared nor installed, native permissions missing from `AndroidManifest.xml` or `Info.plist`, `process.env` in a mobile app, routes hidden by an earlier one and promises sent in a response.
+- **App and backend together (`api-calls`)**: reports calls to a route your Hono, Express, Next or Expo Router backend does not have, or with the wrong method. Set `backend` in the configuration when the API is another project.
+- **Unfinished controls (`unfinished`)**: buttons with an empty handler, one that only logs, or no action at all.
+- **Before release (`release-ready`)**: development addresses in the app, Android release builds signed with the debug key and routes that change data without checking who is calling.
+- **`autopsia progress`**: how much of your plan is proven by the code. A piece counts only if it exists, has no errors or unfinished parts, and has a test. Reads `autopsia.plan.json` and SpecKit's `specs/*/tasks.md`.
+- **`autopsia ready`**: one verdict before publishing. Adds the plan, unfinished parts, the release build and end-to-end flows (Maestro or your own script) to `verify`.
+- `security` reports passwords included in a response.
+- `runtime-safety` reports `fetch` responses read without checking `res.ok` and empty `.catch(() => {})`.
+
+### Changed
+- Race conditions and loading states that never end are also detected in `.then()` chains, not only with `await`.
+
+### Upgrade notes
+- `broken-flow` and `api-calls` default to `error`: a CI that passed may fail. Review the findings, then use `autopsia accept` for existing debt or set the level in `rules`.
+- `unfinished` and `release-ready` are warnings. They do not fail CI by themselves, but they count toward `--max-warnings`.
+
 ## [0.8.0] - 2026-12-27
 
 ### Added

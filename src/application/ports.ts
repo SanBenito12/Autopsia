@@ -26,9 +26,11 @@ export interface TsconfigReport {
 export interface SourceAnalyzer {
   readonly typescriptVersion: string;
   analyze(root: string, config: AutopsiaConfig, tsconfig?: string): {
-    graph: FileNode[]; tests: FileNode[]; inventory: SourceInventory; issues: AnalysisIssue[];
+    graph: FileNode[]; outside: FileNode[]; inventory: SourceInventory; issues: AnalysisIssue[];
   };
   buildGraph(root: string, config: AutopsiaConfig, tsconfig?: string): FileNode[];
+  /** Archivos de un backend con sus rutas HTTP, para compararlas con lo que pide la app. */
+  readRoutes(root: string): FileNode[];
   loadTsconfig(root: string, tsconfig?: string): TsconfigReport;
   platformOf(root: string): Platform | undefined;
   /** Cambios que romperían el código, o solo los de los archivos indicados. */
@@ -40,6 +42,8 @@ export interface Command {
   /** 'node' ejecuta con el mismo Node que corre Autopsia. */
   program: string;
   args: string[];
+  /** Carpeta desde la que se ejecuta, relativa al proyecto */
+  folder?: string;
 }
 
 export interface CommandResult {

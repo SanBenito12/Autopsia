@@ -1,4 +1,5 @@
 import { ChildProcess, spawn } from 'child_process';
+import * as path from 'path';
 import { Command, CommandResult } from '../application/ports';
 
 const isWindows = process.platform === 'win32';
@@ -30,11 +31,11 @@ function stopWithParent(child: ChildProcess): () => void {
 }
 
 /** Ejecuta sin shell (salvo Windows, donde los gestores son .cmd) y con tiempo límite. */
-export function runCommand({ program, args }: Command, root: string, timeoutSeconds: number): Promise<CommandResult> {
+export function runCommand({ program, args, folder = '' }: Command, root: string, timeoutSeconds: number): Promise<CommandResult> {
   const isNode = program === 'node';
   return new Promise((resolve) => {
     const child = spawn(isNode ? process.execPath : program, args, {
-      cwd: root,
+      cwd: path.join(root, folder),
       env: { ...process.env, CI: 'true' },
       stdio: ['ignore', 'pipe', 'pipe'],
       shell: isWindows && !isNode,

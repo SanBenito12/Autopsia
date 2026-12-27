@@ -1,33 +1,45 @@
-import * as fs from 'fs';
 import * as path from 'path';
 import { AutopsiaConfig, Platform } from '../domain/types';
+import { readManifest } from './packages';
 
 export interface RuntimeContext {
   /** undefined: no se pudo saber; se aplican todas las comprobaciones. */
   platform?: Platform;
   /** false solo cuando el proyecto declara otro framework (Vue, Svelte, Angular, Solid). */
   react: boolean;
+  /**
+   * Qué variables de entorno llegan a una app móvil: `none` si nadie las
+   * sustituye al empaquetar, `expo` si solo EXPO_PUBLIC_* y `inlined` si todas.
+   */
+  env?: 'none' | 'expo' | 'inlined';
+  /** El paquete usa un framework cuyas rutas sabe leer el motor. */
+  serves?: boolean;
 }
 
 const WEB_PACKAGES = ['react-dom', 'next', 'vue', 'nuxt', 'svelte', '@angular/core', 'solid-js', 'preact', 'astro', 'gatsby', 'lit'];
 const OTHER_FRAMEWORKS = ['vue', 'svelte', '@angular/core', 'solid-js', 'lit'];
 
-function readDependencies(dir: string): Set<string> | null {
-  const file = path.join(dir, 'package.json');
-  if (!fs.existsSync(file)) return null;
-  try {
-    const raw = JSON.parse(fs.readFileSync(file, 'utf-8'));
-    return new Set(Object.keys({ ...raw?.dependencies, ...raw?.devDependencies, ...raw?.peerDependencies }));
-  } catch {
-    return null; // package.json malformado: se trata como si no existiera
-  }
+/** Plugins y empaquetadores que sustituyen process.env por su valor. */
+const ENV_INLINERS = /dotenv|inline-environment|transform-define|repack/;
+const ROUTERS = ['hono', '@hono/zod-openapi', 'express', 'next', 'expo-router'];
+
+const readDependencies = (dir: string): Set<string> | null => readManifest(dir)?.dependencies ?? null;
+
+function mobileEnv(dependencies: Set<string>): RuntimeContext['env'] {
+  if ([...dependencies].some((name) => ENV_INLINERS.test(name))) return 'inlined';
+  return dependencies.has('expo') ? 'expo' : 'none';
 }
 
 function contextFrom(dependencies: Set<string>): RuntimeContext {
+  const serves = ROUTERS.some((name) => dependencies.has(name));
+  return { ...platformFrom(dependencies), ...(serves && { serves }) };
+}
+
+function platformFrom(dependencies: Set<string>): RuntimeContext {
   const has = (names: string[]) => names.some((name) => dependencies.has(name));
   const hasReact = dependencies.has('react');
   const react = hasReact || dependencies.has('preact') || !has(OTHER_FRAMEWORKS);
-  if (has(['react-native', 'expo'])) return { platform: 'react-native', react: true };
+  if (has(['react-native', 'expo'])) return { platform: 'react-native', react: true, env: mobileEnv(dependencies) };
   if (has(WEB_PACKAGES)) return { platform: 'web', react };
   // Una librería con solo "react" puede ser web o nativa: no se asume.
   return hasReact ? { react: true } : { platform: 'node', react: true };

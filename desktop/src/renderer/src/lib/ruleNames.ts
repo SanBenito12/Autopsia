@@ -21,6 +21,10 @@ const ruleNames: Record<Lang, Record<string, string>> = {
     'unused-export': 'Export sin usar',
     contracts: 'Contrato de rutas',
     'test-quality': 'Test que no demuestra nada',
+    'broken-flow': 'Flujo roto',
+    'api-calls': 'Llamada a una ruta que no existe',
+    unfinished: 'A medio hacer',
+    'release-ready': 'Pendiente antes de publicar',
   },
   en: {
     'dependency-direction': 'Dependency direction',
@@ -42,6 +46,10 @@ const ruleNames: Record<Lang, Record<string, string>> = {
     'unused-export': 'Unused export',
     contracts: 'Route contract',
     'test-quality': 'Test that proves nothing',
+    'broken-flow': 'Broken flow',
+    'api-calls': 'Call to a missing route',
+    unfinished: 'Unfinished',
+    'release-ready': 'Pending before release',
   },
 };
 export const ruleName = (lang: Lang, rule: string) => ruleNames[lang][rule] ?? rule;

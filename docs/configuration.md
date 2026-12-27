@@ -54,7 +54,7 @@ With strict mode disabled, coverage issues are reported but do not independently
 
 `ignore` adds paths to exclusions. Built-in exclusions include `node_modules`, `dist`, `build`, `coverage`, `e2e`, `__tests__`, `__mocks__`, hidden folders (`.git`, `.storybook`…), `*.stories.*`, and colocated `*.test.*` / `*.spec.*` files. Excluded files are outside the coverage denominator.
 
-Each rule accepts `error` (fails CI for new violations), `warning` (reported without failing), or `off` (not evaluated). When omitted, `dependency-direction`, `direct-data-access`, `forbidden-external`, `circular-deps`, `feature-boundaries`, `domain-purity`, `react-hooks`, `security` and `contracts` default to `error`; the others default to `warning`. Configuration lists must contain non-empty strings; `strict` must be boolean and `rules` an object.
+Each rule accepts `error` (fails CI for new violations), `warning` (reported without failing), or `off` (not evaluated). When omitted, `dependency-direction`, `direct-data-access`, `forbidden-external`, `circular-deps`, `feature-boundaries`, `domain-purity`, `react-hooks`, `security`, `contracts`, `broken-flow` and `api-calls` default to `error`; the others default to `warning`. Configuration lists must contain non-empty strings; `strict` must be boolean and `rules` an object.
 
 ## Platform and limits
 
@@ -102,6 +102,16 @@ Isolates independent folders such as `src/features/cart` and `src/features/login
 | `enforcePublicApi` | From outside, only their `index.ts` can be imported (on by default; `init` turns it off if your features have no `index.ts` yet) |
 | `allowedCrossImports` | Which features each one may use. Features not listed have no limit |
 | `isolated` | No feature may use another one in the same folder. This is the [Feature-Sliced Design](recipes/feature-sliced.md) rule |
+
+## `backend`
+
+Folder of your API when it lives in another project. With it, the [`api-calls`](rules.md#api-calls) rule checks that the app only calls routes that exist, and `autopsia progress` checks that code too:
+
+```json
+"backend": "../my-api"
+```
+
+The path is relative to the folder you scan. A monorepo scanned as a whole does not need it.
 
 ## Contracts
 

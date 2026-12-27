@@ -1,7 +1,9 @@
 import { CallExpression, Node, ObjectLiteralExpression, SourceFile, SyntaxKind } from 'ts-morph';
+import { GUARD_NAME } from '../../domain/rules/open-routes';
 import { joinPath, matchesPath } from '../../domain/rules/route-path';
 import { InputSource, MiddlewareUse, MountEvidence, RouteEvidence } from '../../domain/types';
 import { FunctionNode, isFunctionNode, nodesOf, shorten } from '../checks/ast';
+import { fileRoutes } from './file-routes';
 import { inputsOf } from './inputs';
 import { middlewareNames, validatedBy } from './middleware';
 import { definitionOf, Framework, functionFrom, literalOf, resolveRouter, Router, routerId, unwrap } from './router';
@@ -32,6 +34,8 @@ interface RouteShape {
   handlers: Node[];
   /** Entradas que el contrato OpenAPI de la ruta ya valida. */
   covered: InputSource[];
+  /** Texto escrito, antes de quitarle las expresiones: `/:id{[0-9]+}` */
+  written: string;
 }
 
 function registrationsIn(scope: Node, calls: CallExpression[]): Registration[] {
@@ -123,6 +127,7 @@ function openApiShape(args: Node[]): RouteShape {
     path: pathOf(property(definition, 'path') ?? args[0]),
     handlers: [...(middleware ? [middleware] : []), ...args.slice(1)],
     covered: INPUTS.filter((source) => request?.getProperty(source)),
+    written: '',
   };
 }
 
@@ -132,7 +137,7 @@ function shapeOf({ method, args }: Registration): RouteShape | undefined {
   const [path, ...handlers] = verb ? args.slice(1) : args;
   // app.get('env') lee un ajuste de Express; una ruta siempre trae quien la atienda.
   if (handlers.length === 0) return undefined;
-  return { method: (verb ? literalOf(verb) ?? 'on' : method).toUpperCase(), path: pathOf(path), handlers, covered: [] };
+  return { method: (verb ? literalOf(verb) ?? 'on' : method).toUpperCase(), path: pathOf(path), handlers, covered: [], written: literalOf(path) ?? '' };
 }
 
 /** Funciones que atienden la ruta, también envueltas: `asyncHandler(fn)`, `...createHandlers(fn)`. */
@@ -159,6 +164,17 @@ function unvalidatedIn(handlers: Node[], framework: Framework, covered: InputSou
     inputs.some(({ raw }) => raw.has(source)) && !inputs.some(({ checked }) => checked.has(source)));
 }
 
+/** `c.get('user')`, `req.user`: alguien ya comprobó la sesión y dejó aquí el resultado. */
+const KNOWS_USER = /\breq(uest)?\.(user|auth|session)\b|\.get\(\s*['"`](user|session|auth|jwtPayload)|\.var\.(user|session|auth)/;
+
+/** Pistas sobre cómo atiende la ruta: si puede dejar pasar a la siguiente y si mira quién llama. */
+function habitsOf({ handlers, written }: RouteShape): Pick<RouteEvidence, 'isSelective' | 'checksCaller'> {
+  const functions = handlers.flatMap((handler) => functionsFrom(handler)).map((fn) => fn.getText());
+  const isSelective = /:\w+[{(]/.test(written) || functions.some((text) => /\bnext\(\s*\)/.test(text));
+  const checksCaller = functions.some((text) => GUARD_NAME.test(text) || KNOWS_USER.test(text));
+  return { ...(isSelective && { isSelective }), ...(checksCaller && { checksCaller }) };
+}
+
 function routeFrom(entry: Registration, all: Registration[], root: string): RouteEvidence[] {
   const shape = shapeOf(entry);
   if (!shape) return [];
@@ -174,6 +190,7 @@ function routeFrom(entry: Registration, all: Registration[], root: string): Rout
     line: (Node.isPropertyAccessExpression(callee) ? callee.getNameNode() : call).getStartLineNumber(),
     middleware: [...layers.map(({ path: covers, names }) => ({ path: covers, names })), { path, names: shape.handlers.flatMap(middlewareNames) }],
     unvalidated: unvalidatedIn(shape.handlers, router.framework, [...shape.covered, ...nodes.flatMap(validatedBy)]),
+    ...habitsOf(shape),
   }];
 }
 
@@ -189,9 +206,10 @@ function mountsFrom(entry: Registration, all: Registration[], root: string): Mou
   }));
 }
 
-/** Rutas y montajes de Hono y Express declarados en un archivo. */
+/** Rutas de Hono, Express y las que Next.js o Expo Router deducen del nombre del archivo. */
 export function routeEvidence(sf: SourceFile, root: string): { routes: RouteEvidence[]; mounts: MountEvidence[] } {
-  if (!MENTIONS_ROUTER.test(sf.getFullText())) return { routes: [], mounts: [] };
+  const named = fileRoutes(sf, root);
+  if (named.length > 0 || !MENTIONS_ROUTER.test(sf.getFullText())) return { routes: named, mounts: [] };
   const all = registrationsIn(sf, nodesOf(sf, SyntaxKind.CallExpression));
   return {
     routes: all.filter(({ method }) => method !== 'use' && method !== 'route').flatMap((entry) => routeFrom(entry, all, root)),

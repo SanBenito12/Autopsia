@@ -17,9 +17,13 @@ export interface ProjectTools {
 interface Manifest {
   packageManager?: string;
   scripts?: Record<string, string>;
+  dependencies?: Record<string, string>;
+  devDependencies?: Record<string, string>;
 }
 
 const TYPE_SCRIPTS = ['typecheck', 'type-check', 'check-types', 'check:types', 'types:check', 'tsc'];
+const FLOW_SCRIPTS = ['test:e2e', 'e2e', 'e2e:ci'];
+const FLOW_FOLDERS = ['.maestro', 'maestro'];
 const LINT_SCRIPTS = ['lint:check', 'lint:ci', 'lint'];
 const TEST_SCRIPTS = ['test:ci', 'test'];
 
@@ -79,6 +83,34 @@ function tsconfigTargets(project: ProjectFolder, explicit?: string): { targets: 
   const references = [...text.matchAll(/"path"\s*:\s*"([^"]+)"/g)].map((match) => path.resolve(project.root, match[1]));
   if (hasOwnFiles || references.length === 0) return { targets: [path.join(project.root, 'tsconfig.json')], isSolution: false };
   return { targets: references, isSolution: true };
+}
+
+export interface ReleaseTools {
+  /** Compila lo que se publica */
+  build: Command[];
+  /** Recorre la app como lo haría una persona */
+  flows: Command[];
+  /** Una API no tiene pantallas que recorrer. */
+  hasScreens: boolean;
+}
+
+const SCREEN_PACKAGES = ['react-native', 'expo', 'next', 'react-dom', 'vue', 'svelte', 'astro'];
+
+function releaseBuild(project: ProjectFolder, manifest: Manifest): Command[] {
+  const gradle = process.platform === 'win32' ? 'gradlew.bat' : './gradlew';
+  if (project.isFile('android/gradlew')) return [{ label: 'gradlew assembleRelease', program: gradle, args: ['assembleRelease'], folder: 'android' }];
+  return runScript(project, manifest, ['build']);
+}
+
+export function findReleaseTools(project: ProjectFolder): ReleaseTools {
+  const manifest = readManifest(project);
+  const maestro = FLOW_FOLDERS.find((folder) => project.isDirectory(folder));
+  const script = runScript(project, manifest, FLOW_SCRIPTS);
+  return {
+    build: releaseBuild(project, manifest),
+    flows: script.length > 0 || !maestro ? script : [{ label: `maestro test ${maestro}`, program: 'maestro', args: ['test', maestro] }],
+    hasScreens: SCREEN_PACKAGES.some((name) => name in { ...manifest.dependencies, ...manifest.devDependencies }),
+  };
 }
 
 export function findTestScript(project: ProjectFolder): TestScript | undefined {

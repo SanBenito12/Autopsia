@@ -258,4 +258,48 @@ try { await saveUser(user); } catch (e) { showError(e); }`,
   expect(user).toEqual({ id: 1, name: 'Ana' });
 });`,
   },
+  'broken-flow': {
+    why: 'It compiles and looks fine, but it does not work on the phone: the screen does not exist, a permission is missing or the route never runs. This is what AI tools miss most.',
+    fixes: [
+      'Register the screen in the navigator before navigating to it.',
+      'Install the package or declare the permission the library needs.',
+      'Put specific routes before the ones with parameters.',
+    ],
+    ignoreReason: 'another module registers the screen at startup',
+    badCode: `navigation.navigate('OrderDetail'); // nobody registers OrderDetail`,
+    goodCode: `<Stack.Screen name="OrderDetail" component={OrderDetailScreen} />
+// …
+navigation.navigate('OrderDetail');`,
+  },
+  'api-calls': {
+    why: 'The app requests a route the backend does not have, so it always gets an error and the screen stays empty.',
+    fixes: [
+      'Fix the address or the method in the app.',
+      'Create the route in the backend if it does not exist yet.',
+    ],
+    ignoreReason: 'another service publishes this route',
+    badCode: `fetch(\`\${API}/api/order\`);      // the backend has /api/orders`,
+    goodCode: `fetch(\`\${API}/api/orders\`);`,
+  },
+  'unfinished': {
+    why: 'The control looks finished, but tapping it does nothing. People using the app think it is broken.',
+    fixes: [
+      'Connect the button to its real action.',
+      'Remove or disable it until the feature exists.',
+    ],
+    ignoreReason: 'only stops the tap from reaching the background',
+    badCode: `<Pressable onPress={() => {}}><Text>Pay</Text></Pressable>`,
+    goodCode: `<Pressable onPress={() => pay(order)}><Text>Pay</Text></Pressable>`,
+  },
+  'release-ready': {
+    why: 'Fine while you develop, but not for release: an address on your computer, the debug key or a route open to anyone.',
+    fixes: [
+      'Use the public address outside __DEV__.',
+      'Sign the release build with your own key.',
+      'Require a session on routes that change data.',
+    ],
+    ignoreReason: 'public route on purpose',
+    badCode: `const API = 'http://localhost:3000';`,
+    goodCode: `const API = __DEV__ ? 'http://localhost:3000' : 'https://api.myapp.com';`,
+  },
 };

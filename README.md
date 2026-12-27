@@ -29,6 +29,8 @@ You need Node 18 or later. For now it runs from GitHub: the first time takes a l
 | `npx github:SanBenito12/Autopsia setup-ci` | Creates the GitHub Actions workflow |
 | `npx github:SanBenito12/Autopsia doctor` | Explains what is missing for a complete analysis |
 | `npx github:SanBenito12/Autopsia verify` | Also runs your types, lint and tests, and gives one verdict |
+| `npx github:SanBenito12/Autopsia progress` | Measures how much is really done, piece by piece |
+| `npx github:SanBenito12/Autopsia ready` | Tells whether everything is ready to publish |
 | `npx github:SanBenito12/Autopsia tests` | Breaks your code in a copy and sees whether your tests notice |
 
 Every option is in the [command guide](https://sanbenito12.github.io/Autopsia/guide/commands.html). The older `scan --ci`, `scan --watch` and `scan --update-baseline` still work. The terminal uses your system’s language; `--lang en` or `--lang es` changes it.
@@ -54,6 +56,10 @@ Every option is in the [command guide](https://sanbenito12.github.io/Autopsia/gu
 | `unused-export` | An exported function that nobody imports |
 | `contracts` | A Hono or Express route that skips what you declared: validation, session… |
 | `test-quality` | Tests that stay green without checking anything |
+| `broken-flow` | Navigating to a screen that does not exist, text outside `<Text>`, an undeclared permission, a route hidden by another |
+| `api-calls` | The app calls a route your backend does not have |
+| `unfinished` | A button that looks finished and does nothing |
+| `release-ready` | `localhost` in the app, a release signed with the debug key, open routes |
 
 Each rule can be `error`, `warning` or `off`. [What each one detects and how to fix it](https://sanbenito12.github.io/Autopsia/guide/rules.html).
 

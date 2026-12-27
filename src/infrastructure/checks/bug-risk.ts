@@ -1,5 +1,5 @@
 import { CallExpression, Expression, Node, SourceFile, SyntaxKind } from 'ts-morph';
-import { Fact, forEachOwn, FunctionNode, inDocumentOrder, isFunctionNode, isGuardedByCatch, isJsx, mayContainJsx, nodesOf, shorten } from './ast';
+import { Fact, forEachOwn, FunctionNode, inDocumentOrder, isFunctionNode, isGuardedByCatch, isJsx, isPromise, mayContainJsx, nodesOf, shorten } from './ast';
 import { isFixedList } from './fixed-list';
 
 type Emit = (kind: Fact['kind'], node: Node, name?: string) => void;
@@ -91,11 +91,6 @@ function handlesOwnErrors(call: CallExpression): boolean {
     if ((Node.isAwaitExpression(node) || Node.isThrowStatement(node)) && !isGuardedByCatch(node, fn)) isSafe = false;
   });
   return isSafe;
-}
-
-function isPromise(node: Node): boolean {
-  const type = node.getType();
-  return !type.isAny() && (type.getSymbol()?.getName() === 'Promise' || type.getUnionTypes().some((t) => t.getSymbol()?.getName() === 'Promise'));
 }
 
 /** (async () => { try { … } catch { … } })(): todos sus await están protegidos. */

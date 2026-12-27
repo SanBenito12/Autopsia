@@ -127,7 +127,16 @@ export function isLocalName(identifier: Node): boolean {
   return declarations.some((declaration) => declaration.getSourceFile() === identifier.getSourceFile());
 }
 
+export function isPromise(node: Node): boolean {
+  const type = node.getType();
+  return !type.isAny() && (type.getSymbol()?.getName() === 'Promise' || type.getUnionTypes().some((t) => t.getSymbol()?.getName() === 'Promise'));
+}
+
 export const isEffect = (callee: string): boolean => /^(React\.)?useEffect$/.test(callee);
+
+/** Función vacía y sin un comentario que explique por qué: `() => {}`. */
+export const isEmptyFunction = (node: Node | undefined): boolean =>
+  !!node && isFunctionNode(node) && /^\{\s*\}$/.test(node.getBody()?.getText() ?? '');
 
 /** Función en línea que recibe un efecto o un iterador. */
 export function inlineCallback(call: CallExpression): ArrowFunction | FunctionExpression | undefined {

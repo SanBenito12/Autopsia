@@ -200,6 +200,7 @@ Default: `error`.
 | `cors()` with any origin and `credentials: true` | The exact list of origins |
 | `process.env.JWT_SECRET ?? 'dev'`, or the key written in `sign()` or `jwt()` | Stop the server when the variable is missing |
 | `decode()` of a JWT with no `verify()` in the file (server only) | `verify()` with your key |
+| A password inside what a route replies | Reply only with the fields you need |
 | Redirects, `fetch` calls or files chosen by the request | A list of allowed values |
 
 This is a pattern check, not a security audit: it does not follow data across files or inspect dependencies. Use `npm audit` for those too.
@@ -274,6 +275,59 @@ It reads `*.test.*` and `*.spec.*` files, which are not part of the architecture
 
 It cannot know whether the expected value is the right one: only you do.
 
+## broken-flow
+
+Default level: `error`. It compiles and looks fine, but does not work when used. This is what AI tools miss most, because each file looks correct on its own.
+
+| Pattern | What happens |
+|---|---|
+| `navigation.navigate('OrderDetail')` without registering `OrderDetail` | Tapping does nothing |
+| `<View>Hello</View>` | React Native does not show the text, and older versions crash the app |
+| Importing a package that is not in `package.json`, installed or in the lockfile | The app does not build |
+| `react-native-vision-camera` without `CAMERA` in `AndroidManifest.xml` or its key in `Info.plist` | Android denies access; iOS closes the app |
+| `process.env.API_URL` in React Native, or without `EXPO_PUBLIC_` in Expo | It is `undefined` on the phone |
+| `app.get('/:id')` written before `app.get('/me')` | `/me` never runs |
+| `c.json(findUser(id))` without `await` | The caller receives `{}` |
+
+Screens are followed across files, including React Navigation's static API. If any name is only known at run time, the rule stays silent instead of guessing. It does not check addresses with Expo Router.
+
+Permissions are checked for the most used camera, location, contacts, voice, Bluetooth, biometrics, NFC, calendar and photo libraries. It does not check others.
+
+## api-calls
+
+Default level: `error`. The app calls a route the backend does not publish, or uses another method:
+
+```ts
+fetch(`${API}/api/order`);                          // ✖ the backend has /api/orders
+fetch(`${API}/api/orders`, { method: 'DELETE' });   // ✖ it only accepts GET and POST
+```
+
+It reads `fetch`, axios, ky and ofetch, and routes from Hono, Express, Next and Expo Router. It works out of the box in a monorepo; if the API is another project, set it with [`backend`](configuration.md#backend).
+
+It compares from the end of the address, so it accepts prefixes in the base URL or a proxy. If a call looks nothing like your backend, it assumes it goes to another service and stays silent.
+
+## unfinished
+
+Default level: `warning`. Controls that look finished and do nothing:
+
+```tsx
+<Pressable onPress={() => {}}><Text>Pay</Text></Pressable>            // ✖ empty function
+<Button title="Send" onPress={() => console.log('send')} />           // ✖ only writes to the console
+<button>Save</button>                                                 // ✖ no action
+```
+
+It accepts disabled controls, the ones that receive their props from outside, the ones inside a form and the ones with a comment explaining why they are empty.
+
+## release-ready
+
+Default level: `warning`. Fine while you develop, but not for release:
+
+- An address such as `http://localhost:3000` or `10.0.2.2` in the app code, without checking `__DEV__`.
+- The Android `release` build signed with `signingConfigs.debug`.
+- Routes that change data without checking who is calling. If no route requires a session, it is reported once.
+
+`autopsia ready` does not consider the app ready while any of these or the `unfinished` warnings remain, even if they are accepted.
+
 <a id="memory-leak"></a><a id="render-bottleneck"></a><a id="runtime-safety"></a><a id="scrollview-map"></a><a id="flatlist-performance"></a><a id="component-size"></a>
 
 ## React Native and quality rules
@@ -284,7 +338,7 @@ They all default to `warning`. Checks specific to React Native do not run on web
 |---|---|
 | `memory-leak` | Timers, subscriptions or `Animated.loop()` in a `useEffect` without cleanup on unmount |
 | `render-bottleneck` | `value={{…}}` in a Provider without `useMemo`, `.filter().map()` inside JSX, animations without `useNativeDriver`, `console.log` in production and [derived state](#derived-state) |
-| `runtime-safety` | `JSON.parse()` without `try/catch`, empty `catch {}`, loading states that never end, `.sort()` on state and tokens in `AsyncStorage` |
+| `runtime-safety` | `JSON.parse()` without `try/catch`, empty `catch {}` and `.catch(() => {})`, `fetch` without checking `res.ok`, old responses overwriting new ones, loading states that never end, `.sort()` on state and tokens in `AsyncStorage` |
 | `scrollview-map` | Dynamic lists built with `.map()` inside a `ScrollView` |
 | `flatlist-performance` | `FlatList` without `keyExtractor` or with an inline `renderItem` |
 | `component-size` | Components or hooks over the line limit |

@@ -9,6 +9,7 @@ import * as path from 'path';
 import * as doctor from './application/doctor';
 import * as init from './application/init';
 import { Ports } from './application/ports';
+import * as progress from './application/progress';
 import * as files from './application/project-files';
 import * as scan from './application/scan';
 import * as ci from './application/setup-ci';
@@ -35,6 +36,10 @@ export const measureConfigCoverage = (root: string, config: AutopsiaConfig): ini
   init.measureConfigCoverage(ports, root, config);
 export const verifyProject = (root: string, options?: verify.VerifyOptions): Promise<verify.VerifyReport> =>
   verify.verifyProject(ports, root, options);
+export const checkProgress = (root: string, options?: scan.ScanProjectOptions): progress.ProgressOutcome =>
+  progress.checkProgress(ports, root, options);
+export const initPlan = (root: string, options?: scan.ScanProjectOptions): progress.InitPlanResult =>
+  progress.initPlan(ports, root, options);
 export const checkTests = (root: string, options?: strength.TestStrengthOptions): Promise<strength.TestStrengthOutcome> =>
   strength.checkTests(ports, root, process.env, options);
 export const setupCi = (root: string, options?: { force?: boolean; dryRun?: boolean }): ci.SetupCiResult =>
@@ -50,6 +55,7 @@ export type { DoctorIssue, DoctorReport } from './application/doctor';
 export type { InitCoverage, InitOptions, InitPreset, InitResult } from './application/init';
 export type { DetectedLayer } from './application/init/layer-detection';
 export type { ScanError, ScanErrorCode, ScanOutcome, ScanProjectOptions, ScanSuccess } from './application/scan';
+export type { InitPlanResult, ProgressOutcome } from './application/progress';
 export type { TestStrengthOptions, TestStrengthOutcome, TestStrengthReport } from './application/test-strength';
 export type { VerifyOptions, VerifyReport, VerifyStep, VerifyVerdict } from './application/verify';
 export { baselinePath } from './application/project-files';
@@ -57,6 +63,7 @@ export { BASELINE_FILE } from './domain/baseline';
 export { compareReports } from './domain/comparison';
 export { analysisCoveragePercent } from './domain/coverage';
 export { ARCH_RULES, CLEAN_CODE_RULES, computeFeatureHealth, computeReadiness, inferFeatureOrFlow, UI_QUALITY_RULES } from './domain/readiness';
+export type { ProgressReport } from './domain/progress';
 export { ALL_RULES } from './domain/rules/run';
 export * from './domain/types';
 export { openInBrowser } from './infrastructure/browser';

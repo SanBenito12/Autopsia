@@ -1,0 +1,38 @@
+import { includesRule } from '../ignores';
+import { FileNode, Violation } from '../types';
+import { toViolation } from '../violation';
+import { PublishedRoute, publishedRoutes } from './contracts';
+import { matchesPath } from './route-path';
+
+const RULE = 'release-ready';
+const WRITES = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+/** Cómo se suele llamar a lo que comprueba quién hace la petición. */
+export const GUARD_NAME = /auth(?!or)|session|jwt|bearer|protect|guard|require_?(user|admin|role|login)|current_?user|verify_?(token|signature)|permission|api_?key|signature|webhook/i;
+/** Se llaman sin sesión por definición: entrar, registrarse, recuperar la cuenta, avisos de terceros… */
+const PUBLIC_PATH = /\/(auth|log-?in|log-?out|sign-?(in|up|out)|register|registro|refresh|forgot\w*|reset\w*|verify\w*|otp|callback|webhooks?|health\w*|contact\w*|contacto|newsletter|subscribe|csp-report|revalidate|cron|draft|rpc|trpc|graphql)(\/|$|-)/i;
+
+const isGuarded = ({ middleware, fullPath }: PublishedRoute): boolean =>
+  middleware.some(({ path, names }) => matchesPath(path, fullPath) && names.some((name) => GUARD_NAME.test(name)));
+
+const label = ({ method, fullPath }: PublishedRoute): string => `${method} ${fullPath}`;
+
+/**
+ * Rutas que cambian datos sin preguntar quién llama. Si ninguna ruta del
+ * proyecto pide sesión, se dice una sola vez en lugar de repetirlo en todas.
+ */
+export function checkOpenRoutes(nodes: FileNode[]): Violation[] {
+  const routes = publishedRoutes(nodes);
+  const open = routes.filter((route) => WRITES.has(route.method) && !route.checksCaller && !PUBLIC_PATH.test(route.fullPath) && !isGuarded(route));
+  if (open.length === 0) return [];
+  const report = (route: PublishedRoute, message: { code: 'rule.openRoute' | 'rule.openApi'; params: Record<string, string | number> }): Violation => toViolation({
+    rule: RULE,
+    file: route.file,
+    line: route.line,
+    message,
+    detail: { code: `${message.code}Hint`, params: {} },
+    isSuppressed: includesRule(route.suppressedRules, RULE),
+  });
+  const hasGuards = routes.some((route) => route.checksCaller || isGuarded(route));
+  if (!hasGuards) return [report(open[0], { code: 'rule.openApi', params: { p0: label(open[0]), p1: open.length } })];
+  return open.map((route) => report(route, { code: 'rule.openRoute', params: { p0: label(route) } }));
+}
