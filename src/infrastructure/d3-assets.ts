@@ -6,8 +6,16 @@ export interface D3Assets {
   license: string;
 }
 
+let embedded: D3Assets | undefined;
+
+/** El ejecutable de un solo archivo no tiene carpetas al lado: lleva d3 dentro. */
+export function embedD3(assets: D3Assets): void {
+  embedded = assets;
+}
+
 /** El paquete publicado lleva d3 en dist/vendor; en desarrollo y en la app de escritorio sale de node_modules. */
 export function loadD3(vendor = path.join(__dirname, '..', 'vendor')): D3Assets {
+  if (embedded) return embedded;
   const read = (file: string) => fs.readFileSync(file, 'utf-8');
   const bundled = path.join(vendor, 'd3.min.js');
   if (fs.existsSync(bundled)) return { script: read(bundled), license: read(path.join(vendor, 'D3-LICENSE')) };

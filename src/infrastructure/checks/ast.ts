@@ -1,7 +1,7 @@
 import * as path from 'path';
 import {
-  ArrowFunction, CallExpression, ClassDeclaration, ConstructorDeclaration, FunctionDeclaration, FunctionExpression, GetAccessorDeclaration,
-  JsxOpeningElement, JsxSelfClosingElement, KindToNodeMappings, MethodDeclaration, Node, SetAccessorDeclaration, SourceFile, SyntaxKind, Type,
+  ArrowFunction, CallExpression, ClassDeclaration, ConstructorDeclaration, FunctionDeclaration, FunctionExpression, GetAccessorDeclaration, Identifier,
+  JsxOpeningElement, JsxSelfClosingElement, KindToNodeMappings, MethodDeclaration, Node, SetAccessorDeclaration, SourceFile, Symbol as TsSymbol, SyntaxKind, Type,
 } from 'ts-morph';
 import { CodeFact, Confidence } from '../../domain/types';
 
@@ -73,14 +73,19 @@ export function checkCalls(sf: SourceFile, checks: CallCheck[]): Fact[] {
 export const factAt = (kind: Fact['kind'], node: Node, name: string, confidence?: Confidence): Fact =>
   ({ kind, line: node.getStartLineNumber(), params: { p0: name }, ...(confidence && { confidence }) });
 
-/** Dónde se define un identificador. El servicio de lenguaje puede fallar con código a medio escribir. */
-export function definitionsOf(node: Node): Node[] {
-  try {
-    return Node.isIdentifier(node) ? node.getDefinitionNodes() : [];
-  } catch {
-    return [];
-  }
+/** Lo que nombra un identificador, siguiendo los imports hasta su origen. */
+function symbolBehind(node: Identifier): TsSymbol | undefined {
+  const parent = node.getParent();
+  // En `{ total }` el identificador es a la vez la propiedad y la variable: interesa la variable.
+  const symbol = Node.isShorthandPropertyAssignment(parent) ? parent.getValueSymbol() : node.getSymbol();
+  return symbol?.getAliasedSymbol() ?? symbol;
 }
+
+/**
+ * Dónde se define un identificador. Se pregunta al mismo programa que ya resolvió los
+ * tipos: el servicio de lenguaje daría lo mismo, pero prepara otro desde cero.
+ */
+export const definitionsOf = (node: Node): Node[] => Node.isIdentifier(node) ? symbolBehind(node)?.getDeclarations() ?? [] : [];
 
 export function enclosingFunction(node: Node): FunctionNode | undefined {
   return node.getFirstAncestor((ancestor) => isFunctionNode(ancestor)) as FunctionNode | undefined;

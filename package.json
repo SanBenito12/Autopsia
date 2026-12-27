@@ -26,6 +26,7 @@
   "scripts": {
     "dev": "tsx src/index.ts",
     "build": "tsc && node scripts/build.cjs",
+    "build:binary": "npm run build && node scripts/build-binary.cjs",
     "prepare": "npm run build",
     "test:package": "node scripts/test-package.cjs",
     "test": "vitest run",
