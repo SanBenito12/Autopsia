@@ -14,6 +14,21 @@ function stop(child: ChildProcess): void {
   } else process.kill(-child.pid, 'SIGKILL');
 }
 
+const INTERRUPTIONS = { SIGINT: 130, SIGTERM: 143 } as const;
+
+/** Los scripts corren en su propio grupo: sin esto, Ctrl+C los dejaría vivos. */
+function stopWithParent(child: ChildProcess): () => void {
+  const handlers = Object.entries(INTERRUPTIONS).map(([signal, code]) => {
+    const handler = () => {
+      stop(child);
+      process.exit(code);
+    };
+    process.once(signal, handler);
+    return { signal, handler };
+  });
+  return () => handlers.forEach(({ signal, handler }) => process.removeListener(signal, handler));
+}
+
 /** Ejecuta sin shell (salvo Windows, donde los gestores son .cmd) y con tiempo límite. */
 export function runCommand({ program, args }: Command, root: string, timeoutSeconds: number): Promise<CommandResult> {
   const isNode = program === 'node';
@@ -25,6 +40,7 @@ export function runCommand({ program, args }: Command, root: string, timeoutSeco
       shell: isWindows && !isNode,
       detached: !isWindows,
     });
+    const release = stopWithParent(child);
     let output = '';
     let timedOut = false;
     const collect = (chunk: Buffer) => { output = (output + chunk.toString()).slice(-MAX_OUTPUT); };
@@ -36,6 +52,7 @@ export function runCommand({ program, args }: Command, root: string, timeoutSeco
     }, timeoutSeconds * 1000);
     const finish = (code: number | null) => {
       clearTimeout(timer);
+      release();
       resolve({ code, timedOut, output });
     };
     child.on('error', (error) => { output += error.message; finish(null); });

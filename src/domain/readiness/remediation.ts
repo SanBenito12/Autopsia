@@ -1,7 +1,7 @@
 import { RemediationPriority, RemediationStep, RemediationStepId, Violation } from '../types';
 
 const STEPS: { id: RemediationStepId; priority: RemediationPriority; rules: string[] }[] = [
-  { id: 'runtime-safety', priority: 'critical', rules: ['runtime-safety', 'react-hooks', 'bug-risk', 'security'] },
+  { id: 'runtime-safety', priority: 'critical', rules: ['runtime-safety', 'react-hooks', 'bug-risk', 'security', 'contracts'] },
   { id: 'memory-leak', priority: 'critical', rules: ['memory-leak'] },
   {
     id: 'architecture',
@@ -10,7 +10,7 @@ const STEPS: { id: RemediationStepId; priority: RemediationPriority; rules: stri
   },
   { id: 'render-bottleneck', priority: 'high', rules: ['render-bottleneck'] },
   { id: 'ui-lists-size', priority: 'medium', rules: ['scrollview-map', 'flatlist-performance', 'component-size'] },
-  { id: 'clean-code', priority: 'medium', rules: ['clean-code', 'unused-export'] },
+  { id: 'clean-code', priority: 'medium', rules: ['clean-code', 'unused-export', 'test-quality'] },
 ];
 const MAX_FLOWS = 5;
 

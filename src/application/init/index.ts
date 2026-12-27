@@ -1,6 +1,7 @@
 import { AutopsiaConfig } from '../../domain/types';
 import { Ports, ProjectFolder } from '../ports';
 import { CONFIG_FILE, resolveConfigPath, toJson } from '../project-files';
+import { buildBackendConfig, isBackend } from './backend-config';
 import { buildExpoConfig } from './expo-config';
 import { buildFeatureSlicedConfig, isFeatureSliced } from './feature-sliced-config';
 import { DetectedLayer, detectLayers, usesExpoRouter } from './layer-detection';
@@ -12,7 +13,7 @@ import { buildWebConfig } from './web-config';
  * `autopsia init` — genera un autopsia.config.json detectando la estructura
  * del proyecto: busca bajo src/ carpetas con nombres típicos de cada capa.
  */
-export type InitPreset = 'react-native' | 'expo' | 'web' | 'feature-sliced';
+export type InitPreset = 'react-native' | 'expo' | 'web' | 'backend' | 'feature-sliced';
 export interface InitOptions { preset?: InitPreset; dryRun?: boolean }
 export type InitStatus = 'created' | 'created-example' | 'exists' | 'preview';
 
@@ -36,6 +37,7 @@ const BUILDERS: Record<InitPreset, (project: ProjectFolder) => AutopsiaConfig> =
   'react-native': buildReactNativeConfig,
   expo: buildExpoConfig,
   web: buildWebConfig,
+  backend: buildBackendConfig,
   'feature-sliced': buildFeatureSlicedConfig,
 };
 export const INIT_PRESETS = Object.keys(BUILDERS) as InitPreset[];
@@ -57,6 +59,7 @@ function inferPreset({ analyzer }: Ports, project: ProjectFolder, detected: Dete
   if (isFeatureSliced(project)) return 'feature-sliced';
   const platform = analyzer.platformOf(project.root);
   if (platform === 'web') return 'web';
+  if (platform !== 'react-native' && isBackend(project)) return 'backend';
   if (detected.length > 0) return platform === 'react-native' ? 'react-native' : undefined;
   if (usesExpoRouter(project)) return 'expo';
   return platform === 'react-native' || project.exists('App.tsx') ? 'react-native' : undefined;

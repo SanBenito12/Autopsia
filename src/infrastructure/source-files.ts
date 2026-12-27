@@ -14,6 +14,9 @@ const JAVASCRIPT = /\.([cm]?js|jsx|[cm]ts)$/i;
 /** Componentes que el motor no sabe leer: se avisan, nunca se callan. */
 const UNSUPPORTED = /\.(vue|svelte|astro)$/i;
 const DECLARATION = /\.d\.[cm]?ts$/i;
+/** Archivos de test: no son arquitectura, pero se juzga si comprueban algo. */
+const TEST_FILE = /\.(test|spec)\.[cm]?[jt]sx?$/i;
+const TEST_IGNORE = ['node_modules', '.*'];
 const JS_TEST = /\.(test|spec|stories)\.[cm]?[jt]sx?$/i;
 /** Configuración de herramientas y bundles: no forman parte de la arquitectura. */
 const JS_TOOLING = /(^|\/)(\.[^/]+|[^/]*\.config|[^/]*\.min|[^/]*\.bundle|(jest|vitest)[.-]setup|gulpfile|Gruntfile)\.[cm]?[jt]s$/i;
@@ -73,6 +76,16 @@ function walk(root: string, ignore: string[], inventory: Pick<Inventory, 'reliab
     }
   }
   descend('', false);
+}
+
+/** Tests escritos a mano que la configuración no descarta. */
+export function testFiles(root: string, config: AutopsiaConfig): string[] {
+  const ignore = [...TEST_IGNORE, ...(config.ignore ?? [])];
+  const files: string[] = [];
+  walk(root, ignore, { reliable: true }, (rel, generated) => {
+    if (!generated && TEST_FILE.test(rel) && !isIgnored(rel, ignore)) files.push(rel);
+  });
+  return files.sort();
 }
 
 /** En proyectos mixtos solo se incluye JavaScript clasificado. */

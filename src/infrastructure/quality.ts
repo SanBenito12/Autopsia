@@ -14,6 +14,7 @@ import { renderCostFacts } from './checks/render-cost';
 import { runtimeGlobalFacts } from './checks/runtime-globals';
 import { runtimeSafetyFacts } from './checks/runtime-safety';
 import { securityFacts } from './checks/security';
+import { serverSecurityFacts } from './checks/server-security';
 import { RuntimeContext } from './platform';
 
 /** Comprobaciones que no tienen sentido fuera del móvil o de un navegador. */
@@ -21,6 +22,8 @@ const NATIVE_ONLY = new Set<Fact['kind']>([
   'missing-keyboard-avoiding', 'animated-js-driver', 'animation-leak', 'scrollview-map', 'flatlist-key', 'flatlist-render',
 ]);
 const NOT_IN_NODE = new Set<Fact['kind']>([...NATIVE_ONLY, 'console-in-prod', 'cleartext-http']);
+/** En el cliente es normal leer un token sin comprobarlo: quien decide es el servidor. */
+const SERVER_ONLY = new Set<Fact['kind']>(['unverified-jwt']);
 /** Mismo problema, distinta explicación: en web no hay bridge ni App Transport Security. */
 const WEB_VARIANT: Partial<Record<Fact['kind'], Fact['kind']>> = {
   'console-in-prod': 'console-in-web',
@@ -29,9 +32,10 @@ const WEB_VARIANT: Partial<Record<Fact['kind'], Fact['kind']>> = {
 
 function adaptToPlatform(facts: Fact[], platform: RuntimeContext['platform']): Fact[] {
   if (platform === 'node') return facts.filter((fact) => !NOT_IN_NODE.has(fact.kind));
+  if (platform === 'react-native') return facts.filter((fact) => !SERVER_ONLY.has(fact.kind));
   if (platform !== 'web') return facts;
   return facts
-    .filter((fact) => !NATIVE_ONLY.has(fact.kind))
+    .filter((fact) => !NATIVE_ONLY.has(fact.kind) && !SERVER_ONLY.has(fact.kind))
     .map((fact) => ({ ...fact, kind: WEB_VARIANT[fact.kind] ?? fact.kind }));
 }
 
@@ -53,6 +57,7 @@ export function collectCodeFacts(sf: SourceFile, limits: QualityLimits = {}, con
     ...bugRiskFacts(sf, context.react),
     ...(context.react ? [...reactHookFacts(sf), ...derivedStateFacts(sf)] : []),
     ...securityFacts(sf),
+    ...serverSecurityFacts(sf),
     ...runtimeGlobalFacts(sf, context.domain === true),
   ];
   return adaptToPlatform(facts, context.platform).sort((a, b) => a.line - b.line);

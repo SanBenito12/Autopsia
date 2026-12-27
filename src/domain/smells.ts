@@ -1,5 +1,6 @@
 import { MessageKey, MessageParams } from '../shared/i18n';
 import { Role, roleOf } from './layer-role';
+import { isBound, publishedRoutes } from './rules/contracts';
 import { ALL_RULES, ruleLevel } from './rules/run';
 import { AnalysisIssue, AutopsiaConfig, FileNode, LayerConfig, SourceInventory } from './types';
 import { toIssue } from './violation';
@@ -67,12 +68,22 @@ function relaxedRuleSmells(config: AutopsiaConfig): AnalysisIssue[] {
   });
 }
 
+/** Un contrato que no alcanza a ninguna ruta parece cumplido sin haber comprobado nada. */
+function contractSmells(graph: FileNode[], config: AutopsiaConfig): AnalysisIssue[] {
+  const { contracts = [] } = config;
+  if (contracts.length === 0 || ruleLevel(config, 'contracts') === 'off') return [];
+  const routes = publishedRoutes(graph);
+  return contracts.filter((contract) => !routes.some((route) => isBound(contract, route)))
+    .map(({ name }) => smell('smell.contractUnmatched', { p0: name }));
+}
+
 /** Requiere un config ya validado. */
 export function detectConfigSmells(graph: FileNode[], config: AutopsiaConfig): AnalysisIssue[] {
   return [
     ...config.layers.flatMap((layer) => layerSmells(layer, graph)),
     ...dataGuardSmells(config),
     ...relaxedRuleSmells(config),
+    ...contractSmells(graph, config),
   ];
 }
 

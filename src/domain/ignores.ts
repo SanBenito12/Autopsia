@@ -1,6 +1,6 @@
 import { CodeFact, Dependency, FileNode } from './types';
 
-const includesRule = (names: string[] | undefined, rule: string): boolean => names?.some((name) => name === '*' || name === rule) ?? false;
+export const includesRule = (names: string[] | undefined, rule: string): boolean => names?.some((name) => name === '*' || name === rule) ?? false;
 
 export const dependencySuppressed = (dependency: Dependency, rule: string): boolean => includesRule(dependency.suppressedRules, rule);
 export const factSuppressed = (fact: CodeFact, rule: string): boolean => includesRule(fact.suppressedRules, rule);

@@ -5,6 +5,7 @@ import { createProgram, reportFailure } from './cli/program';
 import { registerDoctor, registerInit, registerSetupCi, registerVerify } from './cli/project-commands';
 import { registerScan } from './cli/scan-command';
 import { registerAccept, registerCi, registerCompare, registerDefault, registerView, registerWatch } from './cli/shortcuts';
+import { registerTests } from './cli/tests-command';
 import { setLocale, t } from './shared/i18n';
 
 // El idioma se decide antes que nada: la propia ayuda va traducida.
@@ -20,7 +21,7 @@ const program = createProgram(VERSION, fallback);
 // En el orden en que se necesitan; la ayuda los muestra igual.
 const COMMANDS = [
   registerDefault, registerView, registerWatch, registerAccept, registerCompare, registerCi, registerSetupCi,
-  registerInit, registerDoctor, registerVerify, registerScan,
+  registerInit, registerDoctor, registerVerify, registerTests, registerScan,
 ];
 for (const register of COMMANDS) register(program);
 

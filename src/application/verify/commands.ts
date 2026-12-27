@@ -45,6 +45,15 @@ function findScript(manifest: Manifest, names: string[]): string | undefined {
   });
 }
 
+/** Script con el que el proyecto ejecuta sus tests. */
+export interface TestScript {
+  body: string;
+  command: Command;
+}
+
+const readManifest = (project: ProjectFolder): Manifest =>
+  project.exists('package.json') ? readJson(project, 'package.json') as Manifest : {};
+
 function runScript(project: ProjectFolder, manifest: Manifest, names: string[]): Command[] {
   const name = findScript(manifest, names);
   if (!name) return [];
@@ -72,8 +81,15 @@ function tsconfigTargets(project: ProjectFolder, explicit?: string): { targets: 
   return { targets: references, isSolution: true };
 }
 
+export function findTestScript(project: ProjectFolder): TestScript | undefined {
+  const manifest = readManifest(project);
+  const [command] = runScript(project, manifest, TEST_SCRIPTS);
+  const body = manifest.scripts?.[findScript(manifest, TEST_SCRIPTS) ?? ''];
+  return command && body ? { body, command } : undefined;
+}
+
 export function findProjectTools(project: ProjectFolder, { tsconfig }: ToolOptions): ProjectTools {
-  const manifest = project.exists('package.json') ? readJson(project, 'package.json') as Manifest : {};
+  const manifest = readManifest(project);
   const { targets, isSolution } = tsconfigTargets(project, tsconfig);
 
   const typeScript = findScript(manifest, TYPE_SCRIPTS);

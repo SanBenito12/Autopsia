@@ -1,7 +1,7 @@
 import * as path from 'path';
 import { MessageKey, t } from '../../shared/i18n';
 import { Command, Ports } from '../ports';
-import { scanProject } from '../scan';
+import { ScanOutcome, scanProject } from '../scan';
 import { findProjectTools } from './commands';
 
 /**
@@ -36,8 +36,7 @@ export interface VerifyOptions {
 const DEFAULT_TIMEOUT_SECONDS = 600;
 const OUTPUT_LINES = 20;
 
-function scanStep(ports: Ports, root: string, { config, tsconfig }: VerifyOptions): VerifyStep {
-  const outcome = scanProject(ports, root, { config, tsconfig });
+function scanStep(outcome: ScanOutcome): VerifyStep {
   if (!outcome.ok) return { id: 'scan', status: 'failed', detail: outcome.error.message.trim() };
   const { violations, tolerated, analysis } = outcome.result;
   const errors = violations.filter((v) => v.severity === 'error').length;
@@ -46,6 +45,13 @@ function scanStep(ports: Ports, root: string, { config, tsconfig }: VerifyOption
   return analysis?.complete
     ? { id: 'scan', status: 'passed', detail: t('verify.scanDetail', params) }
     : { id: 'scan', status: 'missing', detail: t('verify.scanIncomplete', params) };
+}
+
+/** Unos tests en verde no son evidencia si parte de ellos no puede fallar. */
+function weighTests(step: VerifyStep, outcome: ScanOutcome): VerifyStep {
+  const hollow = outcome.ok ? outcome.result.violations.filter((v) => v.rule === 'test-quality').length : 0;
+  if (step.status !== 'passed' || hollow === 0) return step;
+  return { ...step, status: 'missing', detail: t('verify.hollowTests', { p0: step.detail, p1: hollow }) };
 }
 
 const lastLines = (output: string): string => output.trimEnd().split('\n').slice(-OUTPUT_LINES).join('\n');
@@ -78,15 +84,14 @@ export async function verifyProject(ports: Ports, scanPath: string, options: Ver
   const step = async (id: StepId, commands: Command[], reason: MessageKey, status: StepStatus = 'missing'): Promise<VerifyStep> =>
     commands.length > 0 ? runStep(ports, id, commands, where) : { id, status, detail: t(reason) };
 
-  const steps = [
-    scanStep(ports, root, options),
-    ...await Promise.all([
-      tools.usesTypescript
-        ? step('types', tools.types, 'verify.missingTypes')
-        : step('types', tools.types, 'verify.notApplicable', 'not-applicable'),
-      step('lint', tools.lint, 'verify.missingLint'),
-      step('tests', tools.tests, 'verify.missingTests'),
-    ]),
-  ];
+  const outcome = scanProject(ports, root, { config: options.config, tsconfig: options.tsconfig });
+  const [types, lint, tests] = await Promise.all([
+    tools.usesTypescript
+      ? step('types', tools.types, 'verify.missingTypes')
+      : step('types', tools.types, 'verify.notApplicable', 'not-applicable'),
+    step('lint', tools.lint, 'verify.missingLint'),
+    step('tests', tools.tests, 'verify.missingTests'),
+  ]);
+  const steps = [scanStep(outcome), types, lint, weighTests(tests, outcome)];
   return { schemaVersion: 1, root, verdict: verdictOf(steps), steps };
 }

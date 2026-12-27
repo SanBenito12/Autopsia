@@ -1,7 +1,7 @@
 import { DiagnosticMessage, MessageKey, MessageParams } from '../shared/i18n';
 import { DEFAULT_LIMITS } from './limits';
 import { ALL_RULES } from './rules/run';
-import { AnalysisIssue, AutopsiaConfig, LayerConfig } from './types';
+import { AnalysisIssue, AutopsiaConfig, ContractConfig, LayerConfig } from './types';
 import { toIssue } from './violation';
 
 /** El archivo lo escribe una persona: cualquier campo puede traer cualquier cosa. */
@@ -9,6 +9,7 @@ type Raw<T> = { [K in keyof T]?: unknown };
 type Problems = DiagnosticMessage[];
 
 const PLATFORMS: unknown[] = ['react-native', 'web', 'node'];
+const INPUTS: string[] = ['body', 'query', 'params'];
 const LEVELS: unknown[] = ['error', 'warning', 'off'];
 const RULE_NAMES: readonly string[] = ALL_RULES;
 
@@ -79,6 +80,14 @@ function areValidFeatures(features: unknown): boolean {
     isOptional(features.allowedCrossImports, (cross) => isObject(cross) && Object.values(cross).every(isTextList));
 }
 
+function isValidContract(contract: unknown): boolean {
+  if (!isObject(contract)) return false;
+  const { name, routes, except, validates, uses } = contract as Raw<ContractConfig>;
+  const hasTerms = [validates, uses].some((terms) => isTextList(terms) && terms.length > 0);
+  return isText(name) && hasTerms && [routes, except, uses].every((list) => isOptional(list, isTextList)) &&
+    isOptional(validates, (list) => isTextList(list) && list.every((source) => INPUTS.includes(source)));
+}
+
 function configProblems(config: AutopsiaConfig): Problems {
   const check = (isValid: boolean, code: MessageKey): Problems => isValid ? [] : [problem(code)];
   const names = new Set(config.layers.map((layer) => layer?.name).filter(isText));
@@ -92,6 +101,7 @@ function configProblems(config: AutopsiaConfig): Problems {
     ...check(isOptional(config.platform, (platform) => PLATFORMS.includes(platform)), 'config.platform'),
     ...check(isOptional(config.limits, areValidLimits), 'config.limits'),
     ...ruleProblems(config.rules),
+    ...check(isOptional(config.contracts, (list) => Array.isArray(list) && list.every(isValidContract)), 'config.contracts'),
     ...check(isOptional(config.features, areValidFeatures), 'config.features'),
   ];
 }

@@ -224,4 +224,38 @@ try { await saveUser(user); } catch (e) { showError(e); }`,
     badCode: `export const formatPrice = (n: number) => \`$\${n}\`; // nobody imports it`,
     goodCode: `const formatPrice = (n: number) => \`$\${n}\`;`,
   },
+  'contracts': {
+    why: 'The route breaks something this project promised for all of them. It is exactly what gets forgotten when you add a route or ask an AI for one.',
+    fixes: [
+      'Validate the data on the route with zValidator, or with schema.parse() before using it.',
+      'Register the middleware with use() before the route: in Hono, order matters.',
+      'If the route must be public, add it to except in the contract.',
+    ],
+    ignoreReason: 'webhook with a verified signature',
+    badCode: `app.post('/users', async (c) => {
+  const user = await c.req.json();
+  return c.json(await saveUser(user));
+});`,
+    goodCode: `app.post('/users', zValidator('json', userSchema), async (c) => {
+  const user = c.req.valid('json');
+  return c.json(await saveUser(user));
+});`,
+  },
+  'test-quality': {
+    why: 'This test stays green even when the code is broken, so the safety it gives is not real.',
+    fixes: [
+      'Compare the real result with the exact value you expect.',
+      'Mock only the dependencies, never the code you want to test.',
+      'Break the code on purpose: if the test stays green, it is not useful.',
+    ],
+    ignoreReason: 'only checks that it does not throw',
+    badCode: `it('creates the user', async () => {
+  const user = await createUser({ name: 'Ana' });
+  expect(user).toBeDefined();
+});`,
+    goodCode: `it('creates the user', async () => {
+  const user = await createUser({ name: 'Ana' });
+  expect(user).toEqual({ id: 1, name: 'Ana' });
+});`,
+  },
 };

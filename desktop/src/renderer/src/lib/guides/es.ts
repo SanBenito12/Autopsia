@@ -234,4 +234,38 @@ try { await saveUser(user); } catch (e) { showError(e); }`,
     badCode: `export const formatPrice = (n: number) => \`$\${n}\`; // nadie la importa`,
     goodCode: `const formatPrice = (n: number) => \`$\${n}\`;`,
   },
+  'contracts': {
+    why: 'La ruta no cumple algo que este proyecto prometió para todas. Es justo lo que se olvida al añadir una ruta nueva o al pedírsela a una IA.',
+    fixes: [
+      'Valida los datos en la propia ruta con zValidator, o con schema.parse() antes de usarlos.',
+      'Registra el middleware con use() antes que la ruta: en Hono el orden importa.',
+      'Si la ruta debe ser pública, añádela a except en el contrato.',
+    ],
+    ignoreReason: 'webhook con firma comprobada',
+    badCode: `app.post('/users', async (c) => {
+  const user = await c.req.json();
+  return c.json(await saveUser(user));
+});`,
+    goodCode: `app.post('/users', zValidator('json', userSchema), async (c) => {
+  const user = c.req.valid('json');
+  return c.json(await saveUser(user));
+});`,
+  },
+  'test-quality': {
+    why: 'Este test sale en verde aunque el código esté roto, así que da una seguridad que no existe.',
+    fixes: [
+      'Compara el resultado real con el valor exacto que esperas.',
+      'Simula solo las dependencias, nunca el código que quieres probar.',
+      'Rompe el código a propósito: si el test sigue en verde, no sirve.',
+    ],
+    ignoreReason: 'solo comprueba que no lanza un error',
+    badCode: `it('crea el usuario', async () => {
+  const user = await createUser({ name: 'Ana' });
+  expect(user).toBeDefined();
+});`,
+    goodCode: `it('crea el usuario', async () => {
+  const user = await createUser({ name: 'Ana' });
+  expect(user).toEqual({ id: 1, name: 'Ana' });
+});`,
+  },
 };

@@ -19,6 +19,8 @@ const ruleNames: Record<Lang, Record<string, string>> = {
     security: 'Seguridad',
     'clean-code': 'Clean Code',
     'unused-export': 'Export sin usar',
+    contracts: 'Contrato de rutas',
+    'test-quality': 'Test que no demuestra nada',
   },
   en: {
     'dependency-direction': 'Dependency direction',
@@ -38,6 +40,8 @@ const ruleNames: Record<Lang, Record<string, string>> = {
     security: 'Security',
     'clean-code': 'Clean Code',
     'unused-export': 'Unused export',
+    contracts: 'Route contract',
+    'test-quality': 'Test that proves nothing',
   },
 };
 export const ruleName = (lang: Lang, rule: string) => ruleNames[lang][rule] ?? rule;
