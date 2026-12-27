@@ -26,13 +26,12 @@ export function CaseHeader({ t, lang, root, name, data, loading, noConfig, watch
   const [expanded, setExpanded] = useState(true);
   const [menu, setMenu] = useState(false);
   const [editing, setEditing] = useState(false);
-  const home = root.replace(/^\/Users\/[^/]+/, '~');
+  const home = root.replace(/^\/(?:Users|home)\/[^/]+/, '~');
 
   return (
     <header className="case">
       <div className="case-top">
         <div className="case-title" data-tour="title">
-          <div className="eyebrow">{t('record')}</div>
           <h1 className="no-drag" title={t('renameHint')} onDoubleClick={() => setEditing(true)}>
             <EditableName value={name} label={t('rename')} editing={editing} onSave={onRename} onDone={() => setEditing(false)} />
             {!editing && (
@@ -42,6 +41,7 @@ export function CaseHeader({ t, lang, root, name, data, loading, noConfig, watch
             )}
           </h1>
           <button className="path no-drag" onClick={() => api.revealInFinder(root)} title={t('reveal')}>{home}</button>
+          {data && <span className="scanned" title={t('duration', data.durationMs)}>{t('scannedAt', relativeTime(data.result.scannedAt, lang))}</span>}
         </div>
         <div className="case-actions no-drag">
           {data && (
@@ -72,7 +72,7 @@ export function CaseHeader({ t, lang, root, name, data, loading, noConfig, watch
         <button className="alert" onClick={() => onSelectTab?.('doctor')}>⚠ {t('incomplete')} · {t('tabDoctor')}</button>}
       {data && expanded && (
         <div className="summary">
-          <Verdict t={t} lang={lang} data={data} onSelectTab={onSelectTab} />
+          <Verdict t={t} data={data} onSelectTab={onSelectTab} />
           {data.result.totalFiles > 0 && <LayerBars t={t} data={data} active={layer} onLayer={onLayer} />}
         </div>
       )}
@@ -94,7 +94,7 @@ const PHASE_KEYS: Record<ReadinessPhase['id'], { short: Key; desc: Key }> = {
   production: { short: 'phaseProduction', desc: 'phaseProductionDesc' },
 };
 
-function Verdict({ t, lang, data, onSelectTab }: { t: T; lang: Lang; data: ScanOk; onSelectTab?: (tab: 'findings' | 'doctor') => void }) {
+function Verdict({ t, data, onSelectTab }: { t: T; data: ScanOk; onSelectTab?: (tab: 'findings' | 'doctor') => void }) {
   const { result } = data;
   const fresh = result.violations.length;
   const tolerated = result.tolerated?.length ?? 0;
@@ -109,13 +109,12 @@ function Verdict({ t, lang, data, onSelectTab }: { t: T; lang: Lang; data: ScanO
   }
   return (
     <div className="verdict" data-tour="verdict">
-      <div className="eyebrow">{t('vitals')}</div>
       <div className="stat-main">
         <span className={`stat-num ${fresh ? 'issues' : incomplete ? 'warn' : 'clean'}`}>{fresh}</span>
         <span className="stat-label">{fresh === 1 ? t('statNewOne') : t('statNew')}</span>
       </div>
       {readiness && (
-        <div className="readiness-strip">
+        <>
           <button
             className={`arch-pill ${readiness.cleanArchVerdict}`}
             onClick={() => onSelectTab?.('doctor')}
@@ -138,7 +137,7 @@ function Verdict({ t, lang, data, onSelectTab }: { t: T; lang: Lang; data: ScanO
               </button>
             ))}
           </div>
-        </div>
+        </>
       )}
       <dl className="stats">
         <div className={incomplete ? 'warn' : ''} title={incomplete ? t('incomplete') : undefined}>
@@ -146,12 +145,11 @@ function Verdict({ t, lang, data, onSelectTab }: { t: T; lang: Lang; data: ScanO
         </div>
         <div><dt>{t('statFiles')}</dt><dd>{result.totalFiles}</dd></div>
       </dl>
-      <p className="facts">
+      {(incomplete || tolerated > 0 || Boolean(result.suppressedCount)) && <p className="facts">
         {incomplete && <span className="warn">⚠ {t('incomplete')}</span>}
         {tolerated > 0 && <span>{t('tolerated', tolerated)}</span>}
         {result.suppressedCount ? <span>{t('suppressed', result.suppressedCount)}</span> : null}
-        <span title={t('duration', data.durationMs)}>{t('scannedAt', relativeTime(result.scannedAt, lang))}</span>
-      </p>
+      </p>}
     </div>
   );
 }
@@ -174,31 +172,27 @@ function LayerBars({ t, data, active, onLayer }: { t: T; data: ScanOk; active: s
   }, [scannedAt]);
 
   if (layers.length === 0) return null;
+  const describe = (files: number, hurt: number) =>
+    files === 0 ? t('layerEmpty') : hurt > 0 ? t('layerHurt', hurt, files) : files === 1 ? t('oneFile') : t('files', files);
   return (
-    <div className={complete ? 'tissue' : 'tissue incomplete'}>
-      <div className="eyebrow">{t('layerDistribution')}<span>{t('layerScore')}</span></div>
-      <ul data-tour="tissue" className={`layer-bars ${reveal ? 'reveal' : ''}`} aria-label={t('layerHealth')}>
-        {layers.map(([layer, files], i) => {
-          const hurt = lesions[layer] ?? 0;
-          return (
-            <li key={layer} style={{ ['--i' as string]: i }}>
-              <button aria-pressed={active === layer} title={t('layerFilter') + ' · ' + layer} onClick={() => onLayer(layer)}>
-                <span className="ln">{layer}</span>
-                <span className={`bar-track ${files === 0 ? 'empty' : ''}`}>
-                  {files > 0 && <span className="bar-ok" />}
-                  {hurt > 0 && <span className="bar-bad" style={{ width: `${100 - data.result.healthByLayer[layer]}%` }} />}
-                </span>
-                <span className={`lv ${hurt > 0 ? 'bad' : ''}`}>
-                  {files === 0 ? t('layerEmpty') : hurt > 0 ? t('layerHurt', hurt, files) : files === 1 ? t('oneFile') : t('files', files)}
-                </span>
-                <span className={`layer-score ${!complete || !files ? 'unknown' : hurt ? 'bad' : ''}`}>
-                  {complete && files ? data.result.healthByLayer[layer] + '%' : '—'}
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
+    <ul data-tour="tissue" className={`layer-bars ${reveal ? 'reveal' : ''} ${complete ? '' : 'incomplete'}`} aria-label={t('layerHealth')}>
+      {layers.map(([layer, files], i) => {
+        const hurt = lesions[layer] ?? 0;
+        const isScored = complete && files > 0;
+        return (
+          <li key={layer} style={{ ['--i' as string]: i }}>
+            <button aria-pressed={active === layer} title={t('layerFilter')} onClick={() => onLayer(layer)}>
+              <span className="ln">{layer}</span>
+              <span className={`layer-score ${isScored ? hurt && 'bad' : 'unknown'}`}>{isScored ? `${data.result.healthByLayer[layer]}%` : '—'}</span>
+              <span className={`bar-track ${files === 0 ? 'empty' : ''}`}>
+                {files > 0 && <span className="bar-ok" />}
+                {hurt > 0 && <span className="bar-bad" style={{ width: `${100 - data.result.healthByLayer[layer]}%` }} />}
+              </span>
+              <span className={`lv ${hurt > 0 ? 'bad' : ''}`}>{describe(files, hurt)}</span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

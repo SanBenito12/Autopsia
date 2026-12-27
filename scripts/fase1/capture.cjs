@@ -79,6 +79,7 @@ async function installBridge(page, html, payload) {
         newCount: scan.value.result.violations.length,
       };
       window.autopsia = {
+        platform: 'linux',
         onOpenPath: subscribe,
         onWatchChange: subscribe,
         onMenu: subscribe,

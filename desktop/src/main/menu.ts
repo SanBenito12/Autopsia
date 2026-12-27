@@ -3,6 +3,8 @@ import type { MenuCommand } from '../shared/types';
 import { openExternal } from './errors';
 
 const REPOSITORY = 'https://github.com/SanBenito12/Autopsia';
+const GUIDE = 'https://sanbenito12.github.io/Autopsia/guide/';
+const isMac = process.platform === 'darwin';
 
 export function buildMenu(send: (command: MenuCommand) => void): void {
   const item = (label: string, command: MenuCommand, accelerator?: string): MenuItemConstructorOptions =>
@@ -11,7 +13,7 @@ export function buildMenu(send: (command: MenuCommand) => void): void {
   const separator: MenuItemConstructorOptions = { type: 'separator' };
 
   Menu.setApplicationMenu(Menu.buildFromTemplate([
-    { role: 'appMenu' },
+    ...(isMac ? [{ role: 'appMenu' } as const] : []),
     {
       label: 'File',
       submenu: [
@@ -21,7 +23,7 @@ export function buildMenu(send: (command: MenuCommand) => void): void {
         separator,
         item('Export HTML Report…', 'export', 'CmdOrCtrl+E'),
         separator,
-        { role: 'close' },
+        { role: isMac ? 'close' : 'quit' },
       ],
     },
     { role: 'editMenu' },
@@ -44,7 +46,7 @@ export function buildMenu(send: (command: MenuCommand) => void): void {
       submenu: [
         item('Show Tour', 'tour'),
         separator,
-        link('Documentation', `${REPOSITORY}#readme`),
+        link('Documentation', GUIDE),
         link('Report an Issue', `${REPOSITORY}/issues`),
       ],
     },

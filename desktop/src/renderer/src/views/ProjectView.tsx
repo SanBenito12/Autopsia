@@ -90,9 +90,9 @@ export function ProjectView(props: Props) {
         onTab(TABS[next][0]);
         event.currentTarget.querySelectorAll('button')[next].focus();
       }}>
-        {TABS.map(([id, label], index) => (
+        {TABS.map(([id, label]) => (
           <button key={id} data-tour={`tab-${id}`} role="tab" tabIndex={tab === id ? 0 : -1} className="tab" aria-selected={tab === id} onClick={() => onTab(id)}>
-            <span aria-hidden="true" className="tab-index">0{index + 1}</span>{t(label)}
+            {t(label)}
             {(counts[id] ?? 0) > 0 && <span className="badge bad">{counts[id]}</span>}
           </button>
         ))}

@@ -1,3 +1,4 @@
+import { Logo } from '../components/Logo';
 import type { T } from '../lib/i18n';
 
 function Anatomy() {
@@ -20,7 +21,7 @@ export function Welcome({ t, onPick, dragging }: { t: T; onPick: () => void; dra
     <div className="welcome">
       <div className="welcome-inner">
         <div>
-          <h1><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M1 32h13L24 6l10 51 9-39 7 14h13" /></svg>Autopsia</h1>
+          <h1><Logo />Autopsia</h1>
           <h2>{t('welcomeTitle')}</h2>
           <p>{t('welcomeBody')}</p>
           <div data-tour="dropzone" className={dragging ? 'dropzone over' : 'dropzone'}>

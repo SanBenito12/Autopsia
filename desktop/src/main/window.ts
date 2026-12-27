@@ -1,6 +1,19 @@
-import { BrowserWindow } from 'electron';
+import { BrowserWindow, BrowserWindowConstructorOptions } from 'electron';
 import * as path from 'path';
 import { openExternal, showError } from './errors';
+
+/** En macOS la barra lateral llega hasta arriba; en el resto manda el marco del sistema. */
+const MAC_FRAME: BrowserWindowConstructorOptions = {
+  titleBarStyle: 'hiddenInset',
+  trafficLightPosition: { x: 18, y: 18 },
+  vibrancy: 'sidebar',
+  visualEffectState: 'followWindow',
+  backgroundColor: '#00000000',
+};
+const NATIVE_FRAME: BrowserWindowConstructorOptions = {
+  icon: path.join(__dirname, '../../build/icon.png'),
+  backgroundColor: '#0c0b0c',
+};
 
 export function createWindow(onClosed: () => void): BrowserWindow {
   const win = new BrowserWindow({
@@ -10,11 +23,7 @@ export function createWindow(onClosed: () => void): BrowserWindow {
     minHeight: 620,
     show: false,
     title: 'Autopsia',
-    titleBarStyle: 'hiddenInset',
-    trafficLightPosition: { x: 18, y: 18 },
-    vibrancy: 'sidebar',
-    visualEffectState: 'followWindow',
-    backgroundColor: '#00000000',
+    ...(process.platform === 'darwin' ? MAC_FRAME : NATIVE_FRAME),
     webPreferences: {
       preload: path.join(__dirname, '../preload/index.js'),
       contextIsolation: true,

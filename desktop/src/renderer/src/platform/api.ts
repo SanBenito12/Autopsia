@@ -7,3 +7,4 @@ declare global {
 }
 
 export const api = window.autopsia;
+export const isMac = api.platform === 'darwin';

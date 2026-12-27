@@ -5,12 +5,16 @@ import { applyFilter, GraphFilter, GraphLink, GraphModel, GraphNode, islandCente
 type Svg = d3.Selection<SVGSVGElement, unknown, null, undefined>;
 type Group = d3.Selection<SVGGElement, unknown, null, undefined>;
 interface Circle extends Point { r: number }
+interface Box extends Point { width: number }
 
 /** El layout se precalcula para que el grafo aparezca ya asentado. */
 const SETTLING_TICKS = 320;
 const TRANSITION_MS = 450;
-/** En grafos pequeños caben todos los nombres sin acercarse. */
+/** En grafos pequeños los archivos se separan lo bastante para que quepan todos los nombres. */
 const FEW_NODES = 40;
+/** Medidas aproximadas de un nombre a 12 px, en píxeles de pantalla. */
+const LETTER_WIDTH = 6.4;
+const LINE_HEIGHT = 15;
 /** Hueco para los controles (arriba), la leyenda (abajo) y las etiquetas de cada capa. */
 const MARGIN = { top: 96, bottom: 64, side: 72 };
 
@@ -23,6 +27,9 @@ export interface Scene {
 }
 
 const place = ({ x = 0, y = 0 }: GraphNode): Point => ({ x, y });
+const textWidth = (text: string): number => text.length * LETTER_WIDTH;
+const overlaps = (a: Box, b: Box): boolean =>
+  Math.abs(a.x - b.x) < (a.width + b.width) / 2 && Math.abs(a.y - b.y) < LINE_HEIGHT;
 
 function drawDefs(svg: Svg): void {
   const defs = svg.append('defs');
@@ -69,11 +76,38 @@ function drawHalos(stage: Group, svg: Svg, { layers, nodes }: GraphModel) {
   labels.append('tspan').text((layer) => layer);
   labels.append('tspan').attr('class', 'cluster-count').attr('dx', 6).text((layer) => String(members.get(layer)?.length ?? 0));
 
-  return (view: d3.ZoomTransform): void => {
+  return (view: d3.ZoomTransform): Box[] => {
     const circles = new Map(layers.map((layer) => [layer, haloOf(members.get(layer) ?? [])]));
     const at = (layer: string): Circle => circles.get(layer) ?? { x: 0, y: 0, r: 0 };
     halos.attr('cx', (l) => at(l).x).attr('cy', (l) => at(l).y).attr('r', (l) => at(l).r);
-    labels.attr('x', (l) => view.applyX(at(l).x)).attr('y', (l) => view.applyY(at(l).y - at(l).r) - 8);
+    const boxes = layers.map((l) => ({ x: view.applyX(at(l).x), y: view.applyY(at(l).y - at(l).r) - 8, width: textWidth(l) + 24 }));
+    labels.attr('x', (_, i) => boxes[i].x).attr('y', (_, i) => boxes[i].y);
+    return boxes;
+  };
+}
+
+/**
+ * Nombres fuera del zoom: siempre se leen al mismo tamaño. Cada uno va encima de
+ * su punto, debajo si no cabe, y se oculta si taparía a otro más importante.
+ */
+function drawNames(svg: Svg, nodes: GraphNode[]) {
+  const names = svg.append('g').selectAll<SVGTextElement, GraphNode>('text')
+    .data([...nodes].sort((a, b) => Number(b.bad) - Number(a.bad) || b.degree - a.degree)).join('text')
+    .attr('class', (d) => `node-label ${d.bad ? 'bad' : ''}`).attr('text-anchor', 'middle')
+    .text((d) => basename(d.id));
+
+  return (view: d3.ZoomTransform, reserved: Box[], isNamed: (node: GraphNode) => boolean): void => {
+    const taken = [...reserved];
+    names.each(function (d) {
+      const { x, y } = place(d);
+      const gap = radiusOf(d) * view.k + 6;
+      const width = textWidth(basename(d.id));
+      const spot = !isNamed(d) ? undefined : [-gap, gap + 9]
+        .map((offset): Box => ({ x: view.applyX(x), y: view.applyY(y) + offset, width }))
+        .find((box) => !taken.some((other) => overlaps(box, other)));
+      if (spot) taken.push(spot);
+      d3.select(this).style('display', spot ? '' : 'none').attr('x', spot?.x ?? 0).attr('y', spot?.y ?? 0);
+    });
   };
 }
 
@@ -97,26 +131,23 @@ function drawFiles(stage: Group, { layers, nodes, links }: GraphModel, onSelect:
     .style('cursor', 'pointer')
     .on('click', (event: MouseEvent, d) => { event.stopPropagation(); onSelect(d.id); });
   node.append('title').text((d) => d.id);
-  const label = stage.append('g').selectAll<SVGTextElement, GraphNode>('text').data(nodes).join('text')
-    .attr('class', (d) => `node-label g-label ${d.bad ? 'bad' : ''}`).attr('text-anchor', 'middle')
-    .text((d) => basename(d.id));
 
   const move = (): void => {
     link.attr('d', curve);
     node.attr('cx', (d) => place(d).x).attr('cy', (d) => place(d).y);
     ring.attr('cx', (d) => place(d).x).attr('cy', (d) => place(d).y);
-    label.attr('x', (d) => place(d).x).attr('y', (d) => place(d).y - radiusOf(d) - 4);
   };
-  return { link, ring, node, label, move };
+  return { link, ring, node, move };
 }
 
 function simulate({ layers, nodes, links }: GraphModel, width: number, height: number): d3.Simulation<GraphNode, GraphLink> {
   const centerOf = islandCenters(layers, width, height);
+  const personalSpace = (d: GraphNode) => nodes.length < FEW_NODES ? textWidth(basename(d.id)) / 2 : radiusOf(d) + 3;
   return d3.forceSimulation<GraphNode, GraphLink>(nodes)
     .force('link', d3.forceLink<GraphNode, GraphLink>(links).distance(42)
       .strength(({ source, target }) => (source.layer === target.layer ? 0.35 : 0.02)))
     .force('charge', d3.forceManyBody().strength(-90))
-    .force('collide', d3.forceCollide<GraphNode>().radius((d) => radiusOf(d) + 3))
+    .force('collide', d3.forceCollide<GraphNode>().radius(personalSpace))
     .force('x', d3.forceX<GraphNode>((d) => centerOf(d).x).strength(0.2))
     .force('y', d3.forceY<GraphNode>((d) => centerOf(d).y).strength(0.2))
     .stop()
@@ -148,19 +179,21 @@ export function createScene(element: SVGSVGElement, model: GraphModel, onSelect:
   drawDefs(svg);
   const stage = svg.append('g');
   const placeHalos = drawHalos(stage, svg, model);
-  const { link, ring, node, label, move } = drawFiles(stage, model, onSelect);
+  const { link, ring, node, move } = drawFiles(stage, model, onSelect);
+  const placeNames = drawNames(svg, model.nodes);
   const simulation = simulate(model, width, height);
   node.call(draggable(simulation));
 
   let view = d3.zoomIdentity;
-  const draw = () => { move(); placeHalos(view); };
+  let isFaded = (_: GraphNode) => false;
   const hasFewNodes = model.nodes.length < FEW_NODES;
-  const isNamed = (d: GraphNode) => hasFewNodes || view.k > 1.15 || (d.bad && view.k > 0.6);
+  const isNamed = (d: GraphNode) => !isFaded(d) && (hasFewNodes || view.k > 1.15 || (d.bad && view.k > 0.6));
+  const annotate = () => placeNames(view, placeHalos(view), isNamed);
+  const draw = () => { move(); annotate(); };
   const zoom = d3.zoom<SVGSVGElement, unknown>().scaleExtent([0.2, 4]).on('zoom', ({ transform }: d3.D3ZoomEvent<SVGSVGElement, unknown>) => {
     view = transform;
     stage.attr('transform', transform.toString());
-    placeHalos(view);
-    label.style('display', (d) => (isNamed(d) ? null : 'none'));
+    annotate();
   });
   const zoomTo = (transform: d3.ZoomTransform) => { svg.transition().duration(TRANSITION_MS).call(zoom.transform, transform); };
 
@@ -180,7 +213,8 @@ export function createScene(element: SVGSVGElement, model: GraphModel, onSelect:
     filter: (filter) => {
       const { isVisible, isDimmed, isLinkDimmed, isFocusing } = applyFilter(model, filter);
       node.style('display', (d) => (isVisible(d) ? null : 'none')).attr('opacity', (d) => (isDimmed(d) ? 0.18 : 1));
-      label.style('visibility', (d) => (isVisible(d) ? null : 'hidden')).attr('opacity', (d) => (isDimmed(d) ? 0.15 : 1));
+      isFaded = (d) => !isVisible(d) || isDimmed(d);
+      annotate();
       ring.style('display', (d) => (isVisible(d) && !isDimmed(d) ? null : 'none'));
       link.style('display', (d) => (isVisible(d.source) && isVisible(d.target) ? null : 'none')).attr('opacity', (d) => (isLinkDimmed(d) ? 0.1 : 1));
       svg.selectAll<SVGElement, string>('.cluster-halo, .cluster-label')

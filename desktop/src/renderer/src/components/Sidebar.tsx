@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Lang, RecentProject } from '@shared/types';
 import type { T } from '../lib/i18n';
 import { EditableName } from './EditableName';
+import { Logo } from './Logo';
 
 interface Props {
   t: T;
@@ -22,7 +23,7 @@ export function Sidebar({ t, lang, recents, current, onOpen, onPick, onHome, onF
   return (
     <aside className="sidebar drag">
       <button className="wordmark no-drag" onClick={onHome} title={t('home')} disabled={!current}>
-        <i aria-hidden="true" />Autopsia
+        <Logo />Autopsia
       </button>
       <h2>{t('projects')}</h2>
       <div className="recents no-drag" data-tour="projects">

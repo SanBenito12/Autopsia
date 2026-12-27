@@ -50,6 +50,8 @@ const categories = {
   all: 'categoryAll', arch: 'categoryArch', perf: 'categoryPerf', safety: 'categorySafety', ui: 'categoryUi',
 } as const;
 
+const STATES = [['all', 'filterAll'], ['new', 'filterNew'], ['tolerated', 'filterTolerated']] as const;
+
 interface Props {
   t: T;
   lang: Lang;
@@ -174,37 +176,26 @@ export function Findings({ t, lang, data, root, toast, onDoctor, filters, update
 
   return (
     <div className="findings">
-      <div className="list-pane">
-        <div className="toolbar">
-          {layer && <button className="btn on" onClick={() => update({ ...filters, layer: null })}>{layer} ×</button>}
-          <div className="seg" role="group">
-            {(['all', 'new', 'tolerated'] as Filter[]).map((f) => (
-              <button key={f} aria-pressed={filter === f} onClick={() => setFilter(f)}>
-                {f === 'all' ? t('filterAll') : f === 'new' ? t('filterNew') : t('filterTolerated')}
-              </button>
-            ))}
-          </div>
-          <select className="flow-select" aria-label={t('categoryAll')} value={category}
-            onChange={e => update({ ...filters, category: e.target.value as Category })}>
-            {Object.entries(categories).map(([id, label]) => <option key={id} value={id}>{t(label)}</option>)}
-          </select>
-          {flows.length > 0 && (
-            <select
-              className="flow-select" aria-label={t('allFlows')}
-              value={flowFilter ?? ''}
-              onChange={(e) => update({ ...filters, flow: e.target.value || null })}
-            >
-              <option value="">{t('allFlows')}</option>
-              {flows.map((f) => (
-                <option key={f.name} value={f.name}>
-                  {f.name} ({f.architectureViolations + f.uiWarnings})
-                </option>
-              ))}
-            </select>
-          )}
-          <input className="search" aria-label={t('search')} placeholder={t('search')} value={query} onChange={(e) => setQuery(e.target.value)} />
-          <button className="btn quiet" onClick={compare}>{t('compare')}</button>
+      <div className="toolbar">
+        <input className="search" aria-label={t('search')} placeholder={t('search')} value={query} onChange={(e) => setQuery(e.target.value)} />
+        <div className="seg" role="group">
+          {STATES.map(([id, label]) => <button key={id} aria-pressed={filter === id} onClick={() => setFilter(id)}>{t(label)}</button>)}
         </div>
+        <select className="flow-select" aria-label={t('categoryAll')} value={category}
+          onChange={e => update({ ...filters, category: e.target.value as Category })}>
+          {Object.entries(categories).map(([id, label]) => <option key={id} value={id}>{t(label)}</option>)}
+        </select>
+        {flows.length > 0 && (
+          <select className="flow-select" aria-label={t('allFlows')} value={flowFilter ?? ''}
+            onChange={(e) => update({ ...filters, flow: e.target.value || null })}>
+            <option value="">{t('allFlows')}</option>
+            {flows.map((f) => <option key={f.name} value={f.name}>{f.name} ({f.architectureViolations + f.uiWarnings})</option>)}
+          </select>
+        )}
+        {layer && <button className="btn on" onClick={() => update({ ...filters, layer: null })}>{layer} ×</button>}
+        <button className="btn quiet" onClick={compare}>{t('compare')}</button>
+      </div>
+      <div className="list-pane">
         {comparison && (
           <div className="banner">
             <span className="t">{t('compareTitle')}</span>

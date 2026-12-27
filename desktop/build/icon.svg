@@ -1,26 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
   <defs>
-    <linearGradient id="case" x2=".28" y2="1">
-      <stop stop-color="#383337"/><stop offset=".45" stop-color="#191618"/><stop offset="1" stop-color="#080708"/>
-    </linearGradient>
-    <linearGradient id="rim" x2="0" y2="1">
-      <stop stop-color="#73676b"/><stop offset=".6" stop-color="#2b2528"/><stop offset="1" stop-color="#161114"/>
-    </linearGradient>
-    <linearGradient id="ruby" x1=".2" y1="0" x2=".66" y2="1">
-      <stop stop-color="#ff8a86"/><stop offset=".32" stop-color="#ff3c50"/><stop offset=".75" stop-color="#f60938"/><stop offset="1" stop-color="#be0028"/>
-    </linearGradient>
-    <linearGradient id="fold" x1=".7" y1="0" x2=".26" y2="1">
-      <stop stop-color="#a30024"/><stop offset=".48" stop-color="#fa103a"/><stop offset="1" stop-color="#ff5261"/>
-    </linearGradient>
-    <path id="tile" d="M512 68C713 68 814 68 885 139S956 311 956 512 956 814 885 885 713 956 512 956 210 956 139 885 68 713 68 512 68 210 139 139 311 68 512 68Z"/>
-    <path id="pulse" d="M173 582H400L450 480 521 716 586 535 614 582H851"/>
+    <radialGradient id="glow" cx=".5" cy=".3" r=".8"><stop stop-color="#3a151d"/><stop offset=".6" stop-color="#140d0f"/><stop offset="1" stop-color="#0c0b0c"/></radialGradient>
+    <filter id="ink" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="3" seed="8" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.100" xChannelSelector="R" yChannelSelector="G"/></filter>
   </defs>
-  <use href="#tile" y="11" fill="#000" opacity=".24"/>
-  <use href="#tile" fill="url(#case)" stroke="url(#rim)" stroke-width="7"/>
-  <path fill="url(#fold)" d="M422 265Q436 223 482 223H552L581 297 383 779Q377 794 360 794H237Q215 794 224 770Z"/>
-  <path fill="url(#ruby)" d="M422 265Q436 223 482 223H548Q591 223 608 265L803 770Q812 794 789 794H662Q646 794 640 779L477 322Q452 253 422 265Z"/>
-  <g stroke-linecap="round" stroke-linejoin="round" fill="none">
-    <use href="#pulse" stroke="#140f12" stroke-width="91"/>
-    <use href="#pulse" stroke="#fff4ea" stroke-width="47"/>
-  </g>
+  <path d="M512 68C713 68 814 68 885 139S956 311 956 512 956 814 885 885 713 956 512 956 210 956 139 885 68 713 68 512 68 210 139 139 311 68 512 68Z" fill="url(#glow)" stroke="#4a3238" stroke-width="6"/>
+  <g transform="translate(182 180) scale(10.300)" filter="url(#ink)"><defs><path id="s" d="M-29.500 -3.800H-3L-1 -2.800V2.800L-3 3.800H-28Q-31 3.800 -31 1V-2.300Q-31 -3.800 -29.500 -3.800ZM1.200 -2.800H5L8 -5.200H33Q28 5.400 15 5.800 8.500 6 5 2.800H1.200Z"/></defs><mask id="m"><path fill="#fff" fill-rule="evenodd" d="M21 3H43L56.500 61H41L38.600 49.500H25.400L23 61H7.500ZM32 17L27.600 38H36.400Z"/><use href="#s" transform="translate(31.500 39) rotate(-28)" stroke="#000" stroke-width="5.400"/></mask><path fill="#ed2042" mask="url(#m)" d="M0 0H64V64H0Z"/><g transform="translate(31.500 39) rotate(-28)"><use href="#s" fill="#f4ede6"/><path stroke="#0c0b0c" stroke-width="1.200" d="M-14 -3.800V3.800M-11 -3.800V3.800M-8 -3.800V3.800"/></g></g>
 </svg>

@@ -4,6 +4,7 @@ import type { AutopsiaApi, MenuCommand } from '../shared/types';
 const invoke = (channel: string) => (...args: unknown[]) => ipcRenderer.invoke(channel, ...args);
 
 const api: AutopsiaApi = {
+  platform: process.platform,
   pickFolder: invoke('pickFolder') as AutopsiaApi['pickFolder'],
   scan: invoke('scan') as AutopsiaApi['scan'],
   doctor: invoke('doctor') as AutopsiaApi['doctor'],

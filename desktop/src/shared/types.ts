@@ -101,6 +101,7 @@ export interface CodeSnippet {
 export type EngineResult<T> = { ok: true; value: T } | { ok: false; message: string };
 
 export interface AutopsiaApi {
+  readonly platform: string;
   pickFolder(): Promise<string | null>;
   scan(root: string, lang: Lang): Promise<EngineResult<ScanResponse>>;
   doctor(root: string, lang: Lang): Promise<EngineResult<DoctorView>>;
