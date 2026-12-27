@@ -5,10 +5,13 @@ const isWindows = process.platform === 'win32';
 /** Solo se enseñan las últimas líneas: no hace falta guardar toda la salida. */
 const MAX_OUTPUT = 20_000;
 
-/** Detiene también lo que lanzó el script, que comparte su grupo de procesos. */
+/** Detiene también lo que lanzó el script: su grupo de procesos o, en Windows, su árbol. */
 function stop(child: ChildProcess): void {
-  if (isWindows || child.pid === undefined) child.kill('SIGKILL');
-  else process.kill(-child.pid, 'SIGKILL');
+  if (child.pid === undefined) child.kill('SIGKILL');
+  else if (isWindows) {
+    spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true })
+      .on('error', () => child.kill('SIGKILL'));
+  } else process.kill(-child.pid, 'SIGKILL');
 }
 
 /** Ejecuta sin shell (salvo Windows, donde los gestores son .cmd) y con tiempo límite. */

@@ -35,6 +35,7 @@
   - `!!items.length && …` and placeholders such as `Array(10).fill(0).map(…)` are accepted.
   - Stories, `e2e` and hidden folders are not analyzed.
 - Imports of `dist/` or another build folder are no longer reported as broken in a project that has not been built yet.
+- On Windows, `verify` now also stops the processes started by a script that exceeds the time limit.
 - `app/` is treated as routes only with Expo Router. Otherwise it is read as the source folder, as in many React Native apps.
 - `init` requires `index.ts` in features only if the project already uses it, and lets screens use services when there is no domain layer.
 - JavaScript projects were reported as clean without being analyzed.
