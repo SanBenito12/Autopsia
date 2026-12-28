@@ -1,5 +1,5 @@
-import { CallExpression, Node, SourceFile, Type } from 'ts-morph';
-import { checkCalls, Fact, factAt, isPromise, shorten } from './ast';
+import { CallExpression, Node, SourceFile, SyntaxKind, Type } from 'ts-morph';
+import { checkCalls, enclosingFunction, Fact, factAt, isPromise, nodesOf, shorten } from './ast';
 
 /** `c.json(…)`, `res.status(200).json(…)`, `Response.json(…)` */
 const SENDS = /^(c|ctx|context|res|response|reply|Response|NextResponse)\b.*\.(json|send)$/s;
@@ -39,7 +39,19 @@ function sentFacts(call: CallExpression, callee: string): Fact[] {
   return secret ? [factAt('leaked-password', call, secret)] : [];
 }
 
+/** En Nest, la respuesta es lo que devuelve el método: `return { data: this.service.create() }`. */
+function returnedFacts(sf: SourceFile): Fact[] {
+  if (!/@Controller\s*\(/.test(sf.getFullText())) return [];
+  return nodesOf(sf, SyntaxKind.ReturnStatement).flatMap((statement) => {
+    const method = enclosingFunction(statement);
+    const value = statement.getExpression();
+    const isRoute = Node.isMethodDeclaration(method) && Node.isClassDeclaration(method.getParent()) && method.getParentIfKind(SyntaxKind.ClassDeclaration)?.getDecorator('Controller') !== undefined;
+    if (!isRoute || !Node.isObjectLiteralExpression(value)) return [];
+    return sentValues(value).filter(isPromise).map((part) => factAt('promise-response', part, shorten(part.getText())));
+  });
+}
+
 /** Lo que una ruta responde: promesas sin esperar (llegan como `{}`) y contraseñas. */
 export function responseDataFacts(sf: SourceFile): Fact[] {
-  return /\.(json|send)\(/.test(sf.getFullText()) ? checkCalls(sf, [sentFacts]) : [];
+  return [...(/\.(json|send)\(/.test(sf.getFullText()) ? checkCalls(sf, [sentFacts]) : []), ...returnedFacts(sf)];
 }

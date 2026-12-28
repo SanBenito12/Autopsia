@@ -38,6 +38,10 @@ function nameFor(literal: Node): string {
   return Node.isPropertyAccessExpression(target) ? target.getName() : target?.getText() ?? '';
 }
 
+/** `new MMKV({ encryptionKey: 'clave' })`: cualquiera que abra la app la lee, y con ella lo que cifra. */
+const isStoreKey = (literal: Node, name: string): boolean =>
+  name === 'encryptionKey' && /^(new MMKV|createMMKV)\b/.test(literal.getParent()?.getParent()?.getParent()?.getText() ?? '');
+
 export interface WrittenSecret {
   /** Cómo nombrarlo sin enseñar su valor */
   label: string;
@@ -52,6 +56,7 @@ export function writtenSecret(literal: Node, value: string): WrittenSecret | und
     return isReal ? { label: `${value.slice(0, value.indexOf(':'))}://…`, confidence: 'confirmed' } : undefined;
   }
   const name = nameFor(literal);
+  if (isStoreKey(literal, name)) return { label: name, confidence: 'probable' };
   if (ABOUT_SECRET.test(name) || !(PRIVATE_NAME.test(name) || KEY_NAME.test(name)) || !looksRandom(value)) return undefined;
   return { label: name, confidence: PRIVATE_NAME.test(name) ? 'confirmed' : 'probable' };
 }

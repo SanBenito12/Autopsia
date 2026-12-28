@@ -9,6 +9,7 @@ import { Fact } from './checks/ast';
 import { duplicateFunctionFacts } from './checks/duplicates';
 import { astroFacts, clientBoundaryFacts } from './checks/client-boundary';
 import { nestDtoFacts } from './checks/nest-dto';
+import { nestProviderFacts } from './checks/nest-providers';
 import { undeclaredPackageFacts } from './checks/undeclared-packages';
 import { unusedExportFacts } from './checks/unused-exports';
 import { markLoadTimeUses } from './imports/load-time';
@@ -83,7 +84,7 @@ function assemble(sources: Source[], root: string, config: AutopsiaConfig, decla
   const unused = config.rules?.['unused-export'] === 'off' ? new Map<string, Fact[]>() : unusedExportFacts(examined, root);
   const nodes = examined.map(({ node }) => node);
   markLoadTimeUses(examined);
-  const shared = [duplicates, unused, undeclaredPackageFacts(nodes, root, ambientModules(root, declarations)), missingPermissionFacts(nodes, root), nestDtoFacts(examined, root), clientBoundaryFacts(examined, root), astroFacts(examined)];
+  const shared = [duplicates, unused, undeclaredPackageFacts(nodes, root, ambientModules(root, declarations)), missingPermissionFacts(nodes, root), nestDtoFacts(examined, root), nestProviderFacts(examined), clientBoundaryFacts(examined, root), astroFacts(examined)];
   return examined.map(({ path: file, source, node }) => {
     const extra = shared.flatMap((facts) => facts.get(file) ?? []);
     if (extra.length === 0) return node;

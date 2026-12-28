@@ -29,6 +29,8 @@ export interface AstroPage {
   rawHtml: { line: number; value: string }[];
   /** Variables que lee un `<script>`, que se ejecuta en el navegador. */
   scriptEnv: { line: number; name: string }[];
+  /** `onClick={…}` en una etiqueta de HTML, donde Astro no lo conecta. */
+  deadClicks: { line: number; name: string }[];
 }
 
 /** Líneas entre los `---`; sin ellos, todo es plantilla. `bodyStart` cuenta las líneas anteriores a la plantilla. */
@@ -71,6 +73,14 @@ function envOfScripts(body: string, lineAt: (index: number) => number): AstroPag
   return used.filter(({ name }, index) => used.findIndex((other) => other.name === name) === index);
 }
 
+/** `<button onClick={…}>`: en un componente es una prop; en una etiqueta de HTML no hace nada. */
+function deadClicksIn(template: string, lineAt: (index: number) => number): AstroPage['deadClicks'] {
+  return [...template.matchAll(/<([a-z][\w-]*)(?=\s)/g)].flatMap((match) => {
+    const name = /\s(on[A-Z]\w*)=\{/.exec(template.slice(match.index, tagEnd(template, match.index)))?.[1];
+    return name ? [{ line: lineAt(match.index), name }] : [];
+  });
+}
+
 export function parseAstro(text: string): AstroPage {
   const { front, body, bodyStart } = split(text);
   const template = withoutNoise(body.join('\n'));
@@ -83,5 +93,5 @@ export function parseAstro(text: string): AstroPage {
   const rawHtml = [...template.matchAll(/\bset:html=\{([^}]*)\}/g)].filter((match) => !/^\s*(['"`])[^$]*\1\s*$/.test(match[1]))
     .map((match) => ({ line: lineAt(match.index), value: match[1].trim() }));
   const scriptEnv = envOfScripts(body.join('\n').replace(/<!--[\s\S]*?-->/g, (block) => block.replace(/[^\n]/g, ' ')), lineAt);
-  return { code: `${'\n'.repeat(bodyStart - front.length)}${front.join('\n')}\n${usesOf(front.join('\n'), template)}\nexport {};\n`, tags, rawHtml, scriptEnv };
+  return { code: `${'\n'.repeat(Math.max(0, bodyStart - front.length - 1))}${front.join('\n')}\n${usesOf(front.join('\n'), template)}\nexport {};\n`, tags, rawHtml, scriptEnv, deadClicks: deadClicksIn(template, lineAt) };
 }

@@ -178,7 +178,13 @@ const [open, setOpen] = useState(false);
 if (!user) return null;
 ```
 
-It does not check that a dependency array is complete. Keep `eslint-plugin-react-hooks` for that.
+It also reports:
+
+- A `setInterval` or a subscription that uses the first value of a state: `setInterval(() => setTotal(total + 1))` with `[]`.
+- A state read in `useCallback` or `useMemo` that is missing from its dependencies.
+- A state changed while rendering, outside an event or an effect.
+
+In `useEffect` it does not check that the dependency array is complete. Keep `eslint-plugin-react-hooks` for that.
 
 ## bug-risk
 
@@ -194,6 +200,17 @@ Default: `warning`. Code that compiles and usually fails at runtime:
 | `items.push(x); setItems(items)` | React does not see the change |
 | `prisma.user.update(…)` or `db.insert(…).values(…)` without `await` | Prisma and Drizzle never send the query: the change does not happen |
 | `if (status = 'ok')` | Assigns instead of comparing |
+| `if (canEdit(id))` when the function is asynchronous and `await` is missing | The condition is always true |
+| `wait(500);` without `await` | There is no pause at all |
+| `list.map((x) => { … })` with braces and no `return` | The list comes out empty |
+| `prices.sort()` with numbers | Sorts them as text: 100 before 20 |
+| `for (…; i <= list.length; …)` | Reads a position that does not exist |
+| `try { return save(); } catch` without `await` | That `catch` never sees the error |
+| `c.json(…)`, `NextResponse.json(…)` or `Astro.redirect(…)` without `return` | The response is not sent |
+| Next's `redirect()` inside a `try` | The `catch` stops it and nobody changes page |
+| `deleteMany()`, `db.update(…).set(…)` or `DELETE FROM` without a filter | Reaches the whole table. If you mean it, say so in the function name: `resetDatabase` |
+| `prisma.…` inside `prisma.$transaction(async (tx) => …)` | That change is not undone if something fails |
+| A component created inside another, or `key={Math.random()}` | What was typed and the focus are lost |
 
 Floating promises are only reported for functions the analysis can follow. For full coverage, enable `@typescript-eslint/no-floating-promises`.
 
@@ -215,6 +232,13 @@ Default: `error`.
 | `process.env.JWT_SECRET ?? 'dev'`, or the key written in `sign()` or `jwt()` | Stop the server when the variable is missing |
 | `decode()` of a JWT with no `verify()` in the file (server only) | `verify()` with your key |
 | A password inside what a route replies | Reply only with the fields you need |
+| A password stored as it is, with `md5` or with fewer than 10 bcrypt rounds | bcrypt with 10 rounds or more, or argon2 |
+| Passwords or tokens in `console.log` or in the log | Remove them from the message |
+| `ignoreExpiration: true`, or `jwt.sign()` without `expiresIn` | Sessions that expire |
+| A session cookie without `httpOnly` | `httpOnly: true` |
+| The session in MMKV without `encryptionKey`, or in your own wrapper around AsyncStorage | Keychain or SecureStore |
+| `rejectUnauthorized: false` | Give the certificate with `ca` |
+| `error.stack` in the response | Write it to the log |
 | Redirects, `fetch` calls or files chosen by the request | A list of allowed values |
 
 This is a pattern check, not a security audit: it does not follow data across files or inspect dependencies. Use `npm audit` for those too.
@@ -309,6 +333,10 @@ Default level: `error`. It compiles and looks fine, but does not work when used.
 | Server code or variables in a Next.js client component | The page fails or the value is `undefined` |
 | `export default async function` in a component with `'use client'` | React cannot show it |
 | A component with `onClick` in Astro without `client:*` | It is shown but does not respond |
+| `<button onClick={…}>` in an `.astro` file | Astro does not send it to the browser |
+| A NestJS class asking for a service its module does not have | The API does not start |
+| `<form onSubmit={save}>` without `preventDefault()` | The page reloads and what was typed is lost |
+| `<Image source={{ uri }} />` without a size in React Native | The image cannot be seen |
 
 Screens are followed across files, including React Navigation's static API. If any name is only known at run time, the rule stays silent instead of guessing. It does not check addresses with Expo Router.
 

@@ -4,6 +4,8 @@
 
 ### Added
 - New faults found: database changes that are never sent because `await` is missing (Prisma and Drizzle), effects that trigger themselves, your own components without the function they require, secrets without a known format and database addresses with a password.
+- **Silent failures**, the ones that compile and only show up in use: a condition or a pause without `await`, a `.map()` without `return`, a response that is prepared but never sent, a Next redirect stopped by its own `catch`, queries that reach the whole table, changes left out of a transaction, counters stuck at their first value, forms that reload the page, fields nobody can type in, images without a size and Nest services their module does not have.
+- **Exposed data**: passwords stored as typed or with a weak hash, passwords and sessions in the logs, sessions that never expire or work after expiring, session cookies the page can read, sessions stored unencrypted on the phone, connections that accept any certificate and error details in a response.
 - **Desktop: branches.** See every branch, on your computer and on GitHub, switch to one, review it without touching your folder, check GitHub for news and bring the new commits. It never forces, merges or deletes, and with uncommitted changes it does not move.
 - **Desktop: the complete check runs by itself.** Ask for it once in a project and it runs again when you open it or the code changes. The result is kept for the next time. Android builds always wait for you.
 - **Desktop: every check opens** to show its first errors, run only that one, copy them for your AI or get the computer ready: install the dependencies or generate the Prisma client.
@@ -17,6 +19,8 @@
 
 ### Fixed
 - Your code is no longer blamed for what the computer lacks: a Prisma client nobody generated, packages not installed, a database that does not answer, another Node version or a missing package manager. It is reported as *Not checked*, with the command that solves it.
+- In `.astro` files, findings in the code block pointed one line too low.
+- Queries, CORS settings and commands written over several lines are no longer missed.
 - A linter that does not start because of its configuration says so.
 - Reading the user is no longer taken for checking the session, and verifying a captcha is no longer taken for validating the body.
 - With `node_modules` installed, a package that only another one brings along is reported: pnpm does not let you use it.

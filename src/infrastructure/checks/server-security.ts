@@ -1,5 +1,5 @@
 import { CallExpression, Node, SourceFile, SyntaxKind } from 'ts-morph';
-import { definitionsOf, enclosingFunction, Fact, factAt, nodesOf, shorten } from './ast';
+import { calleeOf, definitionsOf, enclosingFunction, Fact, factAt, nodesOf, shorten } from './ast';
 
 const SQL_START = /^[`'"]?\s*(select\s[\s\S]+\sfrom\s|insert\s+into\s|update\s+\S+\s+set\s|delete\s+from\s|with\s+\S+\s+as\s)/i;
 /** Resolver definiciones y tipos es caro: solo se hace en archivos donde aparece alguna consulta. */
@@ -88,19 +88,29 @@ const taintedArgument: Check = (call, callee) => TAINTED
   .filter(({ callee: pattern, isTainted }) => pattern.test(callee) && isTainted(call.getArguments()[0]))
   .map(({ kind }) => factAt(kind, call, shorten(call.getText()), certaintyOf(call, true)));
 
-/** `cors({ origin: '*', credentials: true })` o devolver el mismo origen que llega. */
-const openCors: Check = (call, callee) => {
-  const options = call.getArguments()[0];
-  if (callee !== 'cors' || !Node.isObjectLiteralExpression(options)) return [];
+/** La respuesta de CORS deja entrar a cualquier web con la sesión de la persona. */
+function isOpenPolicy(options: Node | undefined): boolean {
+  if (!Node.isObjectLiteralExpression(options)) return false;
   const valueOf = (name: string) => {
     const property = options.getProperty(name);
     return Node.isPropertyAssignment(property) ? property.getInitializer() : undefined;
   };
   const origin = valueOf('origin');
-  const echoes = Node.isArrowFunction(origin) && origin.getBody().getText() === origin.getParameters()[0]?.getName();
-  const isOpen = echoes || /^(true|['"`]\*['"`])$/.test(origin?.getText() ?? '');
-  return isOpen && valueOf('credentials')?.getText() === 'true' ? [factAt('open-cors', call, 'cors()')] : [];
-};
+  const isFunction = Node.isArrowFunction(origin) || Node.isFunctionExpression(origin);
+  const [asked, answer] = isFunction ? origin.getParameters().map((parameter) => parameter.getName()) : [];
+  const accepts = isFunction && (origin.getBody().getText() === asked || new RegExp(`^\\{?\\s*${answer}\\(null, true\\);?\\s*\\}?$`).test(origin.getBody().getText()));
+  const isOpen = accepts || /^(true|['"`]\*['"`])$/.test(origin?.getText() ?? '');
+  return isOpen && valueOf('credentials')?.getText() === 'true';
+}
+
+/** `cors({ origin: '*', credentials: true })`, `app.enableCors({ origin: true, … })` o devolver el mismo origen que llega. */
+const openCors: Check = (call, callee) =>
+  /^cors$|\.enableCors$/.test(callee) && isOpenPolicy(call.getArguments()[0]) ? [factAt('open-cors', call, `${callee}()`)] : [];
+
+/** `@WebSocketGateway({ cors: { origin: true, credentials: true } })`, `NestFactory.create(App, { cors: … })` */
+const openCorsOptions = (sf: SourceFile): Fact[] => nodesOf(sf, SyntaxKind.PropertyAssignment)
+  .filter((property) => property.getName() === 'cors' && isOpenPolicy(property.getInitializer()))
+  .map((property) => factAt('open-cors', property, 'cors'));
 
 /** `sign(datos, 'clave')`, `jwt({ secret: 'clave' })` */
 const literalJwtKey: Check = (call, callee) => {
@@ -111,7 +121,7 @@ const literalJwtKey: Check = (call, callee) => {
 };
 
 function unverifiedTokens(sf: SourceFile): Fact[] {
-  const calls = nodesOf(sf, SyntaxKind.CallExpression).map((call) => ({ call, callee: call.getExpression().getText() }));
+  const calls = nodesOf(sf, SyntaxKind.CallExpression).map((call) => ({ call, callee: calleeOf(call) }));
   if (calls.some(({ callee }) => /(^|\.)(verify|jwtVerify|verifyWithJwks)$/.test(callee))) return [];
   return calls.filter(({ callee }) => /^((jwt|jsonwebtoken|jose)\.)?(decode|decodeJwt|jwtDecode)$/.test(callee))
     .map(({ call, callee }) => factAt('unverified-jwt', call, `${callee}()`));
@@ -138,8 +148,8 @@ export function serverSecurityFacts(sf: SourceFile): Fact[] {
     ...(importsFrom(sf, /child_process/) ? [commandInjection] : []),
   ];
   const calls = nodesOf(sf, SyntaxKind.CallExpression).flatMap((call) => {
-    const callee = call.getExpression().getText();
+    const callee = calleeOf(call);
     return checks.flatMap((check) => check(call, callee));
   });
-  return [...calls, ...fallbackSecrets(sf), ...(usesJwt ? unverifiedTokens(sf) : [])];
+  return [...calls, ...openCorsOptions(sf), ...fallbackSecrets(sf), ...(usesJwt ? unverifiedTokens(sf) : [])];
 }

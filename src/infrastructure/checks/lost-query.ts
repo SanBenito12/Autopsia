@@ -1,4 +1,5 @@
 import { CallExpression, Node } from 'ts-morph';
+import { calleeOf } from './ast';
 
 /** Tipos con los que Prisma y Drizzle devuelven una consulta que todavía no se ha mandado. */
 const LAZY_TYPE = /^(PrismaPromise|Prisma__\w+Client|QueryPromise)$/;
@@ -23,6 +24,6 @@ export function isLostQuery(call: CallExpression): boolean {
   const isUnknown = type.isAny() || type.isUnknown();
   const isLazy = isUnknown || (type.getProperty('then') !== undefined && type.getSymbol()?.getName() !== 'Promise');
   if (!isLazy) return false;
-  if (PRISMA_CALL.test(call.getExpression().getText())) return /prisma/i.test(call.getSourceFile().getFullText());
-  return DRIZZLE_CALL.test(firstCall(call).getExpression().getText()) && /drizzle/i.test(call.getSourceFile().getFullText());
+  if (PRISMA_CALL.test(calleeOf(call))) return /prisma/i.test(call.getSourceFile().getFullText());
+  return DRIZZLE_CALL.test(calleeOf(firstCall(call))) && /drizzle/i.test(call.getSourceFile().getFullText());
 }

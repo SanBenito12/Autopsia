@@ -60,12 +60,15 @@ export const openingsOf = (sf: SourceFile): Opening[] =>
   [...nodesOf(sf, SyntaxKind.JsxOpeningElement), ...nodesOf(sf, SyntaxKind.JsxSelfClosingElement)];
 export const tagOf = (element: Opening): string => element.getTagNameNode().getText();
 
+/** Lo que se llama, aunque esté escrito en varias líneas: `db.update` en `db\n  .update(users)`. */
+export const calleeOf = (call: CallExpression): string => call.getExpression().getText().replace(/\s*\n\s*/g, '');
+
 /** Comprobación sobre una llamada; `callee` es el texto de lo que se invoca. */
 export type CallCheck = (call: CallExpression, callee: string) => Fact[];
 
 export function checkCalls(sf: SourceFile, checks: CallCheck[]): Fact[] {
   return nodesOf(sf, SyntaxKind.CallExpression).flatMap((call) => {
-    const callee = call.getExpression().getText();
+    const callee = calleeOf(call);
     return checks.flatMap((check) => check(call, callee));
   });
 }

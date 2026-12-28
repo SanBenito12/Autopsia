@@ -6,6 +6,8 @@ const CONFIRMED: ReadonlySet<CodeFactKind> = new Set<CodeFactKind>([
   'conditional-hook', 'endless-effect', 'dead-island', 'async-client-component', 'debuggable-release', 'leaked-render', 'assignment-condition',
   'hardcoded-secret', 'guessable-secret', 'public-secret-env', 'open-cors',
   'empty-handler', 'placeholder-handler', 'inert-control', 'dev-url', 'debug-signing', 'test-only', 'looping-effect', 'lost-query', 'missing-handler',
+  'promise-condition', 'skipped-pause', 'blank-callback', 'lost-response', 'swallowed-redirect', 'state-in-render', 'submit-reload',
+  'sizeless-image', 'unprovided-service', 'dead-click',
 ]);
 
 /** Suele ser un fallo real, pero hace falta que alguien mire ese caso. */
@@ -17,6 +19,9 @@ const PROBABLE: ReadonlySet<CodeFactKind> = new Set<CodeFactKind>([
   'sql-injection', 'command-injection', 'unverified-jwt', 'open-redirect', 'request-forgery', 'path-traversal',
   'test-tautology', 'test-swallowed', 'test-mocked-subject', 'unchecked-field', 'unchecked-nested',
   'coming-soon', 'undeclared-in-script', 'server-code-in-client', 'server-env-in-client', 'open-action', 'nested-list', 'missing-privacy',
+  'text-sort', 'past-the-end', 'unwatched-return', 'whole-table', 'outside-transaction', 'random-key', 'stale-state',
+  'frozen-input', 'expired-session', 'endless-session', 'exposed-cookie', 'weak-hash', 'plain-password', 'loose-tls',
+  'leaked-stack', 'logged-secret', 'plain-store', 'missing-dependency',
 ]);
 
 /** La comprobación puede saber más que su tipo: `setInterval` en un efecto no es lo mismo que un `setTimeout`. */
@@ -46,7 +51,7 @@ export const severityFor = (rule: string, level: Severity, confidence: Confidenc
 export const blocks = (violation: Violation): boolean =>
   !violation.suppressed && (violation.severity === 'error' || confidenceOf(violation) === 'confirmed');
 
-const SENSITIVE_CODES: ReadonlySet<string> = new Set(['rule.insecureTokenStorage', 'rule.openRoute', 'rule.openApi', 'rule.openAction']);
+const SENSITIVE_CODES: ReadonlySet<string> = new Set(['rule.insecureTokenStorage', 'rule.openRoute', 'rule.openApi', 'rule.openAction', 'rule.wholeTable']);
 
 /** Aviso de seguridad sin confirmar: no se puede decir «listo» hasta que alguien lo mire. */
 export const needsReview = (violation: Violation): boolean =>
