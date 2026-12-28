@@ -61,9 +61,9 @@ Crea el workflow de GitHub Actions. Cada pull request recibe los errores nuevos 
 
 ## Qué significan los resultados
 
-- **Listo, no está listo o sin comprobar.** La respuesta. «Listo» solo sale después de `ready`.
+- **Listo, no está listo, falta revisar o sin comprobar.** La respuesta. «Listo» solo sale después de `ready`.
 - **Impiden publicar.** Fallan seguro, exponen algo o se saltan las capas que declaraste.
-- **Míralos tú.** Avisos de seguridad que dependen de tu caso.
+- **Míralos tú.** Posibles fallos que dependen de tu caso. Frenan el «Listo» hasta que los arregles o los aceptes uno a uno.
 - **Pueden esperar.** Posibles mejoras: no cambian la respuesta.
 - **Partes del código sin leer.** Un import que no se encuentra o un tsconfig que no carga. Muchas veces basta con instalar las dependencias; `npx github:SanBenito12/Autopsia doctor` dice cuáles son.
 

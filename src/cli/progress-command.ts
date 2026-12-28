@@ -76,9 +76,9 @@ async function runReady(root: string, { config, tsconfig, output, timeout }: Pro
   if (!Number.isInteger(timeoutSeconds) || timeoutSeconds <= 0) return reject(t('cli.invalidTimeout'));
   console.log(chalk.gray(t('verify.running', { p0: root })));
   const report = await verifyProject(root, { config, tsconfig, timeoutSeconds, release: true });
-  printReady(report);
+  printReady(report, root === process.cwd() ? '' : ` ${root}`);
   if (output) writeJson(output, report);
-  // Un aviso de seguridad sin mirar no hace fallar ningún paso, pero tampoco permite decir «Listo»
+  // Un posible fallo sin mirar no hace fallar ningún paso, pero tampoco permite decir «Listo»
   return report.judgement?.state === 'ready' ? 0 : 1;
 }
 

@@ -17,7 +17,7 @@ Findings are matched against `autopsia.config.json`. Do not run `accept` to sile
 ## Docs
 
 - [Getting started](https://raw.githubusercontent.com/SanBenito12/Autopsia/main/docs/getting-started.md): Autopsia reads your project and tells you whether it is ready for production: what stops it, where it is and how to fix it. It understands React Native, Next.js, Astro, NestJS, Hono and any TypeScript or JavaScript project. Everything runs on your machine: your code is never uploaded.
-- [Ready for production?](https://raw.githubusercontent.com/SanBenito12/Autopsia/main/docs/publish.md): Autopsia answers one question: can you publish? There are three answers.
+- [Ready for production?](https://raw.githubusercontent.com/SanBenito12/Autopsia/main/docs/publish.md): Autopsia answers one question: can you publish? There are four answers.
 - [Commands](https://raw.githubusercontent.com/SanBenito12/Autopsia/main/docs/commands.md): Run them all from your project's folder with npx github:SanBenito12/Autopsia. To check another folder, add it at the end: npx github:SanBenito12/Autopsia view apps/mobile.
 - [Desktop app](https://raw.githubusercontent.com/SanBenito12/Autopsia/main/docs/desktop.md): The same check as in the terminal, in a window. It comes in English and Spanish, and follows your system's light or dark theme.
 - [Your stack](https://raw.githubusercontent.com/SanBenito12/Autopsia/main/docs/stack.md): Autopsia recognizes what your project is built with from its package.json and folders, says so at the top ("NestJS 11, Prisma 6 and Redis 5") and checks each technology with its own rules. A website gets no React Native advice, and a backend gets none about React. It also tells you what you already do well, with the evidence.

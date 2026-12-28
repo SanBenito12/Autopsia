@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { CheckOptions, CheckView, EngineResult, Lang, ProofId, ReadyView, RecentProject, RemedyKind, ScanFail, ScanOk, ScanResponse } from '@shared/types';
+import type { CheckOptions, CheckView, EngineResult, Lang, ProofId, ReadyView, RecentProject, RemedyKind, ScanFail, ScanOk, ScanResponse, Violation } from '@shared/types';
 import { errorMessage } from '../lib/errors';
 import { judgementOf, type Judgement } from '../lib/judgement';
 import { api } from '../platform/api';
@@ -61,6 +61,7 @@ export function useProject(lang: Lang, onError: (error: unknown) => void) {
   /** Rama que se revisa sin cambiarse a ella; null si se mira la carpeta */
   const [viewing, setViewing] = useState<string | null>(null);
   const [fixing, setFixing] = useState<RemedyKind | null>(null);
+  const [isAccepting, setIsAccepting] = useState(false);
   const ready = useReady(lang);
   // Solo cuenta el último análisis pedido: los anteriores se descartan al llegar.
   const latest = useRef(0);
@@ -130,7 +131,7 @@ export function useProject(lang: Lang, onError: (error: unknown) => void) {
     if (view && view.fingerprint !== data?.fingerprint && opened.current === root) await runScan(root);
     return view;
   }, [root, run, data, runScan]);
-  useAutoCheck({ root, data, proof, progress: ready.progress, isLoading: loading || fixing !== null, isOn: autoCheck === true }, check, onError);
+  useAutoCheck({ root, data, proof, progress: ready.progress, isLoading: loading || fixing !== null || isAccepting, isOn: autoCheck === true }, check, onError);
 
   const setAutoCheck = useCallback(async (isOn: boolean) => {
     if (root) setRecents(await api.setAutoCheck(root, isOn));
@@ -159,6 +160,21 @@ export function useProject(lang: Lang, onError: (error: unknown) => void) {
     }
   }, [root, lang, runScan, run, proof, data]);
 
+  /** Acepta un aviso ya revisado, o vuelve a contarlo. El código es el mismo: lo que ya se corrió sigue valiendo. */
+  const setAccepted = useCallback(async (violation: Violation, isAccepted: boolean) => {
+    if (!root) return;
+    setIsAccepting(true);
+    try {
+      const response = await api.setAccepted(root, violation, isAccepted);
+      if (!response.ok) throw new Error(response.message);
+      const known = knownFor(proof, data);
+      if (opened.current === root) await runScan(root);
+      if (known.length > 0 && opened.current === root) await run(root, { known });
+    } finally {
+      setIsAccepting(false);
+    }
+  }, [root, proof, data, runScan, run]);
+
   const show = useCallback((branch: string | null) => {
     setViewing(branch);
     setScan(IDLE); // lo anterior bajo otro nombre confundiría
@@ -180,7 +196,7 @@ export function useProject(lang: Lang, onError: (error: unknown) => void) {
   const rename = useCallback(async (target: string, name: string) => setRecents(await api.renameRecent(target, name)), []);
 
   return {
-    recents, root, scan, data, judgement, loading, watching, viewing, progress, fixing, autoCheck: autoCheck === true,
+    recents, root, scan, data, judgement, loading, watching, viewing, progress, fixing, isAccepting, setAccepted, autoCheck: autoCheck === true,
     branches: branches.state, rescan, open, close, checkAll, setAutoCheck, fix, cancelCheck: cancel, toggleWatch, forget, rename, branchActions,
   };
 }

@@ -56,6 +56,7 @@ export const checkRelease = (root: string, options?: release.ReleaseOptions): re
 export const problemsIn = (root: string, branch: string, config?: string): Violation[] | undefined =>
   release.problemsIn(ports, root, branch, config);
 export const loadBaseline = (root: string) => files.loadBaseline(openFolder(root));
+export const setAccepted = (root: string, violation: Violation, isAccepted: boolean): void => files.setAccepted(openFolder(root), violation, isAccepted);
 export const saveBaseline = (root: string, violations: Violation[]): string => files.saveBaseline(openFolder(root), violations);
 /** La ruta es relativa a la carpeta actual, como cualquier argumento de la CLI. */
 export const loadReport = (file: string): ScanResult => files.loadReport(openFolder(path.resolve()), file);

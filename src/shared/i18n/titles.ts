@@ -11,6 +11,7 @@ const TITLES: Partial<Record<RuleCode, [es: string, en: string]>> = {
   'rule.external': ['Paquetes prohibidos en su capa', 'Packages not allowed in their layer'],
   'rule.domainRuntime': ['Lógica atada a un entorno concreto', 'Logic tied to a specific environment'],
   'rule.domainType': ['Lógica que depende de tipos de otra capa', 'Logic that depends on types from another layer'],
+  'rule.moduleCycle': ['Módulos de Nest que se importan en círculo', 'Nest modules that import each other in a circle'],
   'rule.cycle': ['Archivos que dependen unos de otros en círculo', 'Files that depend on each other in a circle'],
   'rule.featureBoundaries.disallowed': ['Módulos que usan otro sin permiso', 'Features using another one without permission'],
   'rule.featureBoundaries.isolated': ['Módulos que deberían estar aislados', 'Features that should be isolated'],

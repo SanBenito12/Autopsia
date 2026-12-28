@@ -61,9 +61,9 @@ Creates the GitHub Actions workflow. Each pull request gets new errors on the li
 
 ## What the results mean
 
-- **Ready, not ready or not checked.** The answer. "Ready" only appears after `ready`.
+- **Ready, not ready, needs review or not checked.** The answer. "Ready" only appears after `ready`.
 - **Block the release.** They fail for sure, expose something or skip the layers you declared.
-- **Need your eyes.** Security warnings that depend on your case.
+- **Need your eyes.** Possible bugs that depend on your case. They hold back "Ready" until you fix them or accept them one by one.
 - **Can wait.** Possible improvements: they do not change the answer.
 - **Parts of the code nobody read.** An import that cannot be found or a tsconfig that does not load. Installing the dependencies is often enough; `npx github:SanBenito12/Autopsia doctor` says which ones.
 

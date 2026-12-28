@@ -1,6 +1,6 @@
 import { BrowserWindow, dialog, ipcMain, OpenDialogOptions } from 'electron';
 import * as path from 'path';
-import type { BranchPair, CheckOptions, InitPreset, Lang, ProjectStatus, RemedyKind } from '../shared/types';
+import type { BranchPair, CheckOptions, InitPreset, Lang, ProjectStatus, RemedyKind, Violation } from '../shared/types';
 import { EngineClient } from './engine-client';
 import { openInEditor, readSnippet, revealInFinder, snippetOf } from './project-files';
 import { forgetRecent, listRecents, renameRecent, setAutoCheck, setRecentStatus, touchRecent } from './recents';
@@ -42,6 +42,7 @@ function registerEngine({ engine, window }: AppSession): void {
   ipcMain.handle('doctor', (_e, root: string, lang: Lang) => engine.call('doctor', root, lang));
   ipcMain.handle('initPreview', (_e, root: string, preset: InitPreset) => engine.call('initPreview', root, preset));
   ipcMain.handle('initWrite', (_e, root: string, preset: InitPreset, force: boolean) => engine.call('initWrite', root, preset, force));
+  ipcMain.handle('setAccepted', (_e, root: string, violation: Violation, isAccepted: boolean) => engine.call('setAccepted', root, violation, isAccepted));
   ipcMain.handle('updateBaseline', (_e, root: string) => engine.call('updateBaseline', root));
   ipcMain.handle('compare', async (_e, root: string, lang: Lang) => {
     const report = await pickPath(window(), {

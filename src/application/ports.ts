@@ -15,6 +15,7 @@ export interface ProjectFolder {
   readText(target: string): string;
   /** Crea las carpetas intermedias que falten. */
   writeText(target: string, text: string): void;
+  remove(target: string): void;
 }
 
 export interface TsconfigReport {

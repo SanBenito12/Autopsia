@@ -6,7 +6,7 @@
 [![CI](https://github.com/SanBenito12/Autopsia/actions/workflows/ci.yml/badge.svg)](https://github.com/SanBenito12/Autopsia/actions/workflows/ci.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-Autopsia reads your project and answers **ready**, **not ready** or **not checked**, always with the reason and the exact line. “Ready” only appears if the analysis, types, lint, tests and build of that commit passed. It understands React Native, Next.js, Astro, NestJS, Hono and any TypeScript project, whether or not you use Clean Architecture. It runs on your machine and never uploads code.
+Autopsia reads your project and answers **ready**, **not ready**, **needs review** or **not checked**, always with the reason and the exact line. “Ready” only appears if the analysis, types, lint, tests and build of that commit passed. It understands React Native, Next.js, Astro, NestJS, Hono and any TypeScript project, whether or not you use Clean Architecture. It runs on your machine and never uploads code.
 
 ```bash
 npx github:SanBenito12/Autopsia
@@ -38,7 +38,7 @@ Every option is in the [command guide](https://sanbenito12.github.io/Autopsia/gu
 
 ## What it checks
 
-Each finding says whether it is confirmed, probable or a suggestion. Only confirmed ones, and the layers you declared, stop a release. [What it looks at in each technology](https://sanbenito12.github.io/Autopsia/guide/stack.html).
+Each finding says whether it is confirmed, probable or a suggestion. Confirmed ones, and the layers you declared, stop a release; probable ones hold back “Ready” until someone looks at them. [What it looks at in each technology](https://sanbenito12.github.io/Autopsia/guide/stack.html).
 
 | Rule | Example |
 |---|---|

@@ -1,6 +1,6 @@
 import {
   affectedByLayer, analysisCoveragePercent, blindSpotsOf, blocks, DoctorIssue, DoctorReport, fingerprintOf, format, judge,
-  loadBaseline, present, Proof, ReleaseReport, ScanResult, ScanSuccess, titleOf, VerifyReport, Violation, violationEdges,
+  loadBaseline, needsReview, present, Proof, ReleaseReport, ScanResult, ScanSuccess, titleOf, VerifyReport, Violation, violationEdges,
 } from '@core/api';
 import type { DoctorIssueView, DoctorView, Lang, ReadyView, ReleaseView, ScanFail, ScanOk, Titles, VerdictView } from '../../shared/types';
 
@@ -81,6 +81,7 @@ export function doctorView(report: DoctorReport, lang: Lang): DoctorView {
 export function releaseView(report: ReleaseReport, branches: string[], lang: Lang): ReleaseView {
   const { from, to, state, conflicts, added, resolved, incoming, missing, isBehind, isEmpty, preparation, steps, daysSinceFetch } = report;
   const blocking = added.filter(blocks);
+  const review = added.filter(needsReview).length;
   const params = { p0: from.name, p1: to.name, p2: conflicts.length, p3: blocking.length };
   return {
     from: from.name, to: to.name, branches, state, isEmpty, resolved, incoming, preparation, conflicts,
@@ -88,7 +89,8 @@ export function releaseView(report: ReleaseReport, branches: string[], lang: Lan
     missing: isBehind ? missing : [],
     onlyMerges: !isBehind && !isEmpty && missing.length > 0,
     blocking: translate(blocking, lang),
-    review: added.length - blocking.length,
+    review,
+    later: added.length - blocking.length - review,
     ...(daysSinceFetch !== undefined && { daysSinceFetch }),
     steps: steps.map(({ code, params: values, commands, link }) => ({ text: format(code, values, lang), commands, ...(link && { link }) })),
   };

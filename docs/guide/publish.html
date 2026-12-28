@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ready for production? — Autopsia</title>
-<meta name="description" content="Autopsia answers one question: can you publish? There are three answers.">
+<meta name="description" content="Autopsia answers one question: can you publish? There are four answers.">
 <meta name="theme-color" content="#0c0b0c">
 <meta property="og:title" content="Ready for production? — Autopsia">
 <meta property="og:image" content="https://sanbenito12.github.io/Autopsia/og.png">
@@ -53,8 +53,8 @@
 </div>
 <main id="content">
 <h1>Ready for production?</h1>
-<p>Autopsia answers one question: can you publish? There are three answers.</p>
-<div class="table"><table><thead><tr><th>Answer</th><th>What it means</th></tr></thead><tbody><tr><td><strong>Ready for production</strong></td><td>Everything on the list passed on that exact commit</td></tr><tr><td><strong>Not ready</strong></td><td>Something fails. What to fix first is at the top</td></tr><tr><td><strong>Not checked</strong></td><td>Nothing fails, but part of it is unproven: the tests have not run, some code could not be read, or a security warning is waiting for you</td></tr></tbody></table></div>
+<p>Autopsia answers one question: can you publish? There are four answers.</p>
+<div class="table"><table><thead><tr><th>Answer</th><th>What it means</th></tr></thead><tbody><tr><td><strong>Ready for production</strong></td><td>Everything on the list passed on that exact commit</td></tr><tr><td><strong>Not ready</strong></td><td>Something fails. What to fix first is at the top</td></tr><tr><td><strong>Needs review</strong></td><td>Nothing fails for sure, but there are possible bugs nobody has looked at yet</td></tr><tr><td><strong>Not checked</strong></td><td>Nothing fails, but part of it is unproven: the tests have not run or some code could not be read</td></tr></tbody></table></div>
 <p>&quot;Ready&quot; does not mean there are no bugs: no tool can promise that.</p>
 <h2 id="quick-or-complete"><a href="#quick-or-complete">Quick or complete</a></h2>
 <p>The quick check reads your code and takes seconds. It can say that something fails, but never that it is ready:</p>
@@ -75,10 +75,14 @@
 <p>An API in TypeScript may not need a build; an app with screens does. Anything that could not be checked is reported as pending, never as passed. If what is missing belongs to your computer (the dependencies, the Prisma client, a variable or the database), it says so with the command that solves it instead of blaming your code. It runs code from your project: use it only on projects you trust.</p>
 <h2 id="what-stops-a-release"><a href="#what-stops-a-release">What stops a release</a></h2>
 <p>Each finding says how certain it is:</p>
-<div class="table"><table><thead><tr><th>Certainty</th><th>What happens</th></tr></thead><tbody><tr><td>Confirmed</td><td>It fails for sure or exposes something. <strong>It stops the release</strong></td></tr><tr><td>Probable</td><td>Usually a bug. If it is about security, you must look at it before publishing; otherwise it can wait</td></tr><tr><td>Suggestion</td><td>It works, but could be better. It can wait</td></tr></tbody></table></div>
+<div class="table"><table><thead><tr><th>Certainty</th><th>What happens</th></tr></thead><tbody><tr><td>Confirmed</td><td>It fails for sure or exposes something. <strong>It stops the release</strong></td></tr><tr><td>Probable</td><td>Usually a bug. <strong>It holds back &quot;Ready&quot;</strong> until you fix it or say it is fine</td></tr><tr><td>Suggestion</td><td>It works, but could be better. It can wait</td></tr></tbody></table></div>
 <p>Any import that skips the layers you declared stops the release. If you have not declared any, Autopsia uses the ones it sees in your folders only as suggestions and checks the rest: bugs, security and cycles. You do not need Clean Architecture.</p>
 <p>Accepting today&#39;s findings with <code>accept</code> lets you keep working. A secret written in the code, a button that does nothing or a build signed with the debug key stop the release even if you accepted them.</p>
-<p>Is a finding not a problem? Write the reason above the line and it stops counting:</p>
+<p>A circle between files that works today and a test that proves nothing are probable too, but they can wait: they are not a bug in the app.</p>
+<p>Did you look at a possible bug and it is fine? Accept only that one. In the app, with the <strong>I checked it, it is fine</strong> button; in the terminal:</p>
+<div class="code"><button type="button">copy</button><pre><code>npx github:SanBenito12/Autopsia accept --only src/api.ts:44</code></pre></div>
+<p>It is saved in <code>autopsia-baseline.json</code>, so your team sees it too. It stays visible and you can count it again.</p>
+<p>If you prefer to leave the reason in the code, write it above the line:</p>
 <div class="code"><button type="button">copy</button><pre><code><i>// autopsia-ignore-next-line bug-risk -- the form shows the error</i></code></pre></div>
 <p><a id="release"></a></p>
 <h2 id="from-development-to-production-autopsia-release"><a href="#from-development-to-production-autopsia-release">From development to production: <code>autopsia release</code></a></h2>

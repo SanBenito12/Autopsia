@@ -154,9 +154,15 @@ describe('certeza de cada hallazgo', () => {
     expect(severityFor('bug-risk', 'warning', 'confirmed')).toBe('warning');
   });
 
-  it('un aviso de seguridad sin confirmar pide revisión', () => {
+  it('un posible fallo pide revisión; lo que hoy funciona, no', () => {
+    const cycle = (code: 'rule.cycle' | 'rule.moduleCycle') => violation({ rule: 'circular-deps', confidence: 'probable', diagnostic: { message: { code, params: {} } } });
     expect(needsReview(violation({ rule: 'security', confidence: 'probable' }))).toBe(true);
-    expect(needsReview(violation({ confidence: 'probable' }))).toBe(false);
+    expect(needsReview(violation({ confidence: 'probable' }))).toBe(true);
+    expect(needsReview(cycle('rule.moduleCycle'))).toBe(true);
+    expect(needsReview(cycle('rule.cycle'))).toBe(false);
+    expect(needsReview(violation({ rule: 'test-quality', confidence: 'probable' }))).toBe(false);
+    expect(needsReview(violation({ confidence: 'suggestion' }))).toBe(false);
+    expect(needsReview(violation({ confidence: 'confirmed' }))).toBe(false);
   });
 
   it('un reporte antiguo conserva su sentido', () => {

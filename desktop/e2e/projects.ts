@@ -46,6 +46,18 @@ export function healthy(folder: string): string {
   return root;
 }
 
+/** Todo pasa, pero hay dos promesas iguales que nadie espera: alguien tiene que mirarlas. Cada vez que corren sus tests lo apunta en `../veces`. */
+export function doubtful(folder: string): string {
+  const root = write(path.join(folder, 'dudoso'), HEALTHY);
+  write(root, {
+    'package.json': { ...(HEALTHY['package.json'] as object), scripts: { typecheck: OK, lint: OK, test: `node -e "require('node:fs').appendFileSync('../veces', 'x')"`, build: OK } },
+    'src/main.ts': "import { total } from './total.ts';\n\nconst save = async (value: number): Promise<void> => { await fetch('/api/total', { method: 'POST', body: String(value) }); };\n\nexport function first(): void {\n  save(total([1]));\n}\n\nexport function second(): void {\n  save(total([2]));\n}\n\nfirst();\nsecond();\n",
+  });
+  git(root, 'init', '-q');
+  commit(root, 'Primera versión');
+  return root;
+}
+
 /** Con fallas puestas a propósito: una que impide publicar y varias que pueden esperar. */
 export function faulty(folder: string): string {
   return write(path.join(folder, 'averiado'), {

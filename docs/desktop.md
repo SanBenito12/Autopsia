@@ -43,7 +43,7 @@ If your distribution has no FUSE, add `--appimage-extract-and-run` at the end.
    - The first time you ask for it, because it runs the project's scripts. From then on it runs by itself when you open the project or the code changes, and keeps the result for the next time. Turn it off in the **⋯** menu, **Check everything on open**.
    - Press a beat to see the first errors, run only that check again or copy them for your AI. If your computer lacks something, such as the dependencies or the Prisma client, a button gets it ready.
    - Building Android takes several minutes: it never starts by itself.
-3. **Findings** puts what blocks the release at the top. Each one says what happens, where and how to fix it. From there you can open the file in your editor or copy the context to ask an AI for help; if the code contains a secret, it is not copied.
+3. **Findings** puts what blocks the release at the top. Each one says what happens, where and how to fix it. From there you can open the file in your editor or copy the context to ask an AI for help; if the code contains a secret, it is not copied. If you look at a possible bug and it is fine, **I checked it, it is fine** accepts only that one, without running your tests again.
 4. **Release** compares your branch with production and gives you [the steps in order](publish.md#release). It only reads.
 5. **Map** draws your files by layer and the imports that should not be there.
 6. In **Settings** you choose your layers. The **⋯** menu has the web report, comparing with an earlier report and **Analyze on save**.

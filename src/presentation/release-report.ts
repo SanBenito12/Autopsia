@@ -1,7 +1,9 @@
 import chalk from 'chalk';
 import { blocks } from '../domain/confidence';
 import { ReleaseReport, ReleaseState, ReleaseStep } from '../domain/release';
+import { countsOf } from '../domain/verdict';
 import { present, t } from '../shared/i18n';
+import { countsText } from '../shared/i18n/counts';
 
 /** Nada va en verde: comparar ramas no demuestra que lo que se publica funcione. */
 const COLORS: Record<ReleaseState, typeof chalk.green> = {
@@ -35,7 +37,7 @@ function problemLines({ added, resolved, conflicts, isEmpty }: ReleaseReport): s
   if (isEmpty) return [];
   const blocking = added.filter(blocks);
   const rows = blocking.map((violation) => `${chalk.red('✖')} ${violation.file}${violation.line ? `:${violation.line}` : ''}  ${present(violation).message}`);
-  const summary = added.length > 0 ? t('release.added', { p0: blocking.length, p1: added.length - blocking.length }) : t('release.noneAdded');
+  const summary = added.length > 0 ? t('release.added', { p0: countsText(countsOf(added)) }) : t('release.noneAdded');
   return [
     `  ${summary}${resolved > 0 ? `. ${t('release.resolved', { p0: resolved })}` : ''}`,
     ...listed(rows).map((row) => `    ${row}`),

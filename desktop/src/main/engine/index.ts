@@ -7,10 +7,10 @@ import * as path from 'path';
 import {
   applyRemedy as prepare, branchState, BranchState, catchUp as bringCommits, checkRelease, compareReports, createScanSession, diagnose, fetchBranches as askRemote,
   fileInVersion as readVersion, fingerprintOf, generateHtml, initProject, loadReport, measureConfigCoverage, saveBaseline, scanBranch as readBranch,
-  scanProject, ScanOutcome, ScanSuccess, setLocale, switchBranch as moveTo, verifyProject,
+  scanProject, ScanOutcome, ScanSuccess, setAccepted as saveAccepted, setLocale, switchBranch as moveTo, verifyProject,
 } from '@core/api';
 import type {
-  BranchPair, CheckOptions, ComparisonView, DoctorView, EngineEvent, InitPreset, InitPreview, Lang, ReadyView, ReleaseResponse, RemedyKind, ScanResponse,
+  BranchPair, CheckOptions, ComparisonView, DoctorView, EngineEvent, InitPreset, InitPreview, Lang, ReadyView, ReleaseResponse, RemedyKind, ScanResponse, Violation,
 } from '../../shared/types';
 import { useUserPath } from './user-path';
 import { comparisonView, doctorView, failView, readyView, releaseView, scanView } from './views';
@@ -124,6 +124,8 @@ function initWrite(root: string, preset: InitPreset, force: boolean): { configPa
   return { configPath };
 }
 
+const setAccepted = (root: string, violation: Violation, isAccepted: boolean): void => saveAccepted(root, violation, isAccepted);
+
 function updateBaseline(root: string): { file: string; count: number } {
   const { result, allViolations } = successful(scanProject(root, { ...SCAN_OPTIONS, baseline: false }));
   return { file: saveBaseline(result.root, allViolations), count: allViolations.length };
@@ -150,7 +152,7 @@ function exportReport(root: string, outPath: string, kind: 'json' | 'html', lang
 }
 
 const operations = {
-  clearSession: session.clear, scan, ready, cancelReady, applyRemedy, fingerprint, branches, switchBranch, fetchBranches, catchUp, scanBranch, fileInVersion, release, doctor, initPreview, initWrite, updateBaseline, compare, exportReport,
+  clearSession: session.clear, scan, ready, cancelReady, applyRemedy, fingerprint, branches, switchBranch, fetchBranches, catchUp, scanBranch, fileInVersion, release, doctor, initPreview, initWrite, setAccepted, updateBaseline, compare, exportReport,
 };
 /** Contrato con EngineClient, que comprueba los argumentos de cada operación al compilar. */
 export type EngineOperations = typeof operations;

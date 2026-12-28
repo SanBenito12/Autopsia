@@ -29,6 +29,23 @@ const Snippet = ({ lines, file }: CodeSnippet & { file: string }) => (
   </div>
 );
 
+/** Decir que un aviso está bien así, o arrepentirse. */
+export interface Acceptance {
+  set: (violation: Violation, isAccepted: boolean) => Promise<void>;
+  isBusy: boolean;
+}
+
+function Accept({ violation, isAccepted, acceptance: { set, isBusy } }: { violation: Violation; isAccepted: boolean; acceptance: Acceptance }) {
+  const { t, toast, report } = useApp();
+  const change = () => { set(violation, !isAccepted).then(() => toast(t(isAccepted ? 'countedToast' : 'acceptedToast'))).catch(report); };
+  return (
+    <section className="accept">
+      {!isAccepted && <p>{t('acceptHint')}</p>}
+      <button className="btn" disabled={isBusy} onClick={change}>{t(isAccepted ? 'countAgain' : 'accept')}</button>
+    </section>
+  );
+}
+
 /** «No es un problema» se dice en el código, con su motivo, para que todo el equipo lo vea. */
 function Dismiss({ violation }: { violation: Violation }) {
   const { t, toast, report } = useApp();
@@ -94,11 +111,13 @@ interface Props {
   index: number;
   root: string;
   onMove: (index: number) => void;
+  /** Ausente al mirar otra rama: ahí no se escribe nada */
+  acceptance?: Acceptance;
 }
 
-export function FindingDetail({ data, row, index, root, onMove }: Props) {
+export function FindingDetail({ data, row, index, root, onMove, acceptance }: Props) {
   const { t, lang, toast, report } = useApp();
-  const { violations, confidence } = row.group;
+  const { isAccepted, group: { violations, confidence, weight } } = row;
   const violation = violations[index];
   const { file, line, message, rule } = violation;
   const guide = guideFor(lang, violation);
@@ -120,6 +139,7 @@ export function FindingDetail({ data, row, index, root, onMove }: Props) {
         <button className="btn" onClick={() => copy(buildFindingAiPrompt(lang, root, violation, lines))}>{t('copyAi')}</button>
         {violations.length > 1 && <button className="btn quiet" onClick={() => copy(buildStepAiPrompt(lang, root, row.title, violations))}>{t('copyAiAll', violations.length)}</button>}
       </div>
+      {acceptance && (isAccepted || weight === 'review') && <Accept violation={violation} isAccepted={isAccepted} acceptance={acceptance} />}
       <div className="extras">
         {guide && (
           <Disclosure title={t('whyMatters')}>

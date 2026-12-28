@@ -17,7 +17,7 @@ import { Welcome } from './views/Welcome';
 /** Deja que el primer resultado se vea antes de ofrecer el recorrido. */
 const TOUR_DELAY_MS = 700;
 
-const VERDICT_TEXTS = { ready: 'verdictReady', 'not-ready': 'verdictNotReady', unchecked: 'verdictUnchecked' } as const;
+const VERDICT_TEXTS = { ready: 'verdictReady', 'not-ready': 'verdictNotReady', review: 'verdictReview', unchecked: 'verdictUnchecked' } as const;
 
 function initialLang(): Lang {
   const saved = readPreference('lang');

@@ -14,7 +14,7 @@ Todos se ejecutan desde la carpeta de tu proyecto con `npx github:SanBenito12/Au
 | `autopsia release` | Qué falta para pasar de tu rama a producción |
 | `autopsia view` | Abre el informe web con el mapa de tu proyecto |
 | `autopsia watch` | Revisa de nuevo cada vez que guardas un archivo |
-| `autopsia accept` | Acepta los hallazgos de hoy: solo fallará lo nuevo |
+| `autopsia accept` | Acepta los hallazgos de hoy: solo fallará lo nuevo. Con `--only src/api.ts:44`, solo lo que ya revisaste |
 | `autopsia compare antes.json` | Muestra qué cambió desde un reporte anterior |
 | `autopsia progress` | Mide cuánto está hecho de verdad |
 
@@ -99,7 +99,7 @@ El porcentaje dice cuánto del plan está demostrado. Si algo no está en el pla
 
 ## ¿Está todo listo? `autopsia ready`
 
-Junta el análisis, los tipos, el lint, los tests y la compilación en una respuesta: listo, no está listo o sin comprobar. Está explicado en [¿Listo para producción?](publish.es.md), junto con `autopsia release`.
+Junta el análisis, los tipos, el lint, los tests y la compilación en una respuesta: listo, no está listo, falta revisar o sin comprobar. Está explicado en [¿Listo para producción?](publish.es.md), junto con `autopsia release`.
 
 ## ¿Tus tests sirven? `autopsia tests`
 

@@ -43,7 +43,7 @@ Si tu distribución no trae FUSE, añade `--appimage-extract-and-run` al final.
    - La primera vez lo pides tú, porque ejecuta los scripts del proyecto. Desde entonces corre sola al abrirlo o cuando cambia el código, y guarda el resultado para la próxima vez. Se apaga en el menú **⋯**, **Comprobar todo al abrir**.
    - Pulsa un latido para ver los primeros errores, repetir solo esa comprobación o copiarlos para tu IA. Si falta algo en tu equipo, como las dependencias o el cliente de Prisma, sale el botón que lo prepara.
    - Compilar Android tarda varios minutos: nunca empieza sola.
-3. **Hallazgos** pone arriba lo que impide publicar. Cada uno dice qué pasa, dónde y cómo se arregla. Desde ahí abres el archivo en tu editor o copias el contexto para pedirle ayuda a una IA; si el código contiene un secreto, no se copia.
+3. **Hallazgos** pone arriba lo que impide publicar. Cada uno dice qué pasa, dónde y cómo se arregla. Desde ahí abres el archivo en tu editor o copias el contexto para pedirle ayuda a una IA; si el código contiene un secreto, no se copia. Si miras un posible fallo y está bien, **Ya lo revisé, está bien** acepta solo ese, sin volver a correr tus tests.
 4. **Publicar** compara tu rama con la de producción y te da [los pasos en orden](publish.es.md#release). Solo lee.
 5. **Mapa** dibuja tus archivos por capas y los imports que no deberían estar.
 6. En **Ajustes** eliges tus capas. En el menú **⋯** están el informe web, comparar con un reporte anterior y **Analizar al guardar**.

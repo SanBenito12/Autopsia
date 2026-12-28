@@ -1,8 +1,8 @@
 import * as path from 'path';
-import { blocks } from '../../domain/confidence';
 import { AnalysisIssue, FileNode, SourceVersion, Technology } from '../../domain/types';
-import { blindSpotsOf, judge, Limit, Proof, ProofId, ProofStatus, publishingFindings, Verdict } from '../../domain/verdict';
+import { blindSpotsOf, countsOf, judge, Limit, Proof, ProofId, ProofStatus, publishingFindings, Verdict } from '../../domain/verdict';
 import { MessageKey, t } from '../../shared/i18n';
+import { countsText } from '../../shared/i18n/counts';
 import { Command, Ports } from '../ports';
 import { ScanOutcome, scanProject } from '../scan';
 import { findProjectTools } from './commands';
@@ -72,16 +72,16 @@ export type RunStep = (id: StepId, commands: Command[], reason: MessageKey, stat
 
 const DEFAULT_TIMEOUT_SECONDS = 600;
 
-function scanStep(outcome: ScanOutcome): VerifyStep {
+/** Lo que hay que mirar solo cuenta como pendiente al preguntar si está listo; `verify` sigue siendo la revisión rápida. */
+function scanStep(outcome: ScanOutcome, isRelease = false): VerifyStep {
   if (!outcome.ok) return { id: 'scan', status: 'failed', detail: outcome.error.message.trim() };
   const { result } = outcome;
   const found = publishingFindings(result);
-  const blocking = found.filter(blocks).length;
-  const params = { p0: blocking, p1: found.length - blocking };
-  if (blocking > 0) return { id: 'scan', status: 'failed', detail: t('verify.scanDetail', params) };
-  return blindSpotsOf(result).length > 0
-    ? { id: 'scan', status: 'missing', detail: t('verify.scanIncomplete') }
-    : { id: 'scan', status: 'passed', detail: found.length === 0 ? t('verify.scanClean') : t('verify.scanLater', { p0: found.length }) };
+  const counts = countsOf(found);
+  const detail = found.length === 0 ? t('verify.scanClean') : countsText(counts);
+  if (counts.blocks > 0) return { id: 'scan', status: 'failed', detail };
+  if (blindSpotsOf(result).length > 0) return { id: 'scan', status: 'missing', detail: t('verify.scanIncomplete') };
+  return { id: 'scan', status: isRelease && counts.review > 0 ? 'missing' : 'passed', detail };
 }
 
 const HOLLOW = new Set(['rule.testNoAssert', 'rule.testTautology', 'rule.testWeak', 'rule.testSwallowed', 'rule.testConditional', 'rule.testAssertsMock']);
@@ -167,7 +167,8 @@ export async function verifyProject(ports: Ports, scanPath: string, options: Ver
 
   options.onStep?.('scan');
   const outcome = options.scanned ?? scanProject(ports, root, { config: options.config, tsconfig: options.tsconfig, detect: true });
-  options.onStepDone?.(scanStep(outcome));
+  const scanned = scanStep(outcome, options.release);
+  options.onStepDone?.(scanned);
   const [types, lint] = await Promise.all([
     tools.usesTypescript
       ? step('types', tools.types, 'verify.missingTypes')
@@ -179,7 +180,7 @@ export async function verifyProject(ports: Ports, scanPath: string, options: Ver
   // Los tests van solos: con el equipo ocupado, los que miden tiempos fallan sin que el código esté mal
   const ran = await step('tests', tools.tests, 'verify.missingTests');
   const tests = known('tests') ? ran : weighTests(ran, outcome);
-  const basic = [scanStep(outcome), types, excused(lint, types), excused(tests, types)];
+  const basic = [scanned, types, excused(lint, types), excused(tests, types)];
   const release = options.release ? await releaseSteps(ports, { root, scan: outcome, basic, run: step, options }) : { steps: [], limits: [] };
   const steps = [...basic, ...release.steps];
   // Sin compilar no se puede decir «Listo», aunque lo demás pase

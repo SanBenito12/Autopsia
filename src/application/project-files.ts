@@ -1,5 +1,5 @@
 import * as path from 'path';
-import { BASELINE_FILE, Baseline, createBaseline } from '../domain/baseline';
+import { BASELINE_FILE, Baseline, createBaseline, withAccepted, withoutAccepted } from '../domain/baseline';
 import { isScanReport } from '../domain/comparison';
 import { ScanResult, Violation } from '../domain/types';
 import { t } from '../shared/i18n';
@@ -35,6 +35,14 @@ export function loadBaseline(folder: ProjectFolder): Baseline | null {
 export function saveBaseline(folder: ProjectFolder, violations: Violation[]): string {
   folder.writeText(BASELINE_FILE, formatJson(folder, createBaseline(violations, new Date().toISOString())));
   return baselinePath(folder.root);
+}
+
+/** Acepta un solo hallazgo, ya revisado, o vuelve a contarlo. Sin ninguno aceptado, el archivo sobra. */
+export function setAccepted(folder: ProjectFolder, violation: Violation, isAccepted: boolean): void {
+  const change = isAccepted ? withAccepted : withoutAccepted;
+  const baseline = change(loadBaseline(folder) ?? createBaseline([], ''), violation, new Date().toISOString());
+  if (baseline.violations.length === 0) folder.remove(BASELINE_FILE);
+  else folder.writeText(BASELINE_FILE, formatJson(folder, baseline));
 }
 
 /** Reporte JSON de un escaneo anterior, para compararlo con el actual. */

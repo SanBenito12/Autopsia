@@ -1,7 +1,7 @@
 import axe from 'axe-core';
 import type { Page } from '@playwright/test';
 import { expect, resize, test, type Opened } from './app';
-import { branched, faulty } from './projects';
+import { branched, doubtful, faulty } from './projects';
 
 /** Las reglas que se pueden comprobar solas de WCAG 2.2, nivel AA: contraste, nombres, orden y teclado. */
 const RULES = { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] };
@@ -46,6 +46,22 @@ for (const colorScheme of ['dark', 'light'] as const) {
     const opened = await open({ project: branched(folder) });
     await opened.page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     await visit(opened, async (screen) => { expect.soft(await problemsIn(opened.page), screen).toEqual([]); });
+  });
+}
+
+for (const [colorScheme, zoom] of [['dark', 1], ['light', 2]] as const) {
+  test(`un aviso por revisar se lee y cabe (${colorScheme}, zoom ${zoom * 100} %)`, async ({ folder, open }) => {
+    const opened = await open({ project: doubtful(folder) });
+    const { page } = opened;
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    await resize(opened, 960, 620);
+    await opened.app.evaluate(({ BrowserWindow }, factor) => { BrowserWindow.getAllWindows()[0].webContents.setZoomFactor(factor); }, zoom);
+    for (const [screen, go] of [SCREENS[0], SCREENS[3]]) {
+      await go(page);
+      expect.soft(await problemsIn(page), screen).toEqual([]);
+      expect.soft(await overflowing(page), screen).toEqual([]);
+    }
+    await expect(page.locator('.accept button')).toBeVisible();
   });
 }
 

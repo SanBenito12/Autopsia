@@ -22,5 +22,6 @@ export function openFolder(root: string): ProjectFolder {
       fs.mkdirSync(path.dirname(at(target)), { recursive: true });
       fs.writeFileSync(at(target), text, 'utf-8');
     },
+    remove: (target) => fs.rmSync(at(target), { force: true }),
   };
 }

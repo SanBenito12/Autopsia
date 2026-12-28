@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { baselinePath, loadBaseline, saveBaseline } from '../src/api';
+import { baselinePath, loadBaseline, saveBaseline, setAccepted } from '../src/api';
 import { applyBaseline, Baseline } from '../src/domain/baseline';
 import { Violation } from '../src/domain/types';
 
@@ -117,5 +117,40 @@ describe('formato del archivo', () => {
     expect(raw.endsWith('\n')).toBe(true);
     const parsed: Baseline = JSON.parse(raw);
     expect(parsed.violations[0].rule).toBe('dependency-direction');
+  });
+});
+
+describe('aceptar uno solo', () => {
+  const lines = (violations: Violation[]) => violations.map(({ line }) => line);
+  const split = (...at: number[]) => {
+    const { fresh, tolerated } = applyBaseline(at.map((line) => violation({ line })), loadBaseline(tmpRoot) ?? { version: 1, updatedAt: '', violations: [] });
+    return { fresh: lines(fresh), tolerated: lines(tolerated) };
+  };
+
+  it('aparta ese y no otro igual del mismo archivo, aunque el código se mueva', () => {
+    setAccepted(tmpRoot, violation({ line: 80 }), true);
+    expect(split(10, 80)).toEqual({ fresh: [10], tolerated: [80] });
+    expect(split(14, 84)).toEqual({ fresh: [14], tolerated: [84] });
+  });
+
+  it('pedirlo dos veces no acepta dos', () => {
+    setAccepted(tmpRoot, violation({ line: 80 }), true);
+    setAccepted(tmpRoot, violation({ line: 80 }), true);
+    expect(split(10, 80).fresh).toEqual([10]);
+  });
+
+  it('se puede deshacer sin perder los demás, y sin ninguno no deja el archivo', () => {
+    setAccepted(tmpRoot, violation({ line: 10 }), true);
+    setAccepted(tmpRoot, violation({ line: 80 }), true);
+    setAccepted(tmpRoot, violation({ line: 81 }), false);
+    expect(split(10, 80)).toEqual({ fresh: [80], tolerated: [10] });
+    setAccepted(tmpRoot, violation({ line: 10 }), false);
+    expect(fs.existsSync(baselinePath(tmpRoot))).toBe(false);
+  });
+
+  it('convive con lo que se aceptó de golpe', () => {
+    saveBaseline(tmpRoot, [violation({ line: 10 })]);
+    setAccepted(tmpRoot, violation({ line: 80 }), true);
+    expect(split(10, 40, 80)).toEqual({ fresh: [40], tolerated: [10, 80] });
   });
 });

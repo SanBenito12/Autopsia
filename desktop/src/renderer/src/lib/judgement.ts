@@ -11,7 +11,7 @@ export interface Judgement extends VerdictView {
 
 /** Sin ejecutar nada, solo se puede hablar del código. */
 function quickChecks({ failed, missing, counts }: VerdictView): CheckView[] {
-  const code: CheckView = { id: 'scan', status: counts.blocks > 0 ? 'failed' : missing.includes('scan') ? 'missing' : 'passed', detail: '' };
+  const code: CheckView = { id: 'scan', status: counts.blocks > 0 ? 'failed' : missing.includes('scan') || counts.review > 0 ? 'missing' : 'passed', detail: '' };
   const rest = [...failed, ...missing].filter((id) => id !== 'scan');
   return [code, ...rest.map((id): CheckView => ({ id, status: 'missing', detail: '' }))];
 }
@@ -24,8 +24,8 @@ export function judgementOf({ verdict, fingerprint }: ScanOk, ready: ReadyView |
 }
 
 /** Todo lo demás pasó y solo queda compilar, que tarda y espera a que la persona lo pida. */
-export const isBuildPending = ({ state, checks, missing, counts }: Judgement): boolean =>
-  state === 'unchecked' && counts.review === 0 && missing.length === 1 && checks.some(({ id, isOnRequest }) => id === missing[0] && isOnRequest === true);
+export const isBuildPending = ({ state, checks, missing }: Judgement): boolean =>
+  state === 'unchecked' && missing.length === 1 && checks.some(({ id, isOnRequest }) => id === missing[0] && isOnRequest === true);
 
 export type Todo = CoreTodo<CheckView> & { key: string };
 

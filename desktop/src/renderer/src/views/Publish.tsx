@@ -115,10 +115,11 @@ function Details({ release, root }: { release: ReleaseView; root: string }) {
 
 function Outcome({ release, root }: { release: ReleaseView; root: string }) {
   const { t } = useApp();
-  const { state, headline, isEmpty, blocking, review, resolved, onlyMerges, daysSinceFetch = 0, steps } = release;
+  const { state, headline, isEmpty, blocking, review, later, resolved, onlyMerges, daysSinceFetch = 0, steps } = release;
   const effects = isEmpty ? [] : [
     ...(blocking.length === 0 ? [t('noneAdded')] : []),
     ...(review > 0 ? [t('reviewAdded', review)] : []),
+    ...(later > 0 ? [t('laterAdded', later)] : []),
     ...(resolved > 0 ? [t('resolvedByRelease', resolved)] : []),
   ];
   return <>

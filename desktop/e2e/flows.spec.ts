@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { answerDialog, copied, expect, test } from './app';
-import { branched, commit, empty, faulty, git, healthy, misconfigured, write } from './projects';
+import { branched, commit, empty, doubtful, faulty, git, healthy, misconfigured, write } from './projects';
 
 test('un proyecto sano solo dice «Listo» después de comprobarlo todo', async ({ folder, open }) => {
   const { page } = await open({ project: healthy(folder) });
@@ -114,6 +114,42 @@ test('buscar, filtrar y quitar los filtros', async ({ folder, open }) => {
   await search.fill('last');
   await expect(page.locator('.findings-section.blocks')).toHaveCount(0);
   await expect(page.locator('.findings-section.later')).toBeVisible();
+});
+
+test('un posible fallo no deja decir «Listo» hasta que alguien lo mira, y aceptarlo no repite los tests', async ({ folder, open }) => {
+  const root = doubtful(folder);
+  const baseline = path.join(root, 'autopsia-baseline.json');
+  const { page } = await open({ project: root });
+  const verdict = page.locator('.verdict');
+  const accept = page.getByRole('button', { name: 'Ya lo revisé, está bien' });
+  await page.getByRole('button', { name: 'Comprobar todo' }).click();
+  await expect(page.getByRole('button', { name: 'Comprobar otra vez' })).toBeVisible({ timeout: 60_000 });
+  await expect(verdict).toHaveText('Falta revisar');
+  await expect(page.locator('.reason')).toHaveText('2 posibles fallos necesitan que los mires tú.');
+
+  await page.getByRole('button', { name: 'Revisar los avisos' }).click();
+  await page.locator('.places .finding-place').nth(1).click();
+  await accept.click();
+  await expect(page.locator('.findings-section.accepted')).toBeVisible();
+  await expect(page.locator('.detail .where')).toContainText('línea 6');
+  await expect(accept).toBeEnabled();
+  await accept.click();
+  await page.getByRole('tab', { name: 'Resumen' }).click();
+  await expect(verdict).toHaveText('Listo para producción', { timeout: 30_000 });
+  expect(fs.readFileSync(path.join(folder, 'veces'), 'utf8')).toBe('x');
+
+  await page.getByRole('tab', { name: 'Hallazgos' }).click();
+  for (let left = 2; left > 0; left--) {
+    const again = page.getByRole('button', { name: 'Volver a contarlo' });
+    if (!await again.isVisible()) await page.locator('.findings-section.accepted h3 button').click();
+    if (!await again.isVisible()) await page.locator('.findings-section.accepted .finding').first().click();
+    await expect(again).toBeEnabled();
+    await again.click();
+    await expect(page.locator('.findings-section.review h3 .count')).toHaveText(String(3 - left));
+  }
+  await expect.poll(() => fs.existsSync(baseline)).toBe(false);
+  await page.getByRole('tab', { name: 'Resumen' }).click();
+  await expect(verdict).toHaveText('Falta revisar');
 });
 
 test('una excepción pide su motivo antes de copiarse', async ({ folder, open }) => {

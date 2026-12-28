@@ -28,13 +28,13 @@ export function printVerify({ steps, verdict }: VerifyReport): void {
 }
 
 /** El veredicto completo: las mismas palabras y el mismo orden que la app. */
-export function printReady({ steps, limits, judgement, source, technologies, unread = [] }: VerifyReport): void {
+export function printReady({ steps, limits, judgement, source, technologies, unread = [] }: VerifyReport, place = ''): void {
   const judged = judgement && { verdict: judgement, source, technologies, blindSpots: unread, isComplete: true };
   console.log([
     ...(judged ? headline(judged) : ['']),
     ...steps.filter(isWorthShowing).flatMap(stepLines),
     '',
-    ...(judged ? todoSection(judged, steps) : []),
+    ...(judged ? todoSection(judged, { checks: steps, place }) : []),
     ...(limits.length > 0 ? [chalk.bold(`  ${t('verdict.limits')}`), ...limits.map(({ code, params }) => `    ${t(code, params)}`), ''] : []),
     `${chalk.gray(`  ${t('verdict.promise')}`)}\n`,
   ].join('\n'));

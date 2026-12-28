@@ -9,10 +9,14 @@
 - **Desktop: branches.** See every branch, on your computer and on GitHub, switch to one, review it without touching your folder, check GitHub for news and bring the new commits. It never forces, merges or deletes, and with uncommitted changes it does not move.
 - **Desktop: the complete check runs by itself.** Ask for it once in a project and it runs again when you open it or the code changes. The result is kept for the next time. Android builds always wait for you.
 - **Desktop: every check opens** to show its first errors, run only that one, copy them for your AI or get the computer ready: install the dependencies or generate the Prisma client.
+- **Accept only what you reviewed**: a button in the app, which can be undone and does not run your tests again, or `accept --only src/api.ts:44` in the terminal. Two equal findings in a file are told apart.
+- Two Nest modules that import each other without `forwardRef` get their own explanation.
 - `ready` and `verify` use the Vitest, Jest or `astro check` you have installed when there is no script for it.
 - Navigation is followed through your own helpers, and routes made by a function are linked to the app that mounts them.
 
 ### Changed
+- **New answer: *Needs review*.** Any possible bug holds back "Ready" until you fix it or say it is fine; before, only security ones did and the rest could go unnoticed. It does not change what fails in `ci`.
+- `release` no longer counts as new what your team already reviewed and accepted. Secrets and unfinished controls still count.
 - `ready` runs the tests on their own, after types and lint: a busy computer made tests that measure time fail.
 - `ready` and `verify` show the first errors and how many there are, instead of the end of the output.
 - The desktop app notices what you change outside it, including the branch, when you come back to its window.

@@ -7,7 +7,7 @@ import { reasonText, sourceText, stackText } from './verdict-text';
 
 const MAX_VIOLATIONS = 50;
 const LISTED = 3;
-const ICONS: Record<VerdictState, string> = { ready: '✅', 'not-ready': '❌', unchecked: '⚠️' };
+const ICONS: Record<VerdictState, string> = { ready: '✅', 'not-ready': '❌', review: '🔎', unchecked: '⚠️' };
 
 /** GitHub corta el comando en saltos de línea e interpreta % , y : en las propiedades. */
 const escapeData = (text: string) => text.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');

@@ -2,6 +2,7 @@ import * as path from 'path';
 import { compareReports } from '../domain/comparison';
 import { BranchChoice, BranchVersion, chooseBranches, Conflict, migrationsIn, planRelease, Preparation, ReleaseReport, removedRoutes, variablesIn } from '../domain/release';
 import { AutopsiaConfig, ScanResult, Violation } from '../domain/types';
+import { publishingFindings } from '../domain/verdict';
 import { MessageKey, MessageParams, t } from '../shared/i18n';
 import { MergePreview, Ports, Repository } from './ports';
 import { ScanOutcome, scanProject } from './scan';
@@ -30,7 +31,7 @@ function configIn(ports: Ports, root: string, name: string): { file?: string; re
 
 /** Analiza una versión que no es la que está abierta. */
 function scanVersion(ports: Ports, project: string, copy: string, config: string | undefined): ScanResult {
-  const outcome = scanProject(ports, copy, { detect: true, baseline: false, project, ...(config && { config }) });
+  const outcome = scanProject(ports, copy, { detect: true, project, ...(config && { config }) });
   if (!outcome.ok) throw new Error(outcome.error.message.trim());
   return outcome.result;
 }
@@ -74,8 +75,10 @@ function effectsOf(ports: Ports, repository: Repository, { root, from, to, merge
   const today = scanVersion(ports, root, repository.snapshot(to.commit), config);
   const tomorrow = scanVersion(ports, root, repository.snapshot(merged.tree, merged.conflicts, from.commit), config);
   const { added, resolved } = compareReports(today, tomorrow);
+  // Lo que ya se revisó y se aceptó no es una novedad; un secreto aceptado, sí
+  const counted = new Set(publishingFindings(tomorrow));
   const preparation: Preparation = { ...preparationFor(repository, to.commit, merged.tree), removedRoutes: removedRoutes(today.graph, tomorrow.graph) };
-  return { added, resolved: resolved.length, preparation };
+  return { added: added.filter((violation) => counted.has(violation)), resolved: resolved.length, preparation };
 }
 
 function compareBranches(ports: Ports, repository: Repository, { root, config, ...names }: Required<BranchChoice> & Pick<Comparison, 'root' | 'config'>): ReleaseOutcome {

@@ -32,7 +32,7 @@ interface Props {
   onSettings?: () => void;
 }
 
-const HEADLINES = { ready: 'verdictReady', 'not-ready': 'verdictNotReady', unchecked: 'verdictUnchecked' } as const;
+const HEADLINES = { ready: 'verdictReady', 'not-ready': 'verdictNotReady', review: 'verdictReview', unchecked: 'verdictUnchecked' } as const;
 
 /** Una frase que explica el veredicto. Cuál, lo decide la misma función que en la terminal. */
 function reasonFor(judgement: Judgement, { result }: ScanOk, { t, lang }: { t: T; lang: 'es' | 'en' }): string {
@@ -98,18 +98,18 @@ function MainAction({ data, judgement, isAutoCheck, checkActions, onCheckAll, on
   const { state, counts, isComplete } = judgement;
   const primary = (label: string, run: () => void) => <button className="btn large primary" onClick={run}>{label}</button>;
   const quiet = (label: string, run: () => void) => <button className="btn large quiet" onClick={run}>{label}</button>;
-  const seeBlocking = () => onSelect(null);
+  const problems = counts.blocks > 0 ? t('seeBlocking') : counts.review > 0 ? t('seeReview') : null;
+  const see = () => onSelect(null);
   // Otra rama solo se lee: correrla exige tener sus archivos en la carpeta
-  if (data.version) return <>{counts.blocks > 0 && primary(t('seeBlocking'), seeBlocking)}<p className="hint">{t('viewingLimits')}</p></>;
+  if (data.version) return <>{problems && primary(problems, see)}<p className="hint">{t('viewingLimits')}</p></>;
   if (!isComplete) return <>
     {primary(t('checkAll'), onCheckAll)}
-    {counts.blocks > 0 && quiet(t('seeBlocking'), seeBlocking)}
+    {problems && quiet(problems, see)}
     <p className="hint">{t(isAutoCheck ? 'checkAllHint' : 'checkAllFirst')}</p>
   </>;
   const again = quiet(t('checkAgain'), onCheckAll);
-  if (counts.blocks > 0) return <>{primary(t('seeBlocking'), seeBlocking)}{again}</>;
   if (state === 'ready') return <>{primary(t('goPublish'), onPublish)}{again}</>;
-  if (counts.review > 0) return <>{primary(t('seeReview'), seeBlocking)}{again}</>;
+  if (problems) return <>{primary(problems, see)}{again}</>;
   if (isBuildPending(judgement)) return <>{primary(t('buildNow'), () => checkActions.run('build'))}<p className="hint">{t('buildHint')}</p></>;
   return primary(t('checkAgain'), onCheckAll);
 }
@@ -158,9 +158,12 @@ function Headline({ data, judgement, isRunning }: Pick<Props, 'data' | 'judgemen
 
 /** El pulso y, debajo, lo que pasó con el latido que se abrió. */
 function Checks({ root, data, judgement, progress, fixing, checkActions, opened, onOpen }: Pick<Props, 'root' | 'data' | 'judgement' | 'progress' | 'fixing' | 'checkActions'> & { opened: ProofId | null; onOpen: (id: ProofId | null) => void }) {
+  const isToReview = judgement.counts.review > 0 && judgement.blindSpots === 0;
+  const beats = (progress ? beatsDuring(progress, judgement) : beatsOf(judgement.checks))
+    .map((beat): Beat => isToReview && beat.id === 'scan' && beat.status === 'missing' ? { ...beat, status: 'review' } : beat);
   const check = progress?.done.find(({ id }) => id === opened) ?? judgement.checks.find(({ id }) => id === opened);
   return <>
-    <Pulse beats={progress ? beatsDuring(progress, judgement) : beatsOf(judgement.checks)} selected={check?.id ?? null} onSelect={onOpen} />
+    <Pulse beats={beats} selected={check?.id ?? null} onSelect={onOpen} />
     {check && <CheckPanel key={check.id} root={root} check={check} isBusy={progress !== null || fixing !== null} isReadOnly={data.version !== undefined} fixing={fixing} actions={checkActions} />}
   </>;
 }

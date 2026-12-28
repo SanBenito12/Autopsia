@@ -121,7 +121,9 @@ export interface ReleaseView {
   conflicts: Conflict[];
   blocking: Violation[];
   /** Avisos nuevos que no impiden publicar */
+  /** Posibles fallos nuevos que alguien tiene que mirar */
   review: number;
+  later: number;
   resolved: number;
   preparation: Preparation;
   daysSinceFetch?: number;
@@ -203,6 +205,8 @@ export interface AutopsiaApi {
   doctor(root: string, lang: Lang): Promise<EngineResult<DoctorView>>;
   initPreview(root: string, preset: InitPreset): Promise<EngineResult<InitPreview>>;
   initWrite(root: string, preset: InitPreset, force: boolean): Promise<EngineResult<{ configPath: string }>>;
+  /** Acepta un solo aviso ya revisado, o vuelve a contarlo */
+  setAccepted(root: string, violation: Violation, isAccepted: boolean): Promise<EngineResult<void>>;
   updateBaseline(root: string): Promise<EngineResult<{ file: string; count: number }>>;
   compare(root: string, lang: Lang): Promise<EngineResult<ComparisonView | null>>;
   exportJson(root: string, lang: Lang): Promise<EngineResult<string | null>>;

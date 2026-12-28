@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import type { CheckOptions, CheckView, ReadyView, ScanOk } from '@shared/types';
+import type { CheckOptions, CheckView, ProofId, ReadyView, ScanOk } from '@shared/types';
 import type { Progress } from './useReady';
 
 interface Situation {
@@ -13,8 +13,10 @@ interface Situation {
 }
 
 const isDecided = ({ status }: CheckView): boolean => status === 'passed' || status === 'failed';
-/** Falta algo que ayer tampoco estaba, como una variable: hoy puede que sí. La compilación espera a lo demás o a la persona. */
-const isWorthRetrying = ({ id, status }: CheckView): boolean => status === 'missing' && id !== 'build' && id !== 'flows';
+/** La compilación espera a lo demás o a la persona, y el código ya se acaba de leer. */
+const NOT_RETRIED: ReadonlySet<ProofId> = new Set<ProofId>(['scan', 'build', 'flows']);
+/** Falta algo que ayer tampoco estaba, como una variable: hoy puede que sí. */
+const isWorthRetrying = ({ id, status }: CheckView): boolean => status === 'missing' && !NOT_RETRIED.has(id);
 
 /** Unos tests que escriben en el proyecto lo cambian cada vez: sin límite, no acabaría nunca. */
 const MAX_IN_A_ROW = 2;

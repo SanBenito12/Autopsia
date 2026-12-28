@@ -11,7 +11,7 @@ Not every warning weighs the same, so each one carries its certainty:
 | Certainty | Example | Effect |
 |---|---|---|
 | Confirmed | A button with no action, a hook after a `return` | Stops the release |
-| Probable | A `fetch` that does not check `res.ok` | Can wait; if it is about security, look at it before publishing |
+| Probable | A `fetch` that does not check `res.ok` | Holds back "Ready" until you fix it or [accept it](publish.md#what-stops-a-release) |
 | Suggestion | A function that is too long | Can wait |
 
 Even with a rule set to `"error"`, only confirmed findings fail: doubtful ones become warnings. The exceptions are style rules, such as `clean-code` or `component-size`, and cycles once you declared layers: there your configuration decides.

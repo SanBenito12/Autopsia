@@ -166,14 +166,18 @@ describe('autopsia ready', () => {
     expect(judgement).toMatchObject({ state: 'unchecked', missing: ['build'] });
   });
 
-  it('un aviso de seguridad sin mirar impide decir «Listo», también en la terminal', { timeout: 60_000 }, async () => {
+  it('un posible fallo sin mirar impide decir «Listo», y aceptar ese basta', { timeout: 60_000 }, async () => {
     write({ ...api, 'src/services/invite.ts': "export const invite = () => ({ token: Math.random().toString(36) });\n", 'src/routes/invite.ts': "import { invite } from '../services/invite';\nconsole.info(invite());\n" });
     fs.rmSync(path.join(root, 'autopsia.plan.json'));
     const { judgement } = await verifyProject(root, { release: true });
-    expect(judgement).toMatchObject({ state: 'unchecked', counts: { blocks: 0, review: 1 } });
+    expect(judgement).toMatchObject({ state: 'review', counts: { blocks: 0, review: 1 } });
     const { status, stdout } = runCli(['ready', root, '--lang', 'es']);
     expect(status).toBe(1);
-    expect(stdout).toContain('SIN COMPROBAR');
-    expect(stdout).toContain('Un aviso de seguridad necesita que lo mires tú.');
+    expect(stdout).toContain('FALTA REVISAR');
+    expect(stdout).toContain('Un posible fallo necesita que lo mires tú.');
+    expect(stdout).toContain(`accept ${root} --only src/services/invite.ts:1`);
+    expect(runCli(['accept', root, '--only', 'src/services/invite.ts:9', '--lang', 'es'])).toMatchObject({ status: 1 });
+    expect(runCli(['accept', root, '--only', './src/services/invite.ts:1', '--lang', 'es']).stdout).toContain('✔ Aceptado');
+    expect(runCli(['ready', root, '--lang', 'es'])).toMatchObject({ status: 0, stdout: expect.stringContaining('LISTO PARA PRODUCCIÓN') as string });
   });
 });

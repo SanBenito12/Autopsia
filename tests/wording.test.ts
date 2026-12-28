@@ -10,7 +10,7 @@ vi.mock('../desktop/src/renderer/src/platform/api', () => ({ isMac: false, api: 
 
 /** Quien ve el mismo resultado en la app, la terminal y GitHub tiene que leer lo mismo. */
 const SAME = {
-  verdictReady: 'verdict.ready', verdictNotReady: 'verdict.not-ready', verdictUnchecked: 'verdict.unchecked',
+  verdictReady: 'verdict.ready', verdictNotReady: 'verdict.not-ready', verdictReview: 'verdict.review', verdictUnchecked: 'verdict.unchecked',
   whyBlocks: 'verdict.why.blocks', whyBlocksOne: 'verdict.why.blocksOne', whyFailed: 'verdict.why.failed', whyAlsoFailed: 'verdict.why.alsoFailed', whyQuick: 'verdict.why.quick',
   whyBlind: 'verdict.why.blind', whyReview: 'verdict.why.review', whyReviewOne: 'verdict.why.reviewOne', whyMissing: 'verdict.why.missing',
   whyReady: 'verdict.why.ready', whyReadyDirty: 'verdict.why.readyDirty', noGuarantee: 'verdict.promise', limitsTitle: 'verdict.limits',
@@ -30,7 +30,7 @@ describe('singular y plural', () => {
   it('la palabra concuerda con el número en la terminal y en la app', () => {
     expect([1, 3].map((count) => format('release.incoming', { p0: count }, 'es'))).toEqual(['Se publicaría 1 cambio', 'Se publicarían 3 cambios']);
     expect([1, 3].map((count) => format('release.incoming', { p0: count }, 'en'))).toEqual(['1 change would be published', '3 changes would be published']);
-    expect([1, 3].map((count) => makeT('es')('reviewAdded', count))).toEqual(['1 aviso nuevo que puede esperar.', '3 avisos nuevos que pueden esperar.']);
+    expect([1, 3].map((count) => makeT('es')('reviewAdded', count))).toEqual(['1 posible fallo nuevo por revisar.', '3 posibles fallos nuevos por revisar.']);
   });
 
   it('ningún texto se queda con las llaves a medias', () => {

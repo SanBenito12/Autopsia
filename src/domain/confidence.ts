@@ -52,9 +52,9 @@ export const severityFor = (rule: string, level: Severity, confidence: Confidenc
 export const blocks = (violation: Violation): boolean =>
   !violation.suppressed && (violation.severity === 'error' || confidenceOf(violation) === 'confirmed');
 
-const SENSITIVE_CODES: ReadonlySet<string> = new Set(['rule.insecureTokenStorage', 'rule.openRoute', 'rule.openApi', 'rule.openAction', 'rule.wholeTable']);
+/** Un círculo entre archivos que hoy funciona, o un test que no demuestra nada: conviene arreglarlos, pero no son un fallo de la app. */
+const isNotAFault = ({ rule, diagnostic }: Violation): boolean => rule === 'test-quality' || diagnostic?.message.code === 'rule.cycle';
 
-/** Aviso de seguridad sin confirmar: no se puede decir «listo» hasta que alguien lo mire. */
+/** Probablemente es un fallo: no se puede decir «Listo» hasta que alguien lo mire. */
 export const needsReview = (violation: Violation): boolean =>
-  !violation.suppressed && !blocks(violation) && confidenceOf(violation) === 'probable' &&
-  (violation.rule === 'security' || SENSITIVE_CODES.has(violation.diagnostic?.message.code ?? ''));
+  !violation.suppressed && !blocks(violation) && confidenceOf(violation) === 'probable' && !isNotAFault(violation);

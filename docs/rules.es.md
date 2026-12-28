@@ -24,7 +24,7 @@ No todos los avisos pesan igual, así que cada uno lleva su certeza:
 | Certeza | Ejemplo | Efecto |
 |---|---|---|
 | Confirmado | Un botón sin acción, un hook después de un `return` | Impide publicar |
-| Probable | Un `fetch` que no comprueba `res.ok` | Puede esperar; si es de seguridad, míralo antes de publicar |
+| Probable | Un `fetch` que no mira `res.ok` | Frena el «Listo» hasta que lo arregles o [lo aceptes](publish.es.md#qué-impide-publicar) |
 | Sugerencia | Una función demasiado larga | Puede esperar |
 
 Aunque pongas una regla en `"error"`, solo falla con lo confirmado: lo dudoso baja a aviso. Las excepciones son las reglas de estilo, como `clean-code` o `component-size`, y los ciclos cuando declaraste capas: ahí manda tu configuración.

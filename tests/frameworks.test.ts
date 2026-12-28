@@ -231,6 +231,16 @@ describe('lo que no se puede demostrar no bloquea', () => {
     expect(certainty('circular-deps')).toEqual(['probable']);
   });
 
+  it('dos módulos de Nest en círculo piden revisión y dicen por qué, salvo con forwardRef', () => {
+    install('@nestjs/common');
+    const module = (own: string, other: string, use = `${other}Module`) => `import { forwardRef, Module } from '@nestjs/common';\nimport { ${other}Module } from './${other.toLowerCase()}.module';\n@Module({ imports: [${use}] })\nexport class ${own}Module {}\n`;
+    const cycles = () => scan().violations.filter(({ rule }) => rule === 'circular-deps').map(({ confidence, diagnostic }) => [confidence, diagnostic?.message.code]);
+    write({ 'src/users.module.ts': module('Users', 'Bikes'), 'src/bikes.module.ts': module('Bikes', 'Users') });
+    expect(cycles()).toEqual([['probable', 'rule.moduleCycle']]);
+    write({ 'src/users.module.ts': module('Users', 'Bikes', 'forwardRef(() => BikesModule)'), 'src/bikes.module.ts': module('Bikes', 'Users', 'forwardRef(() => UsersModule)') });
+    expect(cycles()).toEqual([['suggestion', 'rule.cycle']]);
+  });
+
   it('un paquete sin declarar solo es seguro si hay con qué comprobarlo', () => {
     install('hono');
     write({ 'src/a.ts': "import x from 'left-pad';\nexport const a = x;\n", 'src/b.js': "export const c = require('settings.json');\n" });

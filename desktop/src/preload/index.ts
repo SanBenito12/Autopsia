@@ -23,6 +23,7 @@ const api: AutopsiaApi = {
   doctor: invoke('doctor') as AutopsiaApi['doctor'],
   initPreview: invoke('initPreview') as AutopsiaApi['initPreview'],
   initWrite: invoke('initWrite') as AutopsiaApi['initWrite'],
+  setAccepted: invoke('setAccepted') as AutopsiaApi['setAccepted'],
   updateBaseline: invoke('updateBaseline') as AutopsiaApi['updateBaseline'],
   compare: invoke('compare') as AutopsiaApi['compare'],
   exportJson: invoke('exportJson') as AutopsiaApi['exportJson'],
