@@ -42,6 +42,12 @@ export function hasPublicApi(project: ProjectFolder, container: string): boolean
   return withIndex.length * 2 >= features.length;
 }
 
+const holdsComponents = (project: ProjectFolder, folder: string): boolean =>
+  project.files(folder).some((file) => /\.[jt]sx$/.test(file)) || project.folders(folder).some((child) => holdsComponents(project, `${folder}/${child}`));
+
+/** `core` puede ser el negocio o lo que comparte toda la app: con componentes dentro, no es el dominio. */
+const isSharedCore = (project: ProjectFolder, folder: string): boolean => lastSegment(folder) === 'core' && holdsComponents(project, folder);
+
 /** Busca bajo la raíz del código carpetas cuyos nombres correspondan a capas típicas. */
 export function detectLayers(project: ProjectFolder): DetectedLayer[] {
   // Layer-first and one feature level: stop at the layer boundary so nested
@@ -52,7 +58,7 @@ export function detectLayers(project: ProjectFolder): DetectedLayer[] {
       project.folders(`${root}/${container}/${feature}`).map((layer) => `${container}/${feature}/${layer}`)));
   const present = [...project.folders(root), ...nested];
   return LAYER_CANDIDATES
-    .map(({ name, folders }) => ({ name, folders: present.filter((folder) => folders.includes(lastSegment(folder))).sort() }))
+    .map(({ name, folders }) => ({ name, folders: present.filter((folder) => folders.includes(lastSegment(folder)) && !isSharedCore(project, `${root}/${folder}`)).sort() }))
     .filter(({ folders }) => folders.length > 0);
 }
 

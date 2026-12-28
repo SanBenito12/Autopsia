@@ -306,7 +306,8 @@ export const getUser = (id: string, users: UserRepository) => users.byId(id);
 Nivel por defecto: `error`. React identifica los hooks por su orden de llamada, así que estos patrones rompen la app:
 
 - un hook dentro de una condición, un bucle o un callback, o después de un `return` temprano;
-- un `useEffect` sin arreglo de dependencias que cambia el estado: renderiza sin parar.
+- un `useEffect` sin arreglo de dependencias que cambia el estado: renderiza sin parar;
+- un efecto que cambia siempre el mismo estado que lo activa: `useEffect(() => { setCount(count + 1); }, [count])`.
 
 ```tsx
 // Malo
@@ -332,6 +333,7 @@ Nivel por defecto: `warning`. Código que compila y suele fallar al ejecutarse:
 | JSX en `.map()` sin `key`, o `key={index}` en una lista que cambia | Las filas intercambian su estado |
 | `{items.length && <Lista />}` | Pinta un `0`; en React Native, fuera de `<Text>`, la app se cierra |
 | `items.push(x); setItems(items)` | React no ve el cambio |
+| `prisma.user.update(…)` o `db.insert(…).values(…)` sin `await` | Prisma y Drizzle no mandan la consulta: el cambio nunca ocurre |
 | `if (estado = 'ok')` | Asigna en vez de comparar |
 
 Las promesas sueltas solo se marcan cuando el análisis puede seguir la función llamada. Para una cobertura total activa `@typescript-eslint/no-floating-promises`.
@@ -434,9 +436,10 @@ Nivel por defecto: `error`. Compila y se ve bien, pero al usarlo no funciona. Es
 
 | Patrón | Qué pasa |
 |---|---|
-| `navigation.navigate('OrderDetail')` sin registrar `OrderDetail` | Al tocar no ocurre nada |
+| `navigation.navigate('OrderDetail')`, también a través de una función tuya, sin registrar `OrderDetail` | Al tocar no ocurre nada |
 | `<View>Hola</View>` | React Native no muestra el texto, y en versiones antiguas cierra la app |
-| Importar un paquete que no está en `package.json`, ni instalado, ni en el lockfile | La app no compila |
+| Importar un paquete que no está en `package.json` ni instalado | La app no compila; si es un script suelto, solo él deja de funcionar |
+| `<Boton label="Pagar" />` sin el `onPress` que tu componente exige | Falla al tocarlo |
 | `react-native-vision-camera` sin `CAMERA` en `AndroidManifest.xml` o sin su clave en `Info.plist` | Android niega el acceso; iOS cierra la app |
 | `process.env.API_URL` en React Native, o sin `EXPO_PUBLIC_` en Expo | En el teléfono vale `undefined` |
 | `app.get('/:id')` escrita antes que `app.get('/me')` | `/me` nunca se ejecuta |
@@ -501,7 +504,7 @@ Todas son `warning` por defecto. Las propias de React Native no se ejecutan en p
 |---|---|
 | `memory-leak` | Temporizadores, suscripciones o `Animated.loop()` en un `useEffect` que no se limpian al desmontar |
 | `render-bottleneck` | `value={{…}}` en un Provider sin `useMemo`, `.filter().map()` dentro del JSX, animaciones sin `useNativeDriver`, `console.log` en producción, páginas de Astro que cargan todas sus islas con `client:load` y [estado derivado](#estado-derivado) |
-| `runtime-safety` | `JSON.parse()` sin `try/catch`, `catch {}` y `.catch(() => {})` vacíos, `fetch` sin comprobar `res.ok`, respuestas viejas que pisan a las nuevas, cargas que no terminan, `.sort()` sobre el estado y tokens en `AsyncStorage` |
+| `runtime-safety` | `JSON.parse()` sin `try/catch`, `catch {}` y `.catch(() => {})` vacíos, `fetch` sin comprobar `res.ok`, respuestas viejas que pisan a las nuevas, cargas que no terminan, `.sort()` sobre el estado, tokens en `AsyncStorage` y claves escritas en el código: las de formato conocido, las que su nombre delata y las direcciones de base de datos con contraseña |
 | `scrollview-map` | Listas dinámicas con `.map()` dentro de un `ScrollView` |
 | `flatlist-performance` | `FlatList` sin `keyExtractor`, con `renderItem` creado en línea o dentro de un `ScrollView` |
 | `component-size` | Componentes o hooks que pasan del límite de líneas |

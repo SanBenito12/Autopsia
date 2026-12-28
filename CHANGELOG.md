@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Added
+- New faults found: database changes that are never sent because `await` is missing (Prisma and Drizzle), effects that trigger themselves, your own components without the function they require, secrets without a known format and database addresses with a password.
+- Navigation is followed through your own helpers, and routes made by a function are linked to the app that mounts them.
+
+### Fixed
+- Reading the user is no longer taken for checking the session, and verifying a captcha is no longer taken for validating the body.
+- With `node_modules` installed, a package that only another one brings along is reported: pnpm does not let you use it.
+- Fewer false alarms: promises whose error is already handled by whoever passes the function, through props or a context; `.sort()` on a list the function has just built; `src/core` with React components taken for the business layer; missing packages in standalone scripts; and intervals in Node programs.
+
 ## [0.9.0] - 2026-12-27
 
 Autopsia now answers one question: is this project ready for production?

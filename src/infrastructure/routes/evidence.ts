@@ -165,15 +165,19 @@ function unvalidatedIn(handlers: Node[], framework: Framework, covered: InputSou
     inputs.some(({ raw }) => raw.has(source)) && !inputs.some(({ checked }) => checked.has(source)));
 }
 
-/** `c.get('user')`, `req.user`: alguien ya comprobó la sesión y dejó aquí el resultado. */
+/** `c.get('user')`, `req.user`: cuenta con que alguien ya comprobó la sesión y dejó aquí el resultado. */
 const KNOWS_USER = /\breq(uest)?\.(user|auth|session)\b|\.get\(\s*['"`](user|session|auth|jwtPayload)|\.var\.(user|session|auth)/;
 
+/** Pregunta quién llama y puede negarse, o es quien deja apuntado quién es. */
+const CHECKS_USER = /\b40[13]\b|\.set\(\s*['"`](user|session|auth|jwtPayload)|\breq(uest)?\.(user|auth|session)\s*=[^=]/;
+
 /** Pistas sobre cómo atiende la ruta: si puede dejar pasar a la siguiente y si mira quién llama. */
-function habitsOf({ handlers, written }: RouteShape): Pick<RouteEvidence, 'isSelective' | 'checksCaller'> {
+function habitsOf({ handlers, written }: RouteShape): Pick<RouteEvidence, 'isSelective' | 'checksCaller' | 'readsUser'> {
   const functions = handlers.flatMap((handler) => functionsFrom(handler)).map((fn) => fn.getText());
   const isSelective = /:\w+[{(]/.test(written) || functions.some((text) => /\bnext\(\s*\)/.test(text));
-  const checksCaller = functions.some((text) => GUARD_NAME.test(text) || KNOWS_USER.test(text));
-  return { ...(isSelective && { isSelective }), ...(checksCaller && { checksCaller }) };
+  const checksCaller = functions.some((text) => GUARD_NAME.test(text) || CHECKS_USER.test(text));
+  const readsUser = !checksCaller && functions.some((text) => KNOWS_USER.test(text));
+  return { ...(isSelective && { isSelective }), ...(checksCaller && { checksCaller }), ...(readsUser && { readsUser }) };
 }
 
 /** Cabeceras que debe llevar toda respuesta. La sesión no cuenta: registrar antes lo público es una forma válida de dejarlo abierto. */
@@ -205,16 +209,17 @@ function routeFrom(entry: Registration, all: Registration[], root: string): Rout
   }];
 }
 
+/** `app.route('/notes', createNotes(deps))` publica las rutas que registra la fábrica. */
+const withOrigin = (router: Router): Router[] => router.origin ? [router, ...withOrigin(router.origin)] : [router];
+
 function mountsFrom(entry: Registration, all: Registration[], root: string): MountEvidence[] {
   const { router, args } = entry;
   const path = joinPath(router.base, literalOf(args[0]) ?? '/');
-  const own = { path: `${path}/*`, names: args.slice(0, -1).flatMap(middlewareNames) };
-  return mountedBy(entry).map((target) => ({
-    router: routerId(router, root),
-    target: routerId(target, root),
-    path,
-    middleware: [...layersBefore(entry, all).map(({ path: covers, names }) => ({ path: covers, names })), own],
-  }));
+  const inline = { path: `${path}/*`, names: args.slice(0, -1).flatMap(middlewareNames) };
+  const middleware = [...layersBefore(entry, all).map(({ path: covers, names }) => ({ path: covers, names })), inline];
+  const targets = new Set(mountedBy(entry).flatMap(withOrigin).map((target) => routerId(target, root)));
+  const own = routerId(router, root);
+  return [...targets].filter((target) => target !== own).map((target) => ({ router: own, target, path, middleware }));
 }
 
 /** Rutas de NestJS, Hono, Express y las que Next.js o Expo Router deducen del nombre del archivo. */

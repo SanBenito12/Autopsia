@@ -142,9 +142,10 @@ export function buildGraph(root: string, config: AutopsiaConfig, tsconfig?: stri
   return assemble(load(input), root, config, input.inventory.auxiliary);
 }
 
-/** Quien usa una interfaz no importa la clase que la cumple, pero su resultado depende de ella. */
-const contractsOf = ({ local, source }: Source): string[] =>
-  local && /\bimplements\b/.test(source.getFullText()) ? [...local.internalImports, ...local.typeOnlyImports] : [];
+const importsOf = ({ local }: Source): string[] => local ? [...local.internalImports, ...local.typeOnlyImports] : [];
+
+/** Quien usa una interfaz o un contexto no importa a quien le da valor, pero su resultado depende de él. */
+const contractsOf = (entry: Source): string[] => /\bimplements\b|\.Provider\b/.test(entry.source.getFullText()) ? importsOf(entry) : [];
 
 /** Una importación de tipos también puede cambiar los hechos semánticos de sus consumidores. */
 function invalidate(sources: Source[], changed: Set<string>): void {
@@ -161,7 +162,9 @@ function invalidate(sources: Source[], changed: Set<string>): void {
   for (const file of changed) {
     for (const related of [...(incoming.get(file) ?? []), ...(contracts.get(file) ?? [])]) changed.add(related);
   }
-  for (const entry of sources) if (changed.has(entry.path)) entry.local = undefined;
+  // Lo que hace un componente también depende de lo que le pasa quien lo usa.
+  const received = new Set(sources.filter(({ path: file }) => changed.has(file)).flatMap(importsOf));
+  for (const entry of sources) if (changed.has(entry.path) || received.has(entry.path)) entry.local = undefined;
 }
 
 function affectsGlobals(source: SourceFile): boolean {

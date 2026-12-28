@@ -3,6 +3,7 @@ import { Confidence } from '../../domain/types';
 import { Fact, forEachOwn, FunctionNode, inDocumentOrder, isFunctionNode, isJsx, isPromise, mayContainJsx, nodesOf, shorten } from './ast';
 import { functionsBehind, unwrap } from './callees';
 import { isFixedList } from './fixed-list';
+import { isLostQuery } from './lost-query';
 import { neverRejects } from './rejection';
 
 type Emit = (kind: Fact['kind'], node: Node, name?: string, confidence?: Confidence) => void;
@@ -111,6 +112,10 @@ function deliversElsewhere(call: CallExpression): boolean {
 /** Promesa lanzada sin await, catch ni void: si falla, el error desaparece. */
 function checkFloatingPromise(call: CallExpression, emit: Emit): void {
   const statement = call.getParent();
+  if ((Node.isExpressionStatement(statement) || Node.isVoidExpression(statement)) && isLostQuery(call)) {
+    emit('lost-query', call, shorten(call.getExpression().getText()));
+    return;
+  }
   // `bootstrap();` suelto en un archivo: si falla, Node muestra el error y cierra el proceso.
   if (!Node.isExpressionStatement(statement) || Node.isSourceFile(statement.getParent()) || !isPromise(call)) return;
   if (deliversElsewhere(call) || neverRejects(call)) return;

@@ -1,18 +1,24 @@
-import { CallExpression, Node, SourceFile, SyntaxKind } from 'ts-morph';
+import { ArrayBindingPattern, CallExpression, Node, SourceFile, SyntaxKind } from 'ts-morph';
 import { enclosingFunction, Fact, forEachOwn, FunctionNode, isFunctionNode, isHookName, isReactScope, nodesOf } from './ast';
-import { functionsBehind } from './callees';
+import { functionsBehind, unwrap } from './callees';
 
-/** El segundo binding de useState/useReducer puede tener cualquier nombre. */
-export function isDispatcher(call: CallExpression): boolean {
+/** `[count, setCount]` cuando la llamada es a `setCount`. El segundo binding de useState/useReducer puede tener cualquier nombre. */
+function statePattern(call: CallExpression): ArrayBindingPattern | undefined {
   const callee = call.getExpression();
-  if (!Node.isIdentifier(callee)) return false;
-  const binding = callee.getSymbol()?.getValueDeclaration();
-  if (!Node.isBindingElement(binding)) return false;
-  const pattern = binding.getParent();
-  if (!Node.isArrayBindingPattern(pattern) || pattern.getElements()[1] !== binding) return false;
+  const binding = Node.isIdentifier(callee) ? callee.getSymbol()?.getValueDeclaration() : undefined;
+  const pattern = Node.isBindingElement(binding) ? binding.getParent() : undefined;
+  if (!Node.isArrayBindingPattern(pattern) || pattern.getElements()[1] !== binding) return undefined;
   const declaration = pattern.getParent();
   const init = Node.isVariableDeclaration(declaration) ? declaration.getInitializer() : undefined;
-  return Node.isCallExpression(init) && /^(React\.)?use(State|Reducer)$/.test(init.getExpression().getText());
+  return Node.isCallExpression(init) && /^(React\.)?use(State|Reducer)$/.test(init.getExpression().getText()) ? pattern : undefined;
+}
+
+const isDispatcher = (call: CallExpression): boolean => statePattern(call) !== undefined;
+
+/** Estado que cambia esta llamada: `count` en `setCount(1)`. */
+export function stateChangedBy(call: CallExpression): string | undefined {
+  const [state] = statePattern(call)?.getElements() ?? [];
+  return Node.isBindingElement(state) ? state.getName() : undefined;
 }
 
 function hookName(call: CallExpression): string | undefined {
@@ -80,20 +86,41 @@ function misplacedHooks(sf: SourceFile): Fact[] {
   return facts;
 }
 
-/** useEffect sin arreglo de dependencias que cambia estado: render → efecto → render… */
-function endlessEffects(sf: SourceFile): Fact[] {
-  const facts: Fact[] = [];
-  for (const call of nodesOf(sf, SyntaxKind.CallExpression)) {
-    if (!/^(React\.)?use(Layout)?Effect$/.test(call.getExpression().getText()) || call.getArguments().length !== 1) continue;
-    const effect = call.getArguments()[0];
-    if (!isFunctionNode(effect)) continue;
-    const firstReturn = firstReturnEnd(effect);
-    const setter = effect.getDescendantsOfKind(SyntaxKind.CallExpression).find(candidate =>
-      enclosingFunction(candidate) === effect && candidate.getStart() < firstReturn &&
-      !isConditional(candidate, effect) && isDispatcher(candidate));
-    if (setter) facts.push({ kind: 'endless-effect', line: call.getStartLineNumber(), params: { p0: setter.getExpression().getText() } });
+/** `count + 1`, `!open`, `[...items]`: el valor nuevo nunca es igual al que ya había. */
+function alwaysDiffers(node: Node | undefined, state: string): boolean {
+  const value = unwrap(node);
+  const isState = (part: Node | undefined): boolean => part?.getText() === state;
+  if (Node.isArrowFunction(value)) return alwaysDiffers(value.getBody(), value.getParameters()[0]?.getName() ?? state);
+  if (Node.isPrefixUnaryExpression(value)) return value.getText() === `!${state}`;
+  if (Node.isBinaryExpression(value)) {
+    const parts = [value.getLeft(), value.getRight()];
+    return /^[+-]$/.test(value.getOperatorToken().getText()) && parts.some(isState) && parts.some((part) => Node.isNumericLiteral(part) && part.getLiteralValue() !== 0);
   }
-  return facts;
+  return Node.isArrayLiteralExpression(value) || Node.isObjectLiteralExpression(value);
+}
+
+/** Cambios de estado que el efecto hace siempre que corre. */
+function unconditionalSetters(effect: FunctionNode): CallExpression[] {
+  const firstReturn = firstReturnEnd(effect);
+  return effect.getDescendantsOfKind(SyntaxKind.CallExpression).filter((candidate) =>
+    enclosingFunction(candidate) === effect && candidate.getStart() < firstReturn && !isConditional(candidate, effect) && isDispatcher(candidate));
+}
+
+/** Un efecto que cambia el estado que lo activa: render → efecto → render… */
+function endlessEffects(sf: SourceFile): Fact[] {
+  return nodesOf(sf, SyntaxKind.CallExpression).flatMap((call): Fact[] => {
+    const [effect, dependencies] = call.getArguments();
+    if (!/^(React\.)?use(Layout)?Effect$/.test(call.getExpression().getText()) || !effect || !isFunctionNode(effect)) return [];
+    const report = (kind: Fact['kind'], setter: CallExpression | undefined): Fact[] =>
+      setter ? [{ kind, line: call.getStartLineNumber(), params: { p0: setter.getExpression().getText() } }] : [];
+    if (!dependencies) return report('endless-effect', unconditionalSetters(effect)[0]);
+    if (!Node.isArrayLiteralExpression(dependencies)) return [];
+    const watched = new Set(dependencies.getElements().map((element) => element.getText()));
+    return report('looping-effect', unconditionalSetters(effect).find((setter) => {
+      const state = stateChangedBy(setter);
+      return !!state && watched.has(state) && alwaysDiffers(setter.getArguments()[0], state);
+    }));
+  });
 }
 
 export const reactHookFacts = (sf: SourceFile): Fact[] => [...misplacedHooks(sf), ...endlessEffects(sf)];

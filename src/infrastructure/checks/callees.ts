@@ -1,5 +1,6 @@
 import { CallExpression, ClassDeclaration, Node, Symbol as TsSymbol, SyntaxKind, ts } from 'ts-morph';
 import { forEachOwn, FunctionNode, isFunctionNode, nodesOf } from './ast';
+import { contextMembers, propValues } from './passed-values';
 
 /** Envoltorios que devuelven la misma función que reciben. */
 const KEEPS_FUNCTION = /^(React\.)?use(Callback|EffectEvent|Event|MemoizedFn|StableCallback)$/;
@@ -64,8 +65,14 @@ function allOf(groups: (FunctionNode[] | undefined)[]): FunctionNode[] | undefin
 function fromBinding(binding: Node, jumps: number): FunctionNode[] | undefined {
   if (!Node.isBindingElement(binding)) return undefined;
   const holder = binding.getParent().getParent();
+  if (Node.isParameterDeclaration(holder)) return allOf((propValues(binding) ?? [undefined]).map((value) => functionsBehind(value, jumps + 1)));
   const source = Node.isVariableDeclaration(holder) ? unwrap(holder.getInitializer()) : undefined;
-  return Node.isCallExpression(source) ? returnedProperty(source, binding.getPropertyNameNode()?.getText() ?? binding.getName(), jumps) : undefined;
+  return Node.isCallExpression(source) ? memberOf(source, binding.getPropertyNameNode()?.getText() ?? binding.getName(), jumps) : undefined;
+}
+
+/** Un miembro de lo que devuelve una llamada: se mira en su `return` y, si no se ve ahí, en el tipo que declara. */
+function memberOf(call: CallExpression, name: string, jumps: number): FunctionNode[] | undefined {
+  return returnedProperty(call, name, jumps) ?? fromDeclaration(call.getType().getNonNullableType().getProperty(name)?.getValueDeclaration(), jumps + 1);
 }
 
 function fromDeclaration(declaration: Node | undefined, jumps: number): FunctionNode[] | undefined {
@@ -76,7 +83,8 @@ function fromDeclaration(declaration: Node | undefined, jumps: number): Function
   }
   if (Node.isShorthandPropertyAssignment(declaration)) return fromSymbol(declaration.getValueSymbol(), jumps + 1);
   if (Node.isMethodSignature(declaration) || Node.isPropertySignature(declaration)) {
-    return allOf(implementedMethods(declaration, declaration.getName()).map((method) => fromDeclaration(method, jumps + 1)));
+    const members = [...implementedMethods(declaration, declaration.getName()), ...contextMembers(declaration, declaration.getName())];
+    return allOf(members.map((member) => fromDeclaration(member, jumps + 1)));
   }
   return fromBinding(declaration, jumps);
 }
@@ -91,7 +99,7 @@ function fromReceiver(access: Node, jumps: number): FunctionNode[] | undefined {
   if (!Node.isPropertyAccessExpression(access) || !Node.isIdentifier(access.getExpression())) return undefined;
   const declaration = original(access.getExpression().getSymbol())?.getValueDeclaration();
   const source = Node.isVariableDeclaration(declaration) ? unwrap(declaration.getInitializer()) : undefined;
-  return Node.isCallExpression(source) ? returnedProperty(source, access.getName(), jumps) : undefined;
+  return Node.isCallExpression(source) ? memberOf(source, access.getName(), jumps) : undefined;
 }
 
 /**

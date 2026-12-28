@@ -5,7 +5,7 @@ const CONFIRMED: ReadonlySet<CodeFactKind> = new Set<CodeFactKind>([
   'raw-text', 'undeclared-package', 'missing-permission', 'missing-usage-text', 'promise-response',
   'conditional-hook', 'endless-effect', 'dead-island', 'async-client-component', 'debuggable-release', 'leaked-render', 'assignment-condition',
   'hardcoded-secret', 'guessable-secret', 'public-secret-env', 'open-cors',
-  'empty-handler', 'placeholder-handler', 'inert-control', 'dev-url', 'debug-signing', 'test-only',
+  'empty-handler', 'placeholder-handler', 'inert-control', 'dev-url', 'debug-signing', 'test-only', 'looping-effect', 'lost-query', 'missing-handler',
 ]);
 
 /** Suele ser un fallo real, pero hace falta que alguien mire ese caso. */
@@ -16,7 +16,7 @@ const PROBABLE: ReadonlySet<CodeFactKind> = new Set<CodeFactKind>([
   'unsafe-html', 'dynamic-code', 'web-token-storage', 'open-post-message', 'weak-random', 'leaked-password',
   'sql-injection', 'command-injection', 'unverified-jwt', 'open-redirect', 'request-forgery', 'path-traversal',
   'test-tautology', 'test-swallowed', 'test-mocked-subject', 'unchecked-field', 'unchecked-nested',
-  'coming-soon', 'server-code-in-client', 'server-env-in-client', 'open-action', 'nested-list', 'missing-privacy',
+  'coming-soon', 'undeclared-in-script', 'server-code-in-client', 'server-env-in-client', 'open-action', 'nested-list', 'missing-privacy',
 ]);
 
 /** La comprobación puede saber más que su tipo: `setInterval` en un efecto no es lo mismo que un `setTimeout`. */

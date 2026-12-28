@@ -165,7 +165,8 @@ export const getUser = (id: string, users: UserRepository) => users.byId(id);
 Default: `error`. React identifies hooks by call order, so these patterns break the app:
 
 - a hook inside a condition, loop or callback, or after an early `return`;
-- `useEffect` without a dependency array that sets state, which renders forever.
+- `useEffect` without a dependency array that sets state, which renders forever;
+- an effect that always changes the same state that triggers it: `useEffect(() => { setCount(count + 1); }, [count])`.
 
 ```tsx
 // Bad
@@ -191,6 +192,7 @@ Default: `warning`. Code that compiles and usually fails at runtime:
 | JSX in `.map()` without `key`, or `key={index}` on a changing list | Rows exchange their state |
 | `{items.length && <List />}` | Renders `0`; in React Native, outside `<Text>`, it crashes |
 | `items.push(x); setItems(items)` | React does not see the change |
+| `prisma.user.update(…)` or `db.insert(…).values(…)` without `await` | Prisma and Drizzle never send the query: the change does not happen |
 | `if (status = 'ok')` | Assigns instead of comparing |
 
 Floating promises are only reported for functions the analysis can follow. For full coverage, enable `@typescript-eslint/no-floating-promises`.
@@ -293,9 +295,10 @@ Default level: `error`. It compiles and looks fine, but does not work when used.
 
 | Pattern | What happens |
 |---|---|
-| `navigation.navigate('OrderDetail')` without registering `OrderDetail` | Tapping does nothing |
+| `navigation.navigate('OrderDetail')`, also through a function of yours, without registering `OrderDetail` | Tapping does nothing |
 | `<View>Hello</View>` | React Native does not show the text, and older versions crash the app |
-| Importing a package that is not in `package.json`, installed or in the lockfile | The app does not build |
+| Importing a package that is neither in `package.json` nor installed | The app does not build; in a standalone script, only the script stops working |
+| `<Action label="Pay" />` without the `onPress` your component requires | It fails when tapped |
 | `react-native-vision-camera` without `CAMERA` in `AndroidManifest.xml` or its key in `Info.plist` | Android denies access; iOS closes the app |
 | `process.env.API_URL` in React Native, or without `EXPO_PUBLIC_` in Expo | It is `undefined` on the phone |
 | `app.get('/:id')` written before `app.get('/me')` | `/me` never runs |
@@ -360,7 +363,7 @@ They all default to `warning`. Checks specific to React Native do not run on web
 |---|---|
 | `memory-leak` | Timers, subscriptions or `Animated.loop()` in a `useEffect` without cleanup on unmount |
 | `render-bottleneck` | `value={{…}}` in a Provider without `useMemo`, `.filter().map()` inside JSX, animations without `useNativeDriver`, `console.log` in production, Astro pages that load every island with `client:load` and [derived state](#derived-state) |
-| `runtime-safety` | `JSON.parse()` without `try/catch`, empty `catch {}` and `.catch(() => {})`, `fetch` without checking `res.ok`, old responses overwriting new ones, loading states that never end, `.sort()` on state and tokens in `AsyncStorage` |
+| `runtime-safety` | `JSON.parse()` without `try/catch`, empty `catch {}` and `.catch(() => {})`, `fetch` without checking `res.ok`, old responses overwriting new ones, loading states that never end, `.sort()` on state, tokens in `AsyncStorage` and keys written in the code: known formats, the ones their name gives away and database addresses with a password |
 | `scrollview-map` | Dynamic lists built with `.map()` inside a `ScrollView` |
 | `flatlist-performance` | `FlatList` without `keyExtractor`, with an inline `renderItem` or inside a `ScrollView` |
 | `component-size` | Components or hooks over the line limit |

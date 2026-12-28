@@ -73,11 +73,23 @@ function isLogged(read: Node): boolean {
   return Node.isCallExpression(parent) && LOGGER.test(parent.getExpression().getText());
 }
 
+/** Comprobar el token del captcha no dice nada del resto de los datos. */
+const PROOF_NAME = /token|captcha|csrf/i;
+
+/** `const { token, ...input } = body`: tiene que pasar por un esquema lo que de verdad se usa. */
+function isPatternChecked(name: BindingName, fn: Node): boolean {
+  const rest = Node.isObjectBindingPattern(name) ? name.getElements().find((element) => element.getDotDotDotToken()) : undefined;
+  if (rest) return isChecked([rest.getName()], fn);
+  const names = boundNames(name);
+  const values = names.filter((item) => !PROOF_NAME.test(item));
+  return isChecked(values.length > 0 ? values : names, fn);
+}
+
 function isReadChecked(read: Node, fn: FunctionNode): boolean {
   const value = outermost(read);
   const parent = value.getParent();
   if (Node.isCallExpression(parent)) return checksArgument(parent, parent.getArguments().findIndex((argument) => argument === value), 0);
-  return Node.isVariableDeclaration(parent) && isChecked(boundNames(parent.getNameNode()), fn);
+  return Node.isVariableDeclaration(parent) && isPatternChecked(parent.getNameNode(), fn);
 }
 
 /** Nombres que tiene la petición dentro de la función. */

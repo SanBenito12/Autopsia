@@ -196,7 +196,8 @@ describe('APIs de Hono y Express', () => {
     write(api("users.post('/login', (c) => c.text('a'));"));
     expect([found('openApi'), found('openRoute')]).toEqual([[], []]);
     write(api("users.delete('/:id', requireAuth, (c) => c.text('a'));", "users.post('/', (c) => c.text('b'));", "users.put('/', (c) => c.text(c.get('user').id));"));
-    expect([found('openApi'), found('openRoute')]).toEqual([[], [`${FILE}:4`]]);
+    // Leer el usuario no comprueba nada: sin requireAuth, nadie lo dejó ahí
+    expect([found('openApi'), found('openRoute')]).toEqual([[], [`${FILE}:4`, `${FILE}:5`]]);
   });
 });
 

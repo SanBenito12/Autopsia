@@ -73,6 +73,11 @@ const TITLES: Partial<Record<RuleCode, [es: string, en: string]>> = {
 
   // React
   'rule.conditionalHook': ['Hooks que no siempre se ejecutan', 'Hooks that do not always run'],
+  'rule.loopingEffect': ['Efectos que se activan a sí mismos', 'Effects that trigger themselves'],
+  'rule.lostQuery': ['Cambios que nunca llegan a la base de datos', 'Changes that never reach the database'],
+  'rule.openInterval': ['Intervalos que nadie detiene', 'Intervals nobody stops'],
+  'rule.missingHandler': ['Componentes sin la función que necesitan', 'Components missing the function they need'],
+  'rule.undeclaredInScript': ['Scripts a los que les falta un paquete', 'Scripts missing a package'],
   'rule.endlessEffect': ['Efectos que se repiten sin fin', 'Effects that repeat forever'],
   'rule.asyncUseEffect': ['Efectos que no se pueden cancelar', 'Effects that cannot be cancelled'],
   'rule.asyncEffectRace': ['Respuestas que pueden llegar tarde y pisar a otra', 'Late responses that can overwrite newer ones'],

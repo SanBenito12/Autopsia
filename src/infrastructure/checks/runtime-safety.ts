@@ -4,6 +4,7 @@ import { effectRaces } from './effect-race';
 import { fetchResponseFacts } from './fetch-response';
 import { isFixedList } from './fixed-list';
 import { stuckLoadingFacts } from './stuck-loading';
+import { writtenSecret } from './written-secrets';
 
 /** Direcciones locales y espacios de nombres XML: ahí http:// no viaja por la red. */
 const CLEARTEXT_URL = /^http:\/\/(?!localhost|127\.0\.0\.1|10\.0\.2\.2|192\.168\.|0\.0\.0\.0|schemas\.|www\.w3\.org)[\w[]/i;
@@ -66,12 +67,41 @@ function createsArray(value: Node | undefined): boolean {
 const isFreshArray = (node: Node): boolean =>
   definitionsOf(node).some((definition) => Node.isVariableDeclaration(definition) && createsArray(definition.getInitializer()));
 
+/** Empieza vacío y se llena en la misma función: `new Map()`, `{}`, `[]`. */
+function startsEmpty(value: Node | undefined): boolean {
+  if (Node.isObjectLiteralExpression(value)) return value.getProperties().length === 0;
+  if (Node.isArrayLiteralExpression(value)) return value.getElements().length === 0;
+  if (Node.isCallExpression(value) && /\.reduce$/.test(value.getExpression().getText())) return startsEmpty(value.getArguments()[1]);
+  if (Node.isAsExpression(value)) return startsEmpty(value.getExpression());
+  return Node.isNewExpression(value) && value.getArguments().length === 0;
+}
+
+const MAX_STEPS = 6;
+
+/** Grupos que arma la propia función (`map.get(key).items`, o cada uno al recorrerlos): nadie más los tiene todavía. */
+function isBuiltHere(node: Node | undefined, steps = 0): boolean {
+  if (!node || steps > MAX_STEPS) return false;
+  const next = (value: Node | undefined): boolean => isBuiltHere(value, steps + 1);
+  if (Node.isPropertyAccessExpression(node) || Node.isElementAccessExpression(node) || Node.isNonNullExpression(node)) return next(node.getExpression());
+  if (Node.isCallExpression(node)) return /^(Array\.from|Object\.(values|entries))$/.test(node.getExpression().getText()) ? next(node.getArguments()[0]) : next(node.getExpression());
+  return definitionsOf(node).some((definition) => {
+    const holder = Node.isBindingElement(definition) ? definition.getFirstAncestor((ancestor) => Node.isParameterDeclaration(ancestor) || Node.isVariableDeclaration(ancestor)) : definition;
+    if (Node.isParameterDeclaration(holder)) {
+      const loop = holder.getParent().getParent();
+      return Node.isCallExpression(loop) && Node.isPropertyAccessExpression(loop.getExpression()) && next(loop.getExpression());
+    }
+    if (!Node.isVariableDeclaration(holder) || !enclosingFunction(holder)) return false;
+    const loop = holder.getParent()?.getParent();
+    return Node.isForOfStatement(loop) ? next(loop.getExpression()) : startsEmpty(holder.getInitializer());
+  });
+}
+
 /** Mutación in-place con .sort() / .reverse() sobre estado o props. */
 function inPlaceMutations(call: CallExpression): Fact[] {
   const callee = call.getExpression();
   if (!Node.isPropertyAccessExpression(callee) || !['sort', 'reverse'].includes(callee.getName())) return [];
   const target = callee.getExpression();
-  const isShared = (Node.isIdentifier(target) || Node.isPropertyAccessExpression(target)) && !isFreshArray(target) && !isFixedList(target);
+  const isShared = (Node.isIdentifier(target) || Node.isPropertyAccessExpression(target)) && !isFreshArray(target) && !isFixedList(target) && !isBuiltHere(target);
   return isShared ? [factAt('state-mutation', call, shorten(`${target.getText()}.${callee.getName()}()`))] : [];
 }
 
@@ -115,7 +145,9 @@ function riskyLiterals(sf: SourceFile): Fact[] {
   return literals.flatMap((literal) => {
     const value = literal.getLiteralValue();
     if (CLEARTEXT_URL.test(value)) return [factAt('cleartext-http', literal, shorten(value))];
-    return HARDCODED_SECRET.test(value) && !isDocumentedToken(literal) ? [factAt('hardcoded-secret', literal, `${value.slice(0, 12)}…`)] : [];
+    if (HARDCODED_SECRET.test(value)) return isDocumentedToken(literal) ? [] : [factAt('hardcoded-secret', literal, `${value.slice(0, 12)}…`)];
+    const secret = writtenSecret(literal, value);
+    return secret ? [factAt('hardcoded-secret', literal, secret.label, secret.confidence)] : [];
   });
 }
 

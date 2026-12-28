@@ -30,8 +30,21 @@ const BUNDLED: [framework: string, modules: RegExp][] = [['expo', /^(@expo\/|exp
 const comesBundled = (name: string, manifests: PackageManifest[]): boolean =>
   BUNDLED.some(([framework, modules]) => modules.test(name) && manifests.some(({ dependencies }) => dependencies.has(framework)));
 
-const isInstalled = (name: string, manifests: PackageManifest[]): boolean =>
-  manifests.some(({ dir }) => fs.existsSync(path.join(dir, 'node_modules', name)) || fs.existsSync(path.join(dir, 'node_modules/@types', name)));
+const isInside = (dir: string, name: string): boolean =>
+  [name, path.join('@types', name)].some((folder) => fs.existsSync(path.join(dir, 'node_modules', folder)));
+
+/** Como lo busca Node: en la carpeta y en todas las de arriba, donde un monorepo guarda lo común. */
+function isInstalled(name: string, manifests: PackageManifest[]): boolean {
+  for (let dir = manifests[0].dir; ; dir = path.dirname(dir)) {
+    if (isInside(dir, name)) return true;
+    if (path.dirname(dir) === dir) return false;
+  }
+}
+
+const hasModules = ({ dir }: PackageManifest): boolean => fs.existsSync(path.join(dir, 'node_modules'));
+
+/** Herramientas que alguien corre a mano: si les falta algo, la app sigue funcionando. */
+const SCRIPT = /(^|[\\/])(scripts?|tools?|bin|examples?|tmp|playground)[\\/]/i;
 
 /**
  * Paquetes que el código importa y nadie instaló: típico cuando una IA se
@@ -47,17 +60,20 @@ export function undeclaredPackageFacts(nodes: FileNode[], root: string, ambient:
     texts.set(key, text);
     return text;
   };
-  /** Un alias de las herramientas (`@components`) o un paquete que otro trae consigo. */
-  const isExplained = (name: string, dir: string): boolean =>
-    read(dir, TOOL_CONFIG).includes(name.split('/')[0]) || read(dir, LOCKFILE).includes(name);
+  /**
+   * Un alias de las herramientas (`@components`) o un paquete que otro trae consigo.
+   * Con todo instalado, el archivo de bloqueo no basta: pnpm no deja usar lo que traen los demás.
+   */
+  const isExplained = (name: string, manifests: PackageManifest[]): boolean => manifests.some(({ dir }) =>
+    read(dir, TOOL_CONFIG).includes(name.split('/')[0]) || (!manifests.some(hasModules) && read(dir, LOCKFILE).includes(name)));
   /** Sin node_modules ni archivo de bloqueo no se sabe qué trae consigo cada paquete. */
-  const hasEvidence = (dir: string): boolean => fs.existsSync(path.join(dir, 'node_modules')) || read(dir, LOCKFILE) !== '';
+  const hasEvidence = (manifests: PackageManifest[]): boolean => manifests.some((manifest) => hasModules(manifest) || read(manifest.dir, LOCKFILE) !== '');
   const isMissing = ({ specifier, external, typeOnly }: Dependency, manifests: PackageManifest[]): boolean => {
     const name = packageOf(specifier);
     if (!external || typeOnly || !NPM_NAME.test(name) || DATA_FILE.test(specifier) || BUILT_IN.has(name) || workspace.has(name)) return false;
     if (manifests.some(({ dependencies }) => dependencies.has(name) || dependencies.has(`@types/${name.replace('@', '').replace('/', '__')}`))) return false;
     if (isInstalled(name, manifests) || comesBundled(name, manifests)) return false;
-    return !ambient.includes(`'${name}`) && !ambient.includes(`"${name}`) && !manifests.some(({ dir }) => isExplained(name, dir));
+    return !ambient.includes(`'${name}`) && !ambient.includes(`"${name}`) && !isExplained(name, manifests);
   };
   return new Map(nodes.flatMap(({ path: file, dependencies = [] }): [string, Fact[]][] => {
     const manifests = manifestsOf(file);
@@ -65,7 +81,8 @@ export function undeclaredPackageFacts(nodes: FileNode[], root: string, ambient:
     if (!manifests.some((manifest) => manifest.dependencies.size > 0)) return [];
     const facts = dependencies.filter((dependency) => isMissing(dependency, manifests))
       .map(({ specifier, line }): Fact => ({
-        kind: 'undeclared-package', line, params: { p0: packageOf(specifier) }, confidence: manifests.some(({ dir }) => hasEvidence(dir)) ? 'confirmed' : 'probable',
+        kind: SCRIPT.test(file) ? 'undeclared-in-script' : 'undeclared-package', line, params: { p0: packageOf(specifier) },
+        confidence: hasEvidence(manifests) && !SCRIPT.test(file) ? 'confirmed' : 'probable',
       }));
     return facts.length > 0 ? [[file, facts]] : [];
   }));

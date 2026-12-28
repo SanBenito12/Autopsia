@@ -1,7 +1,7 @@
 const parseJson = require('../parse-json.cjs');
 // Capture the actual desktop renderer with the bundled utility engine, without
 // launching Finder or accessing user preferences. Run after building both targets.
-const { chromium } = require('playwright');
+const { chromium } = require('../../desktop/node_modules/playwright');
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
