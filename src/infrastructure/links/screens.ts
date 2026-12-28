@@ -1,7 +1,8 @@
 import * as path from 'path';
 import { CallExpression, Node, ObjectLiteralExpression, SourceFile, SyntaxKind } from 'ts-morph';
 import { RegisteredScreen, ScreenLinks } from '../../domain/types';
-import { nodesOf, openingsOf, tagOf } from '../checks/ast';
+import { definitionsOf, FunctionNode, nodesOf, openingsOf, tagOf } from '../checks/ast';
+import { functionsBehind, unwrap } from '../checks/callees';
 import { literalOf } from '../routes/router';
 
 const NAVIGATORS = /^create\w*Navigator$/;
@@ -57,6 +58,9 @@ function staticScreens(call: CallExpression): Entry[] {
   return [config, ...grouped].flatMap((scope) => Node.isObjectLiteralExpression(scope) ? entriesIn(valueIn(scope, 'screens')) : [{}]);
 }
 
+/** El tipo de `'Home' as never` ya no dice nada: hay que leer lo que hay escrito. */
+const writtenIn = (node: Node | undefined): string | undefined => literalOf(unwrap(node));
+
 /** Archivo del que se importa cada nombre, relativo al proyecto. */
 function importedFiles(sf: SourceFile, root: string): Map<string, string> {
   return new Map(sf.getImportDeclarations().flatMap((declaration): [string, string][] => {
@@ -67,11 +71,44 @@ function importedFiles(sf: SourceFile, root: string): Map<string, string> {
   }));
 }
 
+/** `navigation.navigate(…)`, también escrito `(navigationRef.navigate as any)(…)`. */
+function isMove(call: CallExpression): boolean {
+  const callee = unwrap(call.getExpression());
+  return Node.isPropertyAccessExpression(callee) && MOVES.has(callee.getName()) && NAVIGATION.test(callee.getExpression().getText());
+}
+
+/** Cómo se suele llamar a la función que envuelve a `navigate`. Evita seguir cualquier función del proyecto. */
+const HELPER_NAME = /navigat|goTo|^go[A-Z]|open|push|replace|redirect|show|irA|abrir/i;
+const MAX_HELPERS = 3;
+
+/** Posición del parámetro que acaba siendo la pantalla: 0 en `(screen) => { close(); navigation.navigate(screen); }`. */
+function screenParameter(fn: FunctionNode, depth: number): number {
+  const names = fn.getParameters().map((parameter) => parameter.getName());
+  for (const call of fn.getDescendantsOfKind(SyntaxKind.CallExpression)) {
+    const position = isMove(call) ? 0 : helperPosition(call, depth + 1);
+    const passed = position < 0 ? undefined : unwrap(call.getArguments()[position]);
+    const parameter = Node.isIdentifier(passed) && definitionsOf(passed).some((definition) => definition.getParent() === fn) ? names.indexOf(passed.getText()) : -1;
+    if (parameter >= 0) return parameter;
+  }
+  return -1;
+}
+
+/** Argumento que recibe la pantalla cuando se llama a una función propia que navega; -1 si no navega. */
+function helperPosition(call: CallExpression, depth = 0): number {
+  if (depth > MAX_HELPERS || call.getArguments().length === 0) return -1;
+  const callee = unwrap(call.getExpression());
+  const name = Node.isPropertyAccessExpression(callee) ? callee.getName() : callee?.getText() ?? '';
+  const [helper] = HELPER_NAME.test(name) ? functionsBehind(callee) ?? [] : [];
+  return helper ? screenParameter(helper, depth) : -1;
+}
+
 /** `navigate('Home')`, `navigate({ name: 'Home' })` y la pantalla interior de `navigate('Tabs', { screen: 'Home' })`. */
 function destinations(call: CallExpression): string[] {
-  const callee = call.getExpression();
-  if (!Node.isPropertyAccessExpression(callee) || !MOVES.has(callee.getName()) || !NAVIGATION.test(callee.getExpression().getText())) return [];
-  const [target, params] = call.getArguments();
+  if (!isMove(call)) {
+    const position = call.getArguments().some((argument) => writtenIn(argument) !== undefined) ? helperPosition(call) : -1;
+    return position < 0 ? [] : [writtenIn(call.getArguments()[position])].filter(isKnown);
+  }
+  const [target, params] = call.getArguments().map(unwrap);
   const direct = literalOf(Node.isObjectLiteralExpression(target) ? valueIn(target, 'name') : target);
   const inner = Node.isObjectLiteralExpression(params) ? literalOf(valueIn(params, 'screen')) : undefined;
   return [direct, inner].filter(isKnown);

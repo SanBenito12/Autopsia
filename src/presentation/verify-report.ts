@@ -10,8 +10,10 @@ const ICONS: Record<StepStatus, string> = {
   passed: chalk.green('✔'), failed: chalk.red('✖'), missing: chalk.yellow('!'), 'not-applicable': chalk.gray('–'),
 };
 
-function stepLines({ id, status, detail, output }: VerifyStep): string[] {
+function stepLines({ id, status, detail, output, remedy }: VerifyStep): string[] {
   const summary = `  ${ICONS[status]} ${checkName(id).padEnd(16)} ${chalk.gray(detail)}`;
+  // Lo que se puede arreglar aquí mismo va antes que los errores, que quizá se vayan con eso
+  if (remedy) return [summary, `      ${t('verify.remedy', { p0: remedy.command.label })}`];
   return output ? [summary, chalk.gray(output.replace(/^/gm, '      '))] : [summary];
 }
 
@@ -26,13 +28,13 @@ export function printVerify({ steps, verdict }: VerifyReport): void {
 }
 
 /** El veredicto completo: las mismas palabras y el mismo orden que la app. */
-export function printReady({ steps, limits, judgement, source, technologies, unread = [] }: VerifyReport): void {
+export function printReady({ steps, limits, judgement, source, technologies, unread = [] }: VerifyReport, place = ''): void {
   const judged = judgement && { verdict: judgement, source, technologies, blindSpots: unread, isComplete: true };
   console.log([
     ...(judged ? headline(judged) : ['']),
     ...steps.filter(isWorthShowing).flatMap(stepLines),
     '',
-    ...(judged ? todoSection(judged, steps) : []),
+    ...(judged ? todoSection(judged, { checks: steps, place }) : []),
     ...(limits.length > 0 ? [chalk.bold(`  ${t('verdict.limits')}`), ...limits.map(({ code, params }) => `    ${t(code, params)}`), ''] : []),
     `${chalk.gray(`  ${t('verdict.promise')}`)}\n`,
   ].join('\n'));

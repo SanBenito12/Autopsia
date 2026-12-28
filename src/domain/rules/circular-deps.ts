@@ -65,13 +65,14 @@ export function checkCircularDeps(nodes: FileNode[]): Violation[] {
   const nodeByPath = new Map(nodes.map((n) => [n.path, n]));
   return findCycles(importsOf(nodes, nodeByPath)).map((cycle) => {
     const evidence = importFrom(nodeByPath.get(cycle[0]), cycle[1]);
+    const confidence = certaintyOf(cycle, nodeByPath);
     return toViolation({
       rule: RULE,
       file: cycle[0],
       line: evidence?.line,
-      message: { code: 'rule.cycle', params: { p0: cycle.length - 1 } },
+      message: { code: isModuleCycle(cycle) && confidence === 'probable' ? 'rule.moduleCycle' : 'rule.cycle', params: { p0: cycle.length - 1 } },
       detail: cycle.join(' → '),
-      confidence: certaintyOf(cycle, nodeByPath),
+      confidence,
       // Basta con suprimir una de sus aristas.
       isSuppressed: cycle.slice(1).some((to, i) => isEdgeSuppressed(nodeByPath.get(cycle[i]), to)),
     });

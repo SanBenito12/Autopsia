@@ -2,6 +2,36 @@
 
 ## [Unreleased]
 
+### Added
+- New faults found: database changes that are never sent because `await` is missing (Prisma and Drizzle), effects that trigger themselves, your own components without the function they require, secrets without a known format and database addresses with a password.
+- **Silent failures**, the ones that compile and only show up in use: a condition or a pause without `await`, an error created but never thrown, a validation whose result nobody reads, a button that names its function without calling it, a `.map()` without `return`, a response that is prepared but never sent, a Next redirect stopped by its own `catch`, queries that reach the whole table, changes left out of a transaction, counters stuck at their first value, forms that reload the page, fields nobody can type in, images without a size and Nest services their module does not have.
+- **Exposed data**: passwords stored as typed or with a weak hash, passwords and sessions in the logs, sessions that never expire or work after expiring, session cookies the page can read, sessions stored unencrypted on the phone, connections that accept any certificate and error details in a response.
+- **Desktop: branches.** See every branch, on your computer and on GitHub, switch to one, review it without touching your folder, check GitHub for news and bring the new commits. It never forces, merges or deletes, and with uncommitted changes it does not move.
+- **Desktop: the complete check runs by itself.** Ask for it once in a project and it runs again when you open it or the code changes. The result is kept for the next time. Android builds always wait for you.
+- **Desktop: every check opens** to show its first errors, run only that one, copy them for your AI or get the computer ready: install the dependencies or generate the Prisma client.
+- **Accept only what you reviewed**: a button in the app, which can be undone and does not run your tests again, or `accept --only src/api.ts:44` in the terminal. Two equal findings in a file are told apart.
+- Two Nest modules that import each other without `forwardRef` get their own explanation.
+- `ready` and `verify` use the Vitest, Jest or `astro check` you have installed when there is no script for it.
+- Navigation is followed through your own helpers, and routes made by a function are linked to the app that mounts them.
+
+### Changed
+- **New answer: *Needs review*.** Any possible bug holds back "Ready" until you fix it or say it is fine; before, only security ones did and the rest could go unnoticed. It does not change what fails in `ci`.
+- `release` no longer counts as new what your team already reviewed and accepted. Secrets and unfinished controls still count.
+- `ready` runs the tests on their own, after types and lint: a busy computer made tests that measure time fail.
+- `ready` and `verify` show the first errors and how many there are, instead of the end of the output.
+- The desktop app notices what you change outside it, including the branch, when you come back to its window.
+
+### Fixed
+- Your code is no longer blamed for what the computer lacks: a Prisma client nobody generated, packages not installed, a database that does not answer, another Node version or a missing package manager. It is reported as *Not checked*, with the command that solves it.
+- In `.astro` files, findings in the code block pointed one line too low.
+- Queries, CORS settings and commands written over several lines are no longer missed.
+- A linter or a test file that does not even start says why: a missing plugin, or packages that pnpm keeps apart and ESLint and Jest cannot find.
+- Reading the user is no longer taken for checking the session, and verifying a captcha is no longer taken for validating the body.
+- With `node_modules` installed, a package that only another one brings along is reported: pnpm does not let you use it.
+- Suggested commands can be pasted as they are, also with a folder that has spaces or a file such as `app/(tabs)/index.tsx`.
+- Without `node_modules` installed, a `.finally()` that calls a library is no longer taken for an unhandled promise, nor a path inside `node_modules` for a missing file of yours.
+- Fewer false alarms: promises whose error is already handled by whoever passes the function, through props or a context; `.sort()` on a list the function has just built; `src/core` with React components taken for the business layer; missing packages in standalone scripts; and intervals in Node programs.
+
 ## [0.9.0] - 2026-12-27
 
 Autopsia now answers one question: is this project ready for production?

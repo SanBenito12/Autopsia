@@ -15,6 +15,9 @@ const ASSET_EXTENSIONS = new Set([
 /** Prefijos que nunca son un paquete npm: un alias sin resolver no debe pasar por externo. */
 const INTERNAL_PREFIX = /^(\.|\/|@\/|~\/|#)/;
 
+/** `../app/node_modules/x` es un paquete, esté o no instalado. */
+const INSTALLED = /(^|\/)node_modules\//;
+
 /** Carpetas que crea el build: no existen en un proyecto recién clonado. */
 const BUILD_OUTPUT = /^(dist|build|out|\.next|\.output|web-build)$/;
 
@@ -60,6 +63,7 @@ function locate(reference: Reference, root: string, project: Project): Target {
   // Un import interno roto se declara: omitirlo podría esconder una violación. Un
   // paquete, en cambio, no necesita estar instalado para aplicar reglas por nombre.
   const normalized = specifier.replace(/\\/g, '/');
+  if (INSTALLED.test(normalized)) return { origin: 'package' };
   const isInternal = INTERNAL_PREFIX.test(normalized) || path.win32.isAbsolute(specifier) || matchesPathAlias(normalized, project);
   return { origin: isInternal ? 'broken' : 'package' };
 }

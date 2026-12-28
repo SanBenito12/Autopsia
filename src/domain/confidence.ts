@@ -5,7 +5,10 @@ const CONFIRMED: ReadonlySet<CodeFactKind> = new Set<CodeFactKind>([
   'raw-text', 'undeclared-package', 'missing-permission', 'missing-usage-text', 'promise-response',
   'conditional-hook', 'endless-effect', 'dead-island', 'async-client-component', 'debuggable-release', 'leaked-render', 'assignment-condition',
   'hardcoded-secret', 'guessable-secret', 'public-secret-env', 'open-cors',
-  'empty-handler', 'placeholder-handler', 'inert-control', 'dev-url', 'debug-signing', 'test-only',
+  'empty-handler', 'placeholder-handler', 'inert-control', 'dev-url', 'debug-signing', 'test-only', 'looping-effect', 'lost-query', 'missing-handler',
+  'promise-condition', 'skipped-pause', 'blank-callback', 'lost-response', 'swallowed-redirect', 'state-in-render', 'submit-reload',
+  'sizeless-image', 'unprovided-service', 'dead-click', 'unthrown-error', 'awaited-list',
+  'result-condition', 'repeated-key', 'uncalled-handler',
 ]);
 
 /** Suele ser un fallo real, pero hace falta que alguien mire ese caso. */
@@ -16,7 +19,10 @@ const PROBABLE: ReadonlySet<CodeFactKind> = new Set<CodeFactKind>([
   'unsafe-html', 'dynamic-code', 'web-token-storage', 'open-post-message', 'weak-random', 'leaked-password',
   'sql-injection', 'command-injection', 'unverified-jwt', 'open-redirect', 'request-forgery', 'path-traversal',
   'test-tautology', 'test-swallowed', 'test-mocked-subject', 'unchecked-field', 'unchecked-nested',
-  'coming-soon', 'server-code-in-client', 'server-env-in-client', 'open-action', 'nested-list', 'missing-privacy',
+  'coming-soon', 'undeclared-in-script', 'server-code-in-client', 'server-env-in-client', 'open-action', 'nested-list', 'missing-privacy',
+  'text-sort', 'past-the-end', 'unwatched-return', 'whole-table', 'outside-transaction', 'random-key', 'stale-state',
+  'frozen-input', 'expired-session', 'endless-session', 'exposed-cookie', 'weak-hash', 'plain-password', 'loose-tls',
+  'leaked-stack', 'logged-secret', 'plain-store', 'missing-dependency', 'ignored-handler',
 ]);
 
 /** La comprobación puede saber más que su tipo: `setInterval` en un efecto no es lo mismo que un `setTimeout`. */
@@ -46,9 +52,9 @@ export const severityFor = (rule: string, level: Severity, confidence: Confidenc
 export const blocks = (violation: Violation): boolean =>
   !violation.suppressed && (violation.severity === 'error' || confidenceOf(violation) === 'confirmed');
 
-const SENSITIVE_CODES: ReadonlySet<string> = new Set(['rule.insecureTokenStorage', 'rule.openRoute', 'rule.openApi', 'rule.openAction']);
+/** Un círculo entre archivos que hoy funciona, o un test que no demuestra nada: conviene arreglarlos, pero no son un fallo de la app. */
+const isNotAFault = ({ rule, diagnostic }: Violation): boolean => rule === 'test-quality' || diagnostic?.message.code === 'rule.cycle';
 
-/** Aviso de seguridad sin confirmar: no se puede decir «listo» hasta que alguien lo mire. */
+/** Probablemente es un fallo: no se puede decir «Listo» hasta que alguien lo mire. */
 export const needsReview = (violation: Violation): boolean =>
-  !violation.suppressed && !blocks(violation) && confidenceOf(violation) === 'probable' &&
-  (violation.rule === 'security' || SENSITIVE_CODES.has(violation.diagnostic?.message.code ?? ''));
+  !violation.suppressed && !blocks(violation) && confidenceOf(violation) === 'probable' && !isNotAFault(violation);

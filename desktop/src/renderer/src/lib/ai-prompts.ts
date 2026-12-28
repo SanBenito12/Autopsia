@@ -1,4 +1,4 @@
-import type { CodeSnippetLine, Lang, Violation } from '@shared/types';
+import type { CheckView, CodeSnippetLine, Lang, Violation } from '@shared/types';
 import { guideFor } from './guides';
 
 /** Estos problemas son un secreto escrito en el archivo: el código que lo rodea no debe salir del equipo. */
@@ -22,6 +22,8 @@ const TEXTS = {
     fixes: 'Cómo debe resolverse', pattern: 'Patrón esperado',
     step: (root: string, title: string) =>
       `En el proyecto \`${root}\`, corrige los siguientes hallazgos de **${title}** detectados por Autopsia sin romper la funcionalidad existente:`,
+    check: (root: string, name: string, detail: string) =>
+      `En el proyecto \`${root}\` falla **${name}** (${detail}). Corrige la causa en el código, sin desactivar la comprobación ni cambiar lo que exige:`,
   },
   en: {
     intro: 'Fix this finding detected by Autopsia in project',
@@ -29,6 +31,8 @@ const TEXTS = {
     fixes: 'How to fix', pattern: 'Expected pattern',
     step: (root: string, title: string) =>
       `In project \`${root}\`, fix the following **${title}** findings detected by Autopsia without breaking existing behavior:`,
+    check: (root: string, name: string, detail: string) =>
+      `In project \`${root}\`, **${name}** fails (${detail}). Fix the cause in the code, without turning the check off or changing what it demands:`,
   },
 };
 
@@ -49,6 +53,10 @@ export function buildFindingAiPrompt(lang: Lang, root: string, violation: Violat
     ...(guide?.goodCode ? [`\n**${text.pattern}**:${fence(guide.goodCode)}`] : []),
   ].join('\n');
 }
+
+/** Lo que contestó la herramienta del proyecto, para que el asistente vea lo mismo que la persona. */
+export const buildCheckAiPrompt = (lang: Lang, root: string, name: string, { detail, output = '' }: CheckView): string =>
+  `${TEXTS[lang].check(root, name, detail)}\n\n\`\`\`\n${output}\n\`\`\``;
 
 export function buildStepAiPrompt(lang: Lang, root: string, stepTitle: string, violations: Violation[]): string {
   const rows = violations.slice(0, MAX_VIOLATIONS).map(({ file, line, rule, message, detail }) =>

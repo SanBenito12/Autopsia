@@ -47,6 +47,8 @@ describe('promesas que no pueden fallar', () => {
     ['Promise.all con una que falla', `export const go = () => { Promise.all([send(), Promise.resolve()]); };`],
     ['new Promise que usa reject', `const run = () => new Promise<void>((resolve, reject) => { reject(new Error('x')); }); export const go = () => { run(); };`],
     ['una petición guardada que puede fallar', `const ref: { current: Promise<void> | null } = { current: null }; async function run() { ref.current = send(); return ref.current; } export const go = () => { run(); };`],
+    ['finally que lanza otra que puede fallar', `export const go = () => { send().catch(() => 0).finally(() => send()); };`],
+    ['finally sin tipos sobre una que falla', `declare const setBusy: any; export const go = () => { send().finally(() => setBusy(null)); };`],
     ['then sobre una que falla', `export const go = () => { send().then(() => 1); };`],
   ])('avisa: %s', (_, code) => {
     expect(kindsOf(`declare function send(): Promise<void>; ${code}`)).toContain('floating-promise');
@@ -57,6 +59,7 @@ describe('promesas que no pueden fallar', () => {
     ['una función que llama a otra segura', `async function inner() { try { await send(); } catch { return; } } async function run() { await inner(); } export const go = () => { run(); };`],
     ['recursión protegida', `async function poll(n: number): Promise<void> { try { await send(); } catch { return; } if (n > 0) await poll(n - 1); } export const go = () => { poll(3); };`],
     ['una petición en curso guardada en un ref', `const ref: { current: Promise<void> | null } = { current: null }; async function load() { try { await send(); } catch { return; } } async function run() { if (ref.current) return ref.current; const request = load().finally(() => { ref.current = null; }); ref.current = request; return request; } export const go = () => { run(); };`],
+    ['un finally de una librería sin instalar', `import { useState } from 'react'; export function useMove() { const [, setBusy] = useState(null); return () => { send().catch(() => 0).finally(() => setBusy(null)); }; }`],
     ['el arranque de un programa', `async function main() { await send(); } main();`],
     ['allSettled', `export const go = () => { Promise.allSettled([send()]).then(() => 1); };`],
     ['una espera con temporizador', `const wait = () => new Promise<void>((resolve) => { setTimeout(resolve, 1); }); export const go = () => { wait(); };`],
@@ -154,9 +157,15 @@ describe('certeza de cada hallazgo', () => {
     expect(severityFor('bug-risk', 'warning', 'confirmed')).toBe('warning');
   });
 
-  it('un aviso de seguridad sin confirmar pide revisión', () => {
+  it('un posible fallo pide revisión; lo que hoy funciona, no', () => {
+    const cycle = (code: 'rule.cycle' | 'rule.moduleCycle') => violation({ rule: 'circular-deps', confidence: 'probable', diagnostic: { message: { code, params: {} } } });
     expect(needsReview(violation({ rule: 'security', confidence: 'probable' }))).toBe(true);
-    expect(needsReview(violation({ confidence: 'probable' }))).toBe(false);
+    expect(needsReview(violation({ confidence: 'probable' }))).toBe(true);
+    expect(needsReview(cycle('rule.moduleCycle'))).toBe(true);
+    expect(needsReview(cycle('rule.cycle'))).toBe(false);
+    expect(needsReview(violation({ rule: 'test-quality', confidence: 'probable' }))).toBe(false);
+    expect(needsReview(violation({ confidence: 'suggestion' }))).toBe(false);
+    expect(needsReview(violation({ confidence: 'confirmed' }))).toBe(false);
   });
 
   it('un reporte antiguo conserva su sentido', () => {

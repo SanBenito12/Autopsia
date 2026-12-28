@@ -83,7 +83,7 @@ export function ProjectMap({ data, root }: { data: ScanOk; root: string }) {
       </div>
       {missing && !selected && <button className="lost-file btn" onClick={() => setMissing(false)}>{t('lostFile')}<Icon name="cross" /></button>}
       {selected && graph.some(node => node.path === selected) && (
-        <FileCard data={data} file={selected} onPick={pick} onOpen={(file) => { api.openInEditor(root, file).catch(report); }} onClose={() => setSelected(null)} />
+        <FileCard data={data} file={selected} onPick={pick} onOpen={data.version ? undefined : (file) => { api.openInEditor(root, file).catch(report); }} onClose={() => setSelected(null)} />
       )}
     </div>
   );

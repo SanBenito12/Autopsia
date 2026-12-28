@@ -2,8 +2,11 @@ import { DiagnosticMessage } from '../shared/i18n';
 import { blocks, confidenceOf, needsReview } from './confidence';
 import { AnalysisIssue, AnalysisIssueKind, Confidence, ScanResult, Violation } from './types';
 
-/** `ready`: todo pasó. `not-ready`: algo falla. `unchecked`: nada falla, pero falta demostrar una parte. */
-export type VerdictState = 'ready' | 'not-ready' | 'unchecked';
+/**
+ * `ready`: todo pasó. `not-ready`: algo falla. `review`: hay posibles fallos que nadie ha mirado.
+ * `unchecked`: nada falla, pero falta demostrar una parte.
+ */
+export type VerdictState = 'ready' | 'not-ready' | 'review' | 'unchecked';
 /** `blocks` impide publicar, `review` lo tiene que decidir una persona y `later` puede esperar. */
 export type Weight = 'blocks' | 'review' | 'later';
 
@@ -82,6 +85,12 @@ const NEVER_TOLERATED = new Set(['unfinished', 'release-ready', 'security']);
 export const publishingFindings = ({ violations, tolerated = [] }: Pick<ScanResult, 'violations' | 'tolerated'>): Violation[] =>
   [...violations, ...tolerated.filter((violation) => NEVER_TOLERATED.has(violation.rule) && blocks(violation))];
 
+/** Los que ya se aceptaron y de verdad no cuentan al publicar. */
+export function acceptedOf(result: Pick<ScanResult, 'violations' | 'tolerated'>): Violation[] {
+  const counted = new Set(publishingFindings(result));
+  return (result.tolerated ?? []).filter((violation) => !counted.has(violation));
+}
+
 /** Lo que solo demuestran las herramientas del proyecto: el análisis rápido no las ejecuta. */
 const NEEDS_RUNNING: ProofId[] = ['types', 'lint', 'tests', 'build'];
 
@@ -90,21 +99,33 @@ const quickProofs = (result: Pick<ScanResult, 'analysis' | 'configWarnings'>): P
   ...NEEDS_RUNNING.map((id): Proof => ({ id, status: 'missing' })),
 ];
 
+/** Cuántos hay de cada peso. */
+export function countsOf(violations: Violation[]): Record<Weight, number> {
+  const weights = violations.map(weightOf);
+  const count = (weight: Weight): number => weights.filter((found) => found === weight).length;
+  return { blocks: count('blocks'), review: count('review'), later: count('later') };
+}
+
+/** Junta lo que se sabe del código con lo que demostraron las comprobaciones. */
+export function settle(counts: Verdict['counts'], isBlind: boolean, proofs: Proof[]): Pick<Verdict, 'state' | 'failed' | 'missing'> {
+  const having = (status: ProofStatus) => proofs.filter((proof) => proof.status === status).map(({ id }) => id);
+  const failed = having('failed');
+  const missing = [...new Set<ProofId>([...(isBlind ? ['scan' as const] : []), ...having('missing')])];
+  if (counts.blocks > 0 || failed.length > 0) return { state: 'not-ready', failed, missing };
+  // Con código sin leer, lo que haya que mirar todavía no se sabe entero
+  if (counts.review > 0 && !isBlind) return { state: 'review', failed, missing };
+  return { state: missing.length > 0 ? 'unchecked' : 'ready', failed, missing };
+}
+
 /**
  * ¿Se puede publicar? Sin `proofs` es la revisión rápida, que puede decir que
  * algo falla, pero nunca que todo está listo. Con código sin leer tampoco,
  * digan lo que digan las pruebas.
  */
 export function judge(result: Pick<ScanResult, 'violations' | 'tolerated' | 'analysis' | 'configWarnings'>, proofs: Proof[] = quickProofs(result)): Verdict {
-  const groups = groupFindings(publishingFindings(result));
-  const count = (weight: Weight) => groups.filter((group) => group.weight === weight).reduce((total, group) => total + group.violations.length, 0);
-  const counts = { blocks: count('blocks'), review: count('review'), later: count('later') };
-  const having = (status: ProofStatus) => proofs.filter((proof) => proof.status === status).map(({ id }) => id);
-  const failed = having('failed');
-  const missing = [...new Set<ProofId>([...(blindSpotsOf(result).length > 0 ? ['scan' as const] : []), ...having('missing')])];
-  const isUnproven = missing.length > 0 || counts.review > 0;
-  const state = counts.blocks > 0 || failed.length > 0 ? 'not-ready' : isUnproven ? 'unchecked' : 'ready';
-  return { state, groups, counts, failed, missing };
+  const found = publishingFindings(result);
+  const counts = countsOf(found);
+  return { ...settle(counts, blindSpotsOf(result).length > 0, proofs), groups: groupFindings(found), counts };
 }
 
 /** Lo que mejor explica un veredicto. */

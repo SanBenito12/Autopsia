@@ -155,6 +155,8 @@ export interface RouteEvidence {
   isSelective?: boolean;
   /** Quien atiende la ruta comprueba dentro quién llama. */
   checksCaller?: boolean;
+  /** Usa los datos de la sesión sin comprobarla: cuenta con que lo hizo un middleware. */
+  readsUser?: boolean;
   /** Protecciones del mismo router que se registran después y, por eso, no la cubren. */
   missed?: string[];
   /** El código la declara pública a propósito: `@Public()`. */
@@ -338,7 +340,47 @@ export type CodeFactKind =
   | 'coming-soon'
   | 'inert-control'
   | 'dev-url'
-  | 'debug-signing';
+  | 'debug-signing'
+  | 'looping-effect'
+  | 'lost-query'
+  | 'open-interval'
+  | 'missing-handler'
+  | 'undeclared-in-script'
+  | 'promise-condition'
+  | 'skipped-pause'
+  | 'blank-callback'
+  | 'text-sort'
+  | 'past-the-end'
+  | 'unwatched-return'
+  | 'lost-response'
+  | 'swallowed-redirect'
+  | 'whole-table'
+  | 'outside-transaction'
+  | 'nested-component'
+  | 'random-key'
+  | 'stale-state'
+  | 'state-in-render'
+  | 'submit-reload'
+  | 'sizeless-image'
+  | 'unprovided-service'
+  | 'dead-click'
+  | 'frozen-input'
+  | 'expired-session'
+  | 'endless-session'
+  | 'exposed-cookie'
+  | 'weak-hash'
+  | 'plain-password'
+  | 'loose-tls'
+  | 'leaked-stack'
+  | 'logged-secret'
+  | 'plain-store'
+  | 'missing-dependency'
+  | 'unthrown-error'
+  | 'awaited-list'
+  | 'result-condition'
+  | 'repeated-key'
+  | 'uncalled-handler'
+  | 'ignored-handler';
 
 export type CleanArchVerdict = 'verified' | 'partial' | 'unverified' | 'failing';
 

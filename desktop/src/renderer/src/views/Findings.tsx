@@ -6,7 +6,7 @@ import { useApp } from '../lib/app-context';
 import { countActive, KINDS, NO_FILTERS, sectionsOf, type Filters, type Kind, type Row, type Section, type SectionId } from '../lib/findings';
 import { keyed } from '../lib/keyed';
 import { basename, dirname } from '../lib/layers';
-import { FindingDetail } from './FindingDetail';
+import { FindingDetail, type Acceptance } from './FindingDetail';
 
 export interface Selection {
   row: string;
@@ -24,6 +24,7 @@ interface Props {
   comparison: ComparisonView | null;
   onCloseComparison: () => void;
   onSummary: () => void;
+  acceptance?: Acceptance;
 }
 
 const SECTION_TITLES = { blocks: 'sectionBlocks', review: 'sectionReview', later: 'sectionLater', accepted: 'sectionAccepted' } as const satisfies Record<SectionId, string>;
@@ -173,7 +174,7 @@ function Compared({ comparison: { added, resolved, persistent, source, previousS
 /** Con mucho zoom el detalle queda debajo de la lista: elegir un problema lo lleva a la vista. */
 const showDetail = (): void => { requestAnimationFrame(() => document.querySelector('.detail')?.scrollIntoView({ block: 'nearest' })); };
 
-export function Findings({ data, root, filters, onFilters, selection, onSelect, comparison, onCloseComparison, onSummary }: Props) {
+export function Findings({ data, root, filters, onFilters, selection, onSelect, comparison, onCloseComparison, onSummary, acceptance }: Props) {
   const { t } = useApp();
   const sections = useMemo(() => sectionsOf(data, filters), [data, filters]);
   const { isOpen, toggle } = useOpenSections(sections, filters, selection);
@@ -221,7 +222,7 @@ export function Findings({ data, root, filters, onFilters, selection, onSelect, 
         </div>
       </div>
       {current
-        ? <FindingDetail data={data} key={`${current.key}-${index}`} row={current} index={index} root={root} onMove={(next) => onSelect({ row: current.key, index: next })} />
+        ? <FindingDetail data={data} key={`${current.key}-${index}`} row={current} index={index} root={root} acceptance={acceptance} onMove={(next) => onSelect({ row: current.key, index: next })} />
         : <p className="detail placeholder">{t(selection ? 'lostFinding' : 'selectFinding')}</p>}
     </div>
   );

@@ -5,14 +5,15 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import {
-  checkRelease, compareReports, createScanSession, diagnose, fingerprintOf, generateHtml, initProject, loadReport, measureConfigCoverage,
-  saveBaseline, scanProject, ScanOutcome, ScanSuccess, setLocale, sourceVersion, SourceVersion, verifyProject,
+  applyRemedy as prepare, branchState, BranchState, catchUp as bringCommits, checkRelease, compareReports, createScanSession, diagnose, fetchBranches as askRemote,
+  fileInVersion as readVersion, fingerprintOf, generateHtml, initProject, isSameCode, loadReport, measureConfigCoverage, saveBaseline, scanBranch as readBranch,
+  scanProject, ScanOutcome, ScanSuccess, setAccepted as saveAccepted, setLocale, switchBranch as moveTo, verifyProject,
 } from '@core/api';
 import type {
-  BranchPair, ComparisonView, DoctorView, EngineEvent, InitPreset, InitPreview, Lang, ReadyView, ReleaseResponse, ScanResponse,
+  BranchPair, CheckOptions, ComparisonView, DoctorView, EngineEvent, InitPreset, InitPreview, Lang, ReadyView, ReleaseResponse, RemedyKind, ScanResponse, Violation,
 } from '../../shared/types';
 import { useUserPath } from './user-path';
-import { checkView, comparisonView, doctorView, failView, readyView, releaseView, scanView } from './views';
+import { comparisonView, doctorView, failView, readyView, releaseView, scanView } from './views';
 
 const READY_TIMEOUT_SECONDS = 1800;
 /** Sin configuración se usan las capas detectadas: abrir un proyecto no debe pedir nada a cambio. */
@@ -42,7 +43,7 @@ function cancelReady(): void {
 }
 
 /** Corre lo que el proyecto tiene para demostrar que funciona. null si se canceló. */
-async function ready(root: string, lang: Lang): Promise<ReadyView | null> {
+async function ready(root: string, options: CheckOptions, lang: Lang): Promise<ReadyView | null> {
   cancelReady();
   const own = new AbortController();
   running = own;
@@ -50,14 +51,17 @@ async function ready(root: string, lang: Lang): Promise<ReadyView | null> {
   await useUserPath();
   const before = fingerprintOf(root);
   const report = await verifyProject(root, {
-    release: true, timeoutSeconds: READY_TIMEOUT_SECONDS, signal: own.signal,
+    ...options, release: true, scanned: session.scan(root, SCAN_OPTIONS), timeoutSeconds: READY_TIMEOUT_SECONDS, signal: own.signal,
     onStep: (id) => emit({ kind: 'check-started', root, id }),
-    onStepDone: (step) => { if (!own.signal.aborted) emit({ kind: 'check-done', root, check: checkView(step) }); },
+    onStepDone: (step) => { if (!own.signal.aborted) emit({ kind: 'check-done', root, check: step }); },
   });
   if (own.signal.aborted) return null;
   // Si alguien edita mientras tanto, el resultado no vale para lo que hay ahora
   const after = fingerprintOf(root);
-  return readyView(report, before === after ? after : '', lang);
+  if (!isSameCode(before, after)) return readyView(report, '', lang);
+  // Aceptar un aviso mientras tanto no repite nada: solo cambia la respuesta
+  const isAsJudged = before === after;
+  return readyView(isAsJudged ? report : await verifyProject(root, { release: true, known: report.steps, scanned: session.scan(root, SCAN_OPTIONS) }), after, lang);
 }
 
 function release(root: string, { from, to }: BranchPair, lang: Lang): ReleaseResponse {
@@ -66,7 +70,37 @@ function release(root: string, { from, to }: BranchPair, lang: Lang): ReleaseRes
   return outcome.ok ? { ok: true, release: releaseView(outcome.report, outcome.branches, lang) } : outcome;
 }
 
-const source = (root: string): SourceVersion | null => sourceVersion(root) ?? null;
+/** Lo recién instalado cambia lo que se entiende del código: el próximo análisis empieza de cero. */
+async function applyRemedy(root: string, kind: RemedyKind, lang: Lang): Promise<string | null> {
+  setLocale(lang);
+  await useUserPath();
+  const problem = await prepare(root, kind);
+  session.clear();
+  return problem ?? null;
+}
+
+const fingerprint = (root: string): string => fingerprintOf(root);
+const fileInVersion = (root: string, version: string, file: string): string | null => readVersion(root, version, file) ?? null;
+const branches = (root: string): BranchState | null => branchState(root) ?? null;
+
+/** Mueve el repositorio con las credenciales y los hooks que la persona usa en su terminal. */
+const moving = (move: (root: string) => Promise<BranchState>) => async (root: string, lang: Lang): Promise<BranchState> => {
+  setLocale(lang);
+  await useUserPath();
+  return move(root);
+};
+const fetchBranches = moving(askRemote);
+const catchUp = moving(bringCommits);
+const switchBranch = (root: string, name: string, lang: Lang): Promise<BranchState> => moving((folder) => moveTo(folder, name))(root, lang);
+
+function scanBranch(root: string, name: string, lang: Lang): ScanResponse {
+  setLocale(lang);
+  const started = Date.now();
+  const outcome = readBranch(root, name);
+  if (!outcome.ok) return failView(outcome.error, lang);
+  // Nunca coincide con el resumen de la carpeta: lo que se comprobó allí no vale para esta rama
+  return { ...scanView(outcome, lang, Date.now() - started, `version:${outcome.commit}`), version: outcome.commit };
+}
 
 function doctor(root: string, lang: Lang): DoctorView {
   setLocale(lang);
@@ -92,6 +126,8 @@ function initWrite(root: string, preset: InitPreset, force: boolean): { configPa
   if (status === 'exists') throw new Error('autopsia.config.json already exists');
   return { configPath };
 }
+
+const setAccepted = (root: string, violation: Violation, isAccepted: boolean): void => saveAccepted(root, violation, isAccepted);
 
 function updateBaseline(root: string): { file: string; count: number } {
   const { result, allViolations } = successful(scanProject(root, { ...SCAN_OPTIONS, baseline: false }));
@@ -119,7 +155,7 @@ function exportReport(root: string, outPath: string, kind: 'json' | 'html', lang
 }
 
 const operations = {
-  clearSession: session.clear, scan, ready, cancelReady, release, source, doctor, initPreview, initWrite, updateBaseline, compare, exportReport,
+  clearSession: session.clear, scan, ready, cancelReady, applyRemedy, fingerprint, branches, switchBranch, fetchBranches, catchUp, scanBranch, fileInVersion, release, doctor, initPreview, initWrite, setAccepted, updateBaseline, compare, exportReport,
 };
 /** Contrato con EngineClient, que comprueba los argumentos de cada operación al compilar. */
 export type EngineOperations = typeof operations;

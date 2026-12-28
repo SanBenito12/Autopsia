@@ -27,11 +27,18 @@ describe('veredicto', () => {
     ['un hallazgo confirmado', { violations: [found('rule.rawText', { confidence: 'confirmed' })] }, everything, 'not-ready'],
     ['una comprobación que falla', { violations: [] }, [...everything, { id: 'flows', status: 'failed' }], 'not-ready'],
     ['una comprobación que falta', { violations: [] }, [...everything, { id: 'tests', status: 'missing' }], 'unchecked'],
-    ['un aviso de seguridad sin mirar', { violations: [found('rule.weakRandom', { rule: 'security', confidence: 'probable' })] }, everything, 'unchecked'],
+    ['un posible fallo sin mirar', { violations: [found('rule.floatingPromise', { confidence: 'probable' })] }, everything, 'review'],
+    ['un posible fallo sin mirar y tests sin correr', { violations: [found('rule.floatingPromise', { confidence: 'probable' })] }, [...everything, { id: 'tests', status: 'missing' }], 'review'],
+    ['un posible fallo aceptado', { violations: [], tolerated: [found('rule.floatingPromise', { confidence: 'probable' })] }, everything, 'ready'],
     ['un secreto aceptado en el baseline', { violations: [], tolerated: [found('rule.guessableSecret', { rule: 'security', confidence: 'confirmed' })] }, everything, 'not-ready'],
     ['deuda de arquitectura aceptada', { violations: [], tolerated: [found('rule.direction', { rule: 'dependency-direction', confidence: 'confirmed', severity: 'error' })] }, everything, 'ready'],
   ] as const)('%s', (_, result, proofs, state) => {
     expect(judge({ ...result, violations: [...result.violations], tolerated: 'tolerated' in result ? [...result.tolerated] : undefined, analysis: analysis() }, [...proofs]).state).toBe(state);
+  });
+
+  it('con código sin leer no se sabe todo lo que hay que mirar', () => {
+    const violations = [found('rule.floatingPromise', { confidence: 'probable' })];
+    expect(judge({ violations, analysis: analysis('unresolved-import') }, everything).state).toBe('unchecked');
   });
 
   it('un archivo sin capa se revisó; un import sin resolver, no', () => {
@@ -49,7 +56,7 @@ describe('veredicto', () => {
     ]);
     expect(groups.map(({ code, weight, violations }) => [code, weight, violations.length])).toEqual([
       ['rule.guessableSecret', 'blocks', 1], ['rule.direction', 'blocks', 1], ['rule.commandInjection', 'review', 1],
-      ['rule.floatingPromise', 'later', 1], ['rule.unusedExport', 'later', 2],
+      ['rule.floatingPromise', 'review', 1], ['rule.unusedExport', 'later', 2],
     ]);
   });
 });

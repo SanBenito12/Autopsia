@@ -6,7 +6,7 @@
 [![CI](https://github.com/SanBenito12/Autopsia/actions/workflows/ci.yml/badge.svg)](https://github.com/SanBenito12/Autopsia/actions/workflows/ci.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-Autopsia lee tu proyecto y responde **listo**, **no está listo** o **sin comprobar**, siempre con el motivo y la línea exacta. «Listo» solo sale si pasaron el análisis, los tipos, el lint, los tests y la compilación de ese commit. Entiende React Native, Next.js, Astro, NestJS, Hono y cualquier proyecto de TypeScript, uses o no Clean Architecture. Corre en tu equipo y nunca sube código.
+Autopsia lee tu proyecto y responde **listo**, **no está listo**, **falta revisar** o **sin comprobar**, siempre con el motivo y la línea exacta. «Listo» solo sale si pasaron el análisis, los tipos, el lint, los tests y la compilación de ese commit. Entiende React Native, Next.js, Astro, NestJS, Hono y cualquier proyecto de TypeScript, uses o no Clean Architecture. Corre en tu equipo y nunca sube código.
 
 ```bash
 npx github:SanBenito12/Autopsia
@@ -38,7 +38,7 @@ Todas las opciones están en la [guía de comandos](https://sanbenito12.github.i
 
 ## Qué revisa
 
-Cada hallazgo dice si está confirmado, es probable o es una sugerencia. Solo lo confirmado, y las capas que tú declaraste, impiden publicar. [Qué mira en cada tecnología](https://sanbenito12.github.io/Autopsia/guide/es/stack.html).
+Cada hallazgo dice si está confirmado, es probable o es una sugerencia. Lo confirmado, y las capas que tú declaraste, impiden publicar; lo probable frena el «Listo» hasta que alguien lo mire. [Qué mira en cada tecnología](https://sanbenito12.github.io/Autopsia/guide/es/stack.html).
 
 | Regla | Ejemplo |
 |---|---|

@@ -16,6 +16,8 @@ export interface Router {
   base: string;
   /** Función que lo crea ya configurado: `createApp()`. Su middleware también cuenta. */
   factory?: FunctionNode;
+  /** El router tal como lo crea su fábrica: ahí se registran las rutas que ya trae. */
+  origin?: Router;
 }
 
 const MAX_DEPTH = 6;
@@ -63,7 +65,7 @@ function fromFactory(call: CallExpression, depth: number): Router | undefined {
   const factory = functionFrom(definitionOf(call.getExpression()));
   if (!factory) return undefined;
   const made = returnedBy(factory).map((value) => resolveRouter(value, depth + 1)).find(Boolean);
-  return made && { ...made, ...ownerOf(call), factory };
+  return made && { ...made, ...ownerOf(call), factory, origin: made };
 }
 
 function fromCall(call: CallExpression, depth: number): Router | undefined {

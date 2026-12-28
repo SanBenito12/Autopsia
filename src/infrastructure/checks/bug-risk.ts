@@ -3,6 +3,7 @@ import { Confidence } from '../../domain/types';
 import { Fact, forEachOwn, FunctionNode, inDocumentOrder, isFunctionNode, isJsx, isPromise, mayContainJsx, nodesOf, shorten } from './ast';
 import { functionsBehind, unwrap } from './callees';
 import { isFixedList } from './fixed-list';
+import { isLostQuery } from './lost-query';
 import { neverRejects } from './rejection';
 
 type Emit = (kind: Fact['kind'], node: Node, name?: string, confidence?: Confidence) => void;
@@ -45,7 +46,8 @@ function checkElementKey(jsx: Node, index: string | undefined, isStable: boolean
   const key = attributes.filter(Node.isJsxAttribute).find((a) => a.getNameNode().getText() === 'key');
   if (key) {
     const value = key.getInitializer()?.getText().replace(/^\{\s*|\s*\}$/g, '');
-    if (!isStable && isIndexKey(value, index)) emit('index-key', key, index);
+    if (/^(['"`][^$]*['"`]|\d+)$/.test(value ?? '')) emit('repeated-key', key, value);
+    else if (!isStable && isIndexKey(value, index)) emit('index-key', key, index);
   } else if (!attributes.some((a) => Node.isJsxSpreadAttribute(a))) {
     emit('missing-key', jsx, opening.getTagNameNode().getText());
   }
@@ -111,6 +113,10 @@ function deliversElsewhere(call: CallExpression): boolean {
 /** Promesa lanzada sin await, catch ni void: si falla, el error desaparece. */
 function checkFloatingPromise(call: CallExpression, emit: Emit): void {
   const statement = call.getParent();
+  if ((Node.isExpressionStatement(statement) || Node.isVoidExpression(statement)) && isLostQuery(call)) {
+    emit('lost-query', call, shorten(call.getExpression().getText()));
+    return;
+  }
   // `bootstrap();` suelto en un archivo: si falla, Node muestra el error y cierra el proceso.
   if (!Node.isExpressionStatement(statement) || Node.isSourceFile(statement.getParent()) || !isPromise(call)) return;
   if (deliversElsewhere(call) || neverRejects(call)) return;

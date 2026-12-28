@@ -2,6 +2,7 @@ import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/inter-tight/index.css';
 import './styles/base.css';
 import './styles/shell.css';
+import './styles/branches.css';
 import './styles/welcome.css';
 import './styles/summary.css';
 import './styles/findings.css';

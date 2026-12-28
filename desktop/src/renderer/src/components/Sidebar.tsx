@@ -24,6 +24,7 @@ interface Status { tone: 'good' | 'bad' | 'unsure'; icon: IconName; text: string
 function statusOf({ status, newCount = 0 }: RecentProject, t: T): Status {
   if (status === 'ready') return { tone: 'good', icon: 'check', text: t('statusReady') };
   if (status === 'not-ready') return { tone: 'bad', icon: 'cross', text: newCount > 1 ? t('statusNotReady', newCount) : t('statusNotReadyOne') };
+  if (status === 'review') return { tone: 'unsure', icon: 'alert', text: t('statusReview') };
   if (status === 'unchecked') return { tone: 'unsure', icon: 'wait', text: t('statusUnchecked') };
   if (status === 'error') return { tone: 'unsure', icon: 'alert', text: t('statusError') };
   return { tone: 'unsure', icon: 'wait', text: t('statusUnknown') };

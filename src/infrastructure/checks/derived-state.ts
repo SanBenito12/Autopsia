@@ -1,6 +1,6 @@
 import { ArrayLiteralExpression, CallExpression, Node, SourceFile, SyntaxKind } from 'ts-morph';
 import { enclosingFunction, Fact, inlineCallback, nodesOf } from './ast';
-import { isDispatcher } from './react-hooks';
+import { stateChangedBy } from './react-hooks';
 
 /** Métodos que solo transforman el valor que ya se tiene. */
 const PURE_METHODS = new Set([
@@ -32,6 +32,18 @@ function comesFromDependencies(value: Node | undefined, dependencies: ArrayLiter
   return [value, ...value.getDescendants()].some((node) => text.has(node.getText()));
 }
 
+/** `setTotal(total + 1)` parte de lo que ya había: no es un valor que se pueda calcular al pintar. */
+function dependsOnItself(call: CallExpression): boolean {
+  const state = stateChangedBy(call);
+  const value = call.getArguments()[0];
+  if (state === undefined || !value) return true;
+  return [value, ...value.getDescendantsOfKind(SyntaxKind.Identifier)].some((node) => {
+    const parent = node.getParent();
+    const isMember = node !== value && Node.isPropertyAccessExpression(parent) && parent.getNameNode() === node; // el `open` de `item.open`
+    return !isMember && node.getText() === state;
+  });
+}
+
 /** Si algo más cambia ese estado (un input, un botón), ya no es un valor calculado. */
 function isOnlyWriter(call: CallExpression): boolean {
   const name = call.getExpression().getText();
@@ -50,7 +62,7 @@ export function derivedStateFacts(sf: SourceFile): Fact[] {
     if (!/^(React\.)?use(Layout)?Effect$/.test(effect.getExpression().getText()) || !Node.isArrayLiteralExpression(dependencies)) return [];
     const calls = onlyCalls(effect) ?? [];
     const isDerived = calls.length > 0 && calls.every((call) =>
-      isDispatcher(call) && comesFromDependencies(call.getArguments()[0], dependencies) && isOnlyWriter(call));
+      !dependsOnItself(call) && comesFromDependencies(call.getArguments()[0], dependencies) && isOnlyWriter(call));
     if (!isDerived) return [];
     return [{ kind: 'derived-state', line: effect.getStartLineNumber(), params: { p0: calls[0].getExpression().getText() } }];
   });

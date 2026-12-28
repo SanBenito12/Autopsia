@@ -27,6 +27,8 @@ export interface Row {
   key: string;
   title: string;
   group: FindingGroup;
+  /** Alguien ya lo miró y dijo que estaba bien */
+  isAccepted: boolean;
 }
 export interface Section {
   id: SectionId;
@@ -51,15 +53,15 @@ const countOf = (rows: Row[]): number => rows.reduce((total, { group }) => total
 /** Los hallazgos en el orden en que conviene leerlos; los repetidos, en una sola fila. */
 export function sectionsOf(scan: ScanOk, filters: Filters): Section[] {
   const matches = matcher(scan, filters);
-  const rowsOf = (violations: Violation[], prefix: string): Row[] => groupFindings(violations.filter(matches))
-    .map((group) => ({ key: `${prefix}${keyOf(group)}`, title: scan.titles[group.code] ?? group.code, group }));
+  const rowsOf = (violations: Violation[], isAccepted: boolean): Row[] => groupFindings(violations.filter(matches))
+    .map((group) => ({ key: `${isAccepted ? 'accepted|' : ''}${keyOf(group)}`, title: scan.titles[group.code] ?? group.code, group, isAccepted }));
   // Un secreto aceptado mientras se desarrolla sigue impidiendo publicar
   const counted = publishingFindings(scan.result);
-  const fresh = rowsOf(counted, '');
+  const fresh = rowsOf(counted, false);
   const isCounted = new Set(counted);
   const weights: Weight[] = ['blocks', 'review', 'later'];
   return [
     ...weights.map((id) => ({ id, rows: fresh.filter(({ group }) => group.weight === id) })),
-    { id: 'accepted' as const, rows: rowsOf((scan.result.tolerated ?? []).filter((violation) => !isCounted.has(violation)), 'accepted|') },
+    { id: 'accepted' as const, rows: rowsOf((scan.result.tolerated ?? []).filter((violation) => !isCounted.has(violation)), true) },
   ].filter(({ rows }) => rows.length > 0).map((section) => ({ ...section, total: countOf(section.rows) }));
 }

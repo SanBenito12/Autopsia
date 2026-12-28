@@ -1,5 +1,5 @@
-import { JsxAttribute, Node, SourceFile } from 'ts-morph';
-import { Fact, factAt, isFunctionNode, mayContainJsx, Opening, openingsOf, shorten, tagOf } from './ast';
+import { JsxAttribute, Node, SourceFile, Symbol as TsSymbol } from 'ts-morph';
+import { definitionsOf, Fact, factAt, isFunctionNode, mayContainJsx, Opening, openingsOf, shorten, tagOf } from './ast';
 
 const HANDLERS = new Set(['onPress', 'onClick', 'onSubmit']);
 const LABELS = new Set(['title', 'label', 'text', 'accessibilityLabel', 'aria-label']);
@@ -91,6 +91,33 @@ function inertControl(element: Opening, native: Set<string>): Fact[] {
   return !label || submits || isWrapped(element) ? [] : [factAt('inert-control', element, shorten(label))];
 }
 
+const requiredHandlers = new WeakMap<TsSymbol, string[]>();
+
+/** Funciones que un componente del proyecto exige y no admite que falten: `onPress: () => void`. */
+function handlersNeededBy(element: Opening): string[] {
+  const tag = element.getTagNameNode();
+  const symbol = Node.isIdentifier(tag) && /^[A-Z]/.test(tag.getText()) ? tag.getSymbol() : undefined;
+  if (!symbol || !definitionsOf(tag).some((definition) => !definition.getSourceFile().isInNodeModules() && !definition.getSourceFile().isDeclarationFile())) return [];
+  const known = requiredHandlers.get(symbol);
+  if (known) return known;
+  const props = tag.getType().getCallSignatures()[0]?.getParameters()[0]?.getTypeAtLocation(tag);
+  const names = (props?.getProperties() ?? []).filter((property) => {
+    if (!/^on[A-Z]/.test(property.getName()) || property.isOptional()) return false;
+    const type = property.getTypeAtLocation(tag);
+    return !type.isNullable() && type.getCallSignatures().length > 0;
+  }).map((property) => property.getName());
+  requiredHandlers.set(symbol, names);
+  return names;
+}
+
+/** `<QuickAction label="Vacaciones" />` sin el `onPress` que el componente llama al tocarlo. */
+function missingHandlers(element: Opening): Fact[] {
+  if (element.getAttributes().some((attribute) => Node.isJsxSpreadAttribute(attribute))) return [];
+  const given = new Set(attributesOf(element).map(nameOf));
+  return handlersNeededBy(element).filter((name) => !given.has(name))
+    .map((name) => ({ ...factAt('missing-handler', element, tagOf(element)), params: { p0: tagOf(element), p1: name } }));
+}
+
 function nativeControls(sf: SourceFile): Set<string> {
   const named = sf.getImportDeclarations().filter((declaration) => declaration.getModuleSpecifierValue() === 'react-native')
     .flatMap((declaration) => declaration.getNamedImports().map((item) => item.getAliasNode()?.getText() ?? item.getName()));
@@ -101,5 +128,5 @@ function nativeControls(sf: SourceFile): Set<string> {
 export function deadControlFacts(sf: SourceFile): Fact[] {
   if (!mayContainJsx(sf) || SHOWCASE.test(sf.getFilePath())) return [];
   const native = nativeControls(sf);
-  return openingsOf(sf).flatMap((element) => [...deadHandlers(element), ...inertControl(element, native)]);
+  return openingsOf(sf).flatMap((element) => [...deadHandlers(element), ...inertControl(element, native), ...missingHandlers(element)]);
 }

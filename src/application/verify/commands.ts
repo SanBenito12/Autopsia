@@ -1,6 +1,6 @@
 import * as path from 'path';
 import { Command, ProjectFolder } from '../ports';
-import { readJson } from '../project-files';
+import { allDependencies, localTool, Manifest, packageManager, readManifest } from './packages';
 
 export interface ToolOptions {
   tsconfig?: string;
@@ -16,13 +16,6 @@ export interface ProjectTools {
   tests: Command[];
 }
 
-interface Manifest {
-  packageManager?: string;
-  scripts?: Record<string, string>;
-  dependencies?: Record<string, string>;
-  devDependencies?: Record<string, string>;
-}
-
 const TYPE_SCRIPTS = ['typecheck', 'type-check', 'check-types', 'check:types', 'types:check', 'tsc'];
 const FLOW_SCRIPTS = ['test:e2e', 'e2e', 'e2e:ci'];
 const FLOW_FOLDERS = ['.maestro', 'maestro'];
@@ -34,16 +27,6 @@ const LINTERS = ['eslint', '@biomejs/biome', 'oxlint', 'xo', 'standard'];
 const UNSAFE_SCRIPTS = [/--(fix|write|apply)\b/, /--watch(All)?\b(?!=false)/, /no test specified/i];
 /** `tsc` sin `-b` ni `-p`: con un tsconfig de solo references no mira ningún archivo. */
 const PLAIN_TSC = /^\s*tsc(\s+--noEmit)?\s*$/;
-
-const MANAGERS = ['npm', 'yarn', 'pnpm', 'bun'];
-const LOCKFILES: Record<string, string> = { 'pnpm-lock.yaml': 'pnpm', 'yarn.lock': 'yarn', 'bun.lock': 'bun', 'bun.lockb': 'bun' };
-
-function packageManager(project: ProjectFolder, manifest: Manifest): string {
-  const declared = manifest.packageManager?.split('@')[0] ?? '';
-  if (MANAGERS.includes(declared)) return declared;
-  const lockfile = Object.keys(LOCKFILES).find((name) => project.exists(name));
-  return lockfile ? LOCKFILES[lockfile] : 'npm';
-}
 
 function findScript(manifest: Manifest, names: string[]): string | undefined {
   return names.find((name) => {
@@ -58,20 +41,11 @@ export interface TestScript {
   command: Command;
 }
 
-const readManifest = (project: ProjectFolder): Manifest =>
-  project.exists('package.json') ? readJson(project, 'package.json') as Manifest : {};
-
 function runScript(project: ProjectFolder, manifest: Manifest, names: string[]): Command[] {
   const name = findScript(manifest, names);
   if (!name) return [];
   const manager = packageManager(project, manifest);
   return [{ label: `${manager} run ${name}`, program: manager, args: ['run', name] }];
-}
-
-/** Herramienta instalada en el propio proyecto, ejecutada con Node sin pasar por el gestor. */
-function localTool(project: ProjectFolder, script: string, label: string, args: string[]): Command[] {
-  const file = path.join(project.root, 'node_modules', script);
-  return project.exists(file) ? [{ label, program: 'node', args: [file, ...args] }] : [];
 }
 
 /**
@@ -103,8 +77,6 @@ export interface ReleaseTools {
 
 const SCREEN_PACKAGES = ['react-native', 'expo', 'next', 'react-dom', 'vue', 'svelte', 'astro'];
 
-const allDependencies = ({ dependencies, devDependencies }: Manifest): Record<string, string> => ({ ...dependencies, ...devDependencies });
-
 function releaseBuild(project: ProjectFolder, manifest: Manifest): Command[] {
   const gradle = process.platform === 'win32' ? 'gradlew.bat' : './gradlew';
   if (project.isFile('android/gradlew')) return [{ label: 'gradlew assembleRelease', program: gradle, args: ['assembleRelease'], folder: 'android' }];
@@ -125,6 +97,18 @@ export function findReleaseTools(project: ProjectFolder): ReleaseTools {
   };
 }
 
+/** Sin un script que sirva, se usa la herramienta que ya está instalada: `jest --watch` se quedaría esperando. */
+const testTool = (project: ProjectFolder): Command[] => [
+  ...localTool(project, 'vitest/vitest.mjs', 'vitest run', ['run']),
+  ...localTool(project, 'jest/bin/jest.js', 'jest', []),
+].slice(0, 1);
+
+/** Astro comprueba también sus `.astro`, que TypeScript por su cuenta no lee. */
+function astroCheck(project: ProjectFolder): Command[] {
+  const hasChecker = localTool(project, '@astrojs/check/package.json', '', []).length > 0;
+  return hasChecker ? ['astro/bin/astro.mjs', 'astro/astro.js'].flatMap((script) => localTool(project, script, 'astro check', ['check'])).slice(0, 1) : [];
+}
+
 export function findTestScript(project: ProjectFolder): TestScript | undefined {
   const manifest = readManifest(project);
   const [command] = runScript(project, manifest, TEST_SCRIPTS);
@@ -140,17 +124,19 @@ export function findProjectTools(project: ProjectFolder, { tsconfig }: ToolOptio
   const isBlind = isSolution && PLAIN_TSC.test(manifest.scripts?.[typeScript ?? ''] ?? '');
   const compile = targets.flatMap((target) => localTool(project, 'typescript/bin/tsc', 'tsc --noEmit', ['--noEmit', '-p', target]));
 
+  const astro = tsconfig ? [] : astroCheck(project);
+  const tests = runScript(project, manifest, TEST_SCRIPTS);
   const lint = runScript(project, manifest, LINT_SCRIPTS);
   // Si el script de lint reescribe archivos, se usa ESLint directamente en modo lectura.
   const hasUnsafeLint = lint.length === 0 && LINT_SCRIPTS.some((name) => manifest.scripts?.[name]);
   return {
     usesTypescript: targets.length > 0,
     usesLinter: lint.length > 0 || hasUnsafeLint || LINTERS.some((name) => name in allDependencies(manifest)),
-    types: typeScript && !tsconfig && !isBlind ? runScript(project, manifest, TYPE_SCRIPTS) : compile,
+    types: typeScript && !tsconfig && !isBlind ? runScript(project, manifest, TYPE_SCRIPTS) : astro.length > 0 ? astro : compile,
     lint: lint.length > 0 ? lint : [
       ...localTool(project, 'eslint/bin/eslint.js', 'eslint .', ['.']),
       ...localTool(project, '@biomejs/biome/bin/biome', 'biome ci .', ['ci', '.']),
     ].slice(0, 1),
-    tests: runScript(project, manifest, TEST_SCRIPTS),
+    tests: tests.length > 0 ? tests : testTool(project),
   };
 }

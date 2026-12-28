@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { fingerprintOf, titleOf, verifyProject } from '../src/api';
+import { fingerprintOf, isSameCode, titleOf, verifyProject } from '../src/api';
 import { en } from '../src/shared/i18n/en';
 import { es } from '../src/shared/i18n/es';
 
@@ -47,6 +47,17 @@ describe('fingerprintOf', () => {
     expect(second).not.toBe(first);
     write('tsconfig.json', '{}');
     expect(fingerprintOf(root)).not.toBe(second);
+  });
+
+  it('aceptar un aviso se nota, pero el código sigue siendo el mismo', () => {
+    const before = fingerprintOf(root);
+    write('autopsia-baseline.json', '{ "version": 1, "violations": [] }');
+    const accepted = fingerprintOf(root);
+    expect(accepted).not.toBe(before);
+    expect(isSameCode(before, accepted)).toBe(true);
+    write('src/a.ts', 'export const a = 3;\n');
+    expect(isSameCode(accepted, fingerprintOf(root))).toBe(false);
+    expect(isSameCode('', '')).toBe(false);
   });
 
   it('distingue mover un archivo de no tocar nada', () => {

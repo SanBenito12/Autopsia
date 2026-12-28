@@ -2,13 +2,14 @@
 
 [English](publish.md) · Español
 
-Autopsia contesta una pregunta: si puedes publicar. Hay tres respuestas.
+Autopsia contesta una pregunta: si puedes publicar. Hay cuatro respuestas.
 
 | Respuesta | Qué significa |
 |---|---|
 | **Listo para producción** | Todo lo de la lista pasó en ese commit exacto |
 | **No está listo** | Algo falla. Arriba está lo que conviene arreglar primero |
-| **Sin comprobar** | Nada falla, pero falta demostrar una parte: no se han corrido los tests, hay código que no se pudo leer o un aviso de seguridad espera a que lo mires |
+| **Falta revisar** | Nada falla seguro, pero hay posibles fallos que nadie ha mirado todavía |
+| **Sin comprobar** | Nada falla, pero falta demostrar una parte: no se han corrido los tests o hay código que no se pudo leer |
 
 «Listo» no quiere decir que no haya bugs: eso no lo puede prometer ninguna herramienta.
 
@@ -42,12 +43,12 @@ npx github:SanBenito12/Autopsia ready
 | Comprobación | Qué usa |
 |---|---|
 | Código | Las [reglas](rules.es.md) de Autopsia |
-| Tipos, lint y tests | Tus scripts. Un comando de tests que pasa sin tests, o con tests que no comprueban nada, no cuenta |
+| Tipos, lint y tests | Tus scripts o, si no hay, el TypeScript, `astro check`, Vitest o Jest instalado. Los tests corren solos, después de lo demás. Un comando de tests que pasa sin tests, o con tests que no comprueban nada, no cuenta |
 | Compilación | `android/gradlew assembleRelease` o tu script `build`. Solo si lo anterior no falla |
 | Pantallas (opcional) | Tu script `test:e2e`, o [Maestro](https://maestro.dev) si hay una carpeta `.maestro` y un emulador abierto |
 | Plan (opcional) | [`autopsia.plan.json`](commands.es.md#cuánto-falta-autopsia-progress), al 100 % |
 
-Una API en TypeScript puede no necesitar compilación; una app con pantallas, sí. Lo que no se pudo comprobar sale como pendiente, nunca como aprobado. Ejecuta código de tu proyecto: úsalo solo en los que sean de confianza.
+Una API en TypeScript puede no necesitar compilación; una app con pantallas, sí. Lo que no se pudo comprobar sale como pendiente, nunca como aprobado. Si lo que falta es de tu equipo (las dependencias, el cliente de Prisma, una variable o la base de datos), lo dice con la orden que lo arregla en vez de culpar a tu código. Ejecuta código de tu proyecto: úsalo solo en los que sean de confianza.
 
 ## Qué impide publicar
 
@@ -56,14 +57,24 @@ Cada hallazgo dice cuánta certeza hay:
 | Certeza | Qué pasa con ella |
 |---|---|
 | Confirmado | Falla seguro o expone algo. **Impide publicar** |
-| Probable | Suele ser un fallo. Si es de seguridad, tienes que mirarlo antes de publicar; si no, puede esperar |
+| Probable | Suele ser un fallo. **Frena el «Listo»** hasta que lo arregles o digas que está bien |
 | Sugerencia | Funciona, pero se puede mejorar. Puede esperar |
 
 En las capas que tú declaraste, cualquier import que se las salte impide publicar. Si no has declarado ninguna, Autopsia usa las que ve en tus carpetas solo como sugerencia y revisa lo demás: bugs, seguridad y ciclos. No hace falta usar Clean Architecture.
 
 Aceptar los hallazgos de hoy con `accept` sirve para seguir trabajando. Un secreto escrito en el código, un botón que no hace nada o una versión firmada con la clave de desarrollo impiden publicar aunque estén aceptados.
 
-¿Un hallazgo no es un problema? Escribe el motivo encima de la línea y deja de contar:
+Un círculo entre archivos que hoy funciona y un test que no demuestra nada también son probables, pero pueden esperar: no son un fallo de la app.
+
+¿Ya miraste un posible fallo y está bien? Acepta solo ese. En la app, con el botón **Ya lo revisé, está bien**; en la terminal:
+
+```bash
+npx github:SanBenito12/Autopsia accept --only src/api.ts:44
+```
+
+Se guarda en `autopsia-baseline.json`, así tu equipo también lo ve. Sigue a la vista y puedes volver a contarlo.
+
+Si prefieres dejar el motivo en el código, escríbelo encima de la línea:
 
 ```ts
 // autopsia-ignore-next-line bug-risk -- el error se muestra en el formulario

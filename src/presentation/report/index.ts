@@ -18,7 +18,7 @@ export function printReport(result: ScanResult, { isFull = false, place = '' }: 
   const judged = quickJudgement(result);
   const body = isFull
     ? [...findingsSection(result), ...strengthsSection(result), ...coverageSection(result), ...healthSection(result), ...readinessSection(result)]
-    : [...todoSection(judged), ...nextSection(judged.verdict, place)];
+    : [...todoSection(judged, { place }), ...nextSection(judged.verdict, place)];
   console.log([...headline(judged), ...body].join('\n'));
 }
 

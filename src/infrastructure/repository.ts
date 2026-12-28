@@ -41,6 +41,14 @@ function branchVersion(git: Git, remote: string | undefined, name: string): Bran
   return { name, commit, isPublished: published !== undefined, unpushed, ...(published && remote && { remote }) };
 }
 
+function latestOf(git: Git, remote: string | undefined, name: string): string | undefined {
+  const at = (ref: string): string | undefined => text(git('rev-parse', '--verify', '--quiet', `${ref}^{commit}`));
+  const local = at(`refs/heads/${name}`);
+  const published = remote ? at(`refs/remotes/${remote}/${name}`) : undefined;
+  const isLocalNewer = local && published && git('merge-base', '--is-ancestor', published, local).status === 0;
+  return isLocalNewer ? local : published ?? local;
+}
+
 const toCommit = (line: string): CommitSummary => {
   const [hash, title, date] = line.split(FIELD);
   return { hash, title, date };
@@ -170,6 +178,7 @@ export function openRepository(project: string): Repository | undefined {
     fetchedAt: fetchedAt(pathOf('FETCH_HEAD'), pathOf('logs/HEAD')),
     branches: () => branchNames(git, remote),
     branch: (name) => branchVersion(git, remote, name),
+    latest: (name) => latestOf(git, remote, name),
     commonAncestor: (commit) => text(git('merge-base', 'HEAD', commit)),
     missing: (from, to) => lines(git('log', ...OWN_CHANGES, `${to}...${from}`)).map(toCommit),
     lastChange: (file, from, to) => lines(git('log', '--no-merges', '-1', FORMAT, `${to}..${from}`, '--', file)).map(toCommit).at(0),

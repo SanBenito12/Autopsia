@@ -11,7 +11,7 @@ Not every warning weighs the same, so each one carries its certainty:
 | Certainty | Example | Effect |
 |---|---|---|
 | Confirmed | A button with no action, a hook after a `return` | Stops the release |
-| Probable | A `fetch` that does not check `res.ok` | Can wait; if it is about security, look at it before publishing |
+| Probable | A `fetch` that does not check `res.ok` | Holds back "Ready" until you fix it or [accept it](publish.md#what-stops-a-release) |
 | Suggestion | A function that is too long | Can wait |
 
 Even with a rule set to `"error"`, only confirmed findings fail: doubtful ones become warnings. The exceptions are style rules, such as `clean-code` or `component-size`, and cycles once you declared layers: there your configuration decides.
@@ -165,7 +165,8 @@ export const getUser = (id: string, users: UserRepository) => users.byId(id);
 Default: `error`. React identifies hooks by call order, so these patterns break the app:
 
 - a hook inside a condition, loop or callback, or after an early `return`;
-- `useEffect` without a dependency array that sets state, which renders forever.
+- `useEffect` without a dependency array that sets state, which renders forever;
+- an effect that always changes the same state that triggers it: `useEffect(() => { setCount(count + 1); }, [count])`.
 
 ```tsx
 // Bad
@@ -177,7 +178,13 @@ const [open, setOpen] = useState(false);
 if (!user) return null;
 ```
 
-It does not check that a dependency array is complete. Keep `eslint-plugin-react-hooks` for that.
+It also reports:
+
+- A `setInterval` or a subscription that uses the first value of a state: `setInterval(() => setTotal(total + 1))` with `[]`.
+- A state read in `useCallback` or `useMemo` that is missing from its dependencies.
+- A state changed while rendering, outside an event or an effect.
+
+In `useEffect` it does not check that the dependency array is complete. Keep `eslint-plugin-react-hooks` for that.
 
 ## bug-risk
 
@@ -191,7 +198,22 @@ Default: `warning`. Code that compiles and usually fails at runtime:
 | JSX in `.map()` without `key`, or `key={index}` on a changing list | Rows exchange their state |
 | `{items.length && <List />}` | Renders `0`; in React Native, outside `<Text>`, it crashes |
 | `items.push(x); setItems(items)` | React does not see the change |
+| `prisma.user.update(…)` or `db.insert(…).values(…)` without `await` | Prisma and Drizzle never send the query: the change does not happen |
 | `if (status = 'ok')` | Assigns instead of comparing |
+| `if (canEdit(id))` when the function is asynchronous and `await` is missing | The condition is always true |
+| `wait(500);` without `await` | There is no pause at all |
+| `list.map((x) => { … })` with braces and no `return` | The list comes out empty |
+| `prices.sort()` with numbers | Sorts them as text: 100 before 20 |
+| `new NotFoundException(…)` without `throw` | The error is created and thrown away |
+| `await [load(), save()]` | Waits for none of them: `Promise.all` is missing |
+| `if (!schema.safeParse(data))` without `.success` | Accepts any data |
+| `for (…; i <= list.length; …)` | Reads a position that does not exist |
+| `try { return save(); } catch` without `await` | That `catch` never sees the error |
+| `c.json(…)`, `NextResponse.json(…)` or `Astro.redirect(…)` without `return` | The response is not sent |
+| Next's `redirect()` inside a `try` | The `catch` stops it and nobody changes page |
+| `deleteMany()`, `db.update(…).set(…)` or `DELETE FROM` without a filter | Reaches the whole table. If you mean it, say so in the function name: `resetDatabase` |
+| `prisma.…` inside `prisma.$transaction(async (tx) => …)` | That change is not undone if something fails |
+| A component created inside another, or `key={Math.random()}` | What was typed and the focus are lost |
 
 Floating promises are only reported for functions the analysis can follow. For full coverage, enable `@typescript-eslint/no-floating-promises`.
 
@@ -213,6 +235,13 @@ Default: `error`.
 | `process.env.JWT_SECRET ?? 'dev'`, or the key written in `sign()` or `jwt()` | Stop the server when the variable is missing |
 | `decode()` of a JWT with no `verify()` in the file (server only) | `verify()` with your key |
 | A password inside what a route replies | Reply only with the fields you need |
+| A password stored as it is, with `md5` or with fewer than 10 bcrypt rounds | bcrypt with 10 rounds or more, or argon2 |
+| Passwords or tokens in `console.log` or in the log | Remove them from the message |
+| `ignoreExpiration: true`, or `jwt.sign()` without `expiresIn` | Sessions that expire |
+| A session cookie without `httpOnly` | `httpOnly: true` |
+| The session in MMKV without `encryptionKey`, or in your own wrapper around AsyncStorage | Keychain or SecureStore |
+| `rejectUnauthorized: false` | Give the certificate with `ca` |
+| `error.stack` in the response | Write it to the log |
 | Redirects, `fetch` calls or files chosen by the request | A list of allowed values |
 
 This is a pattern check, not a security audit: it does not follow data across files or inspect dependencies. Use `npm audit` for those too.
@@ -293,9 +322,10 @@ Default level: `error`. It compiles and looks fine, but does not work when used.
 
 | Pattern | What happens |
 |---|---|
-| `navigation.navigate('OrderDetail')` without registering `OrderDetail` | Tapping does nothing |
+| `navigation.navigate('OrderDetail')`, also through a function of yours, without registering `OrderDetail` | Tapping does nothing |
 | `<View>Hello</View>` | React Native does not show the text, and older versions crash the app |
-| Importing a package that is not in `package.json`, installed or in the lockfile | The app does not build |
+| Importing a package that is neither in `package.json` nor installed | The app does not build; in a standalone script, only the script stops working |
+| `<Action label="Pay" />` without the `onPress` your component requires | It fails when tapped |
 | `react-native-vision-camera` without `CAMERA` in `AndroidManifest.xml` or its key in `Info.plist` | Android denies access; iOS closes the app |
 | `process.env.API_URL` in React Native, or without `EXPO_PUBLIC_` in Expo | It is `undefined` on the phone |
 | `app.get('/:id')` written before `app.get('/me')` | `/me` never runs |
@@ -306,6 +336,10 @@ Default level: `error`. It compiles and looks fine, but does not work when used.
 | Server code or variables in a Next.js client component | The page fails or the value is `undefined` |
 | `export default async function` in a component with `'use client'` | React cannot show it |
 | A component with `onClick` in Astro without `client:*` | It is shown but does not respond |
+| `<button onClick={…}>` in an `.astro` file | Astro does not send it to the browser |
+| A NestJS class asking for a service its module does not have | The API does not start |
+| `<form onSubmit={save}>` without `preventDefault()` | The page reloads and what was typed is lost |
+| `<Image source={{ uri }} />` without a size in React Native | The image cannot be seen |
 
 Screens are followed across files, including React Navigation's static API. If any name is only known at run time, the rule stays silent instead of guessing. It does not check addresses with Expo Router.
 
@@ -334,6 +368,8 @@ Default level: `warning`. Controls that look finished and do nothing:
 <button>Save</button>                                                 // ✖ no action
 ```
 
+Also `onPress={() => navigation.goBack}`, which names the function without calling it, a component that receives `onPress` and does not use it, and a field with `value` where nothing stores what is typed.
+
 It accepts disabled controls, the ones that receive their props from outside, the ones inside a form and the ones with a comment explaining why they are empty.
 
 A button that tells people "coming soon" stays as a notice and does not stop a release: it may be on purpose.
@@ -360,7 +396,7 @@ They all default to `warning`. Checks specific to React Native do not run on web
 |---|---|
 | `memory-leak` | Timers, subscriptions or `Animated.loop()` in a `useEffect` without cleanup on unmount |
 | `render-bottleneck` | `value={{…}}` in a Provider without `useMemo`, `.filter().map()` inside JSX, animations without `useNativeDriver`, `console.log` in production, Astro pages that load every island with `client:load` and [derived state](#derived-state) |
-| `runtime-safety` | `JSON.parse()` without `try/catch`, empty `catch {}` and `.catch(() => {})`, `fetch` without checking `res.ok`, old responses overwriting new ones, loading states that never end, `.sort()` on state and tokens in `AsyncStorage` |
+| `runtime-safety` | `JSON.parse()` without `try/catch`, empty `catch {}` and `.catch(() => {})`, `fetch` without checking `res.ok`, old responses overwriting new ones, loading states that never end, `.sort()` on state, tokens in `AsyncStorage` and keys written in the code: known formats, the ones their name gives away and database addresses with a password |
 | `scrollview-map` | Dynamic lists built with `.map()` inside a `ScrollView` |
 | `flatlist-performance` | `FlatList` without `keyExtractor`, with an inline `renderItem` or inside a `ScrollView` |
 | `component-size` | Components or hooks over the line limit |

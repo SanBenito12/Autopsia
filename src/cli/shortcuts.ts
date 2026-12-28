@@ -4,6 +4,7 @@ import * as fs from 'fs';
 import { problemsIn } from '../api';
 import { Violation } from '../domain/types';
 import { t } from '../shared/i18n';
+import { acceptOnly } from './accept';
 import { offerToSave } from './proposal';
 import { ScanOptions, scanOrWatch, withProjectOptions, withScanOptions } from './scan-command';
 import { unknownCommand } from './suggestions';
@@ -50,8 +51,10 @@ export function registerWatch(program: Command): void {
 
 export function registerAccept(program: Command): void {
   withProjectOptions(program.command('accept').description(t('cli.accept')).argument('[path]', t('cli.path'), '.'))
-    .action((acceptPath: string, opts: ScanOptions) => {
-      scanOrWatch(acceptPath, { ...opts, updateBaseline: true, baseline: true });
+    .option('--only <place>', t('cli.acceptOnly'))
+    .action((acceptPath: string, { only, ...opts }: ScanOptions & { only?: string }) => {
+      if (only) process.exitCode = acceptOnly(acceptPath, only, opts);
+      else scanOrWatch(acceptPath, { ...opts, updateBaseline: true, baseline: true });
     });
 }
 

@@ -1,5 +1,7 @@
 import { besidesFindings, reasonOf, type Reason } from '@core/domain/verdict';
-import type { ScanOk } from '@shared/types';
+import { useState } from 'react';
+import type { ProofId, RemedyKind, ScanOk } from '@shared/types';
+import { CheckPanel, type CheckActions } from '../components/CheckPanel';
 import { Disclosure } from '../components/Disclosure';
 import { Icon } from '../components/Icon';
 import { beatsOf, Pulse, type Beat } from '../components/Pulse';
@@ -7,26 +9,34 @@ import type { Progress } from '../hooks/useReady';
 import { useApp } from '../lib/app-context';
 import { sectionsOf, NO_FILTERS } from '../lib/findings';
 import { listed, type T } from '../lib/i18n';
-import { CHECK_LABELS, todosOf, type Judgement, type Todo } from '../lib/judgement';
+import { CHECK_LABELS, isBuildPending, todosOf, type Judgement, type Todo } from '../lib/judgement';
 import { keyedText } from '../lib/keyed';
 import { basename } from '../lib/layers';
 
 interface Props {
+  root: string;
   data: ScanOk;
   judgement: Judgement;
   progress: Progress | null;
+  /** Lo que se está preparando en el equipo para poder comprobar */
+  fixing: RemedyKind | null;
+  /** La comprobación completa corre sola en este proyecto */
+  isAutoCheck: boolean;
+  checkActions: CheckActions;
   onCheckAll: () => void;
   onCancel: () => void;
   /** Lleva a los hallazgos, abiertos en ese grupo */
   onSelect: (key: string | null) => void;
   onPublish: () => void;
-  onSettings: () => void;
+  /** Ausente al mirar otra rama: los ajustes son de la carpeta */
+  onSettings?: () => void;
 }
 
-const HEADLINES = { ready: 'verdictReady', 'not-ready': 'verdictNotReady', unchecked: 'verdictUnchecked' } as const;
+const HEADLINES = { ready: 'verdictReady', 'not-ready': 'verdictNotReady', review: 'verdictReview', unchecked: 'verdictUnchecked' } as const;
 
 /** Una frase que explica el veredicto. Cuál, lo decide la misma función que en la terminal. */
-function reasonFor({ state, counts, failed, missing, blindSpots, isComplete }: Judgement, { result }: ScanOk, { t, lang }: { t: T; lang: 'es' | 'en' }): string {
+function reasonFor(judgement: Judgement, { result }: ScanOk, { t, lang }: { t: T; lang: 'es' | 'en' }): string {
+  const { state, counts, failed, missing, blindSpots, isComplete } = judgement;
   const names = (ids: typeof failed) => listed(ids.filter((id) => id !== 'scan').map((id) => t(CHECK_LABELS[id]).toLowerCase()), lang);
   const alsoFailed = besidesFindings(failed);
   const texts: Record<Reason, () => string> = {
@@ -36,25 +46,23 @@ function reasonFor({ state, counts, failed, missing, blindSpots, isComplete }: J
     blind: () => t('whyBlind'),
     review: () => counts.review === 1 ? t('whyReviewOne') : t('whyReview', counts.review),
     quick: () => t('whyQuick'),
-    missing: () => t('whyMissing', names(missing)),
+    missing: () => isBuildPending(judgement) ? t('whyBuild') : t('whyMissing', names(missing)),
   };
   return texts[reasonOf({ state, counts, failed }, { blindSpots, isComplete })]();
 }
 
-function TodoItem({ todo, titles, onSelect }: { todo: Todo; titles: ScanOk['titles']; onSelect: Props['onSelect'] }) {
+function TodoItem({ todo, titles, onSelect, onCheck }: { todo: Todo; titles: ScanOk['titles']; onSelect: Props['onSelect']; onCheck: (id: ProofId) => void }) {
   const { t } = useApp();
   if (todo.kind === 'check') {
-    const { id, status, detail, output } = todo.check;
+    const { id, status, detail } = todo.check;
     return (
       <li>
-        <details className="todo">
-          <summary>
-            <Icon name={status === 'failed' ? 'cross' : 'alert'} />
-            <span className="todo-text">{t(status === 'failed' ? 'failedCheck' : 'missingCheck', t(CHECK_LABELS[id]).toLowerCase())}</span>
-            <span className="todo-where">{detail}</span>
-          </summary>
-          {output && <pre className="output selectable">{output}</pre>}
-        </details>
+        <button className="todo" onClick={() => onCheck(id)}>
+          <Icon name={status === 'failed' ? 'cross' : 'alert'} />
+          <span className="todo-text">{t(status === 'failed' ? 'failedCheck' : 'missingCheck', t(CHECK_LABELS[id]).toLowerCase())}</span>
+          <span className="todo-where">{detail}</span>
+          <Icon name="chevron" />
+        </button>
       </li>
     );
   }
@@ -76,25 +84,34 @@ function TodoItem({ todo, titles, onSelect }: { todo: Todo; titles: ScanOk['titl
 }
 
 /** Código que nadie leyó: sin saber qué es, no se puede decir «Listo». */
-function BlindItem({ count, onSettings }: { count: number; onSettings: () => void }) {
+function BlindItem({ count, onSettings }: { count: number; onSettings?: () => void }) {
   const { t } = useApp();
-  return (
-    <li>
-      <button className="todo" onClick={onSettings}><Icon name="alert" /><span className="todo-text">{t('blindTodo')}</span><span className="todo-where">{count}</span><Icon name="chevron" /></button>
-    </li>
-  );
+  const text = <><Icon name="alert" /><span className="todo-text">{t('blindTodo')}</span><span className="todo-where">{count}</span></>;
+  return <li>{onSettings ? <button className="todo" onClick={onSettings}>{text}<Icon name="chevron" /></button> : <div className="todo">{text}</div>}</li>;
 }
 
-function MainAction({ judgement: { state, counts, isComplete }, onCheckAll, onSelect, onPublish }: Pick<Props, 'judgement' | 'onCheckAll' | 'onSelect' | 'onPublish'>) {
+type ActionProps = Pick<Props, 'data' | 'judgement' | 'isAutoCheck' | 'checkActions' | 'onCheckAll' | 'onSelect' | 'onPublish'>;
+
+/** Lo siguiente que conviene hacer. Mientras no se haya corrido todo, es correrlo. */
+function MainAction({ data, judgement, isAutoCheck, checkActions, onCheckAll, onSelect, onPublish }: ActionProps) {
   const { t } = useApp();
-  const again = <button className="btn large quiet" onClick={onCheckAll}>{t(isComplete ? 'checkAgain' : 'checkAll')}</button>;
-  if (counts.blocks > 0) return <><button className="btn large primary" onClick={() => onSelect(null)}>{t('seeBlocking')}</button>{again}</>;
-  if (state === 'ready') return <><button className="btn large primary" onClick={onPublish}>{t('goPublish')}</button>{again}</>;
-  if (isComplete && counts.review > 0) return <><button className="btn large primary" onClick={() => onSelect(null)}>{t('seeReview')}</button>{again}</>;
-  return <>
-    <button className="btn large primary" onClick={onCheckAll}>{t(isComplete ? 'checkAgain' : 'checkAll')}</button>
-    <p className="hint">{t('checkAllHint')}</p>
+  const { state, counts, isComplete } = judgement;
+  const primary = (label: string, run: () => void) => <button className="btn large primary" onClick={run}>{label}</button>;
+  const quiet = (label: string, run: () => void) => <button className="btn large quiet" onClick={run}>{label}</button>;
+  const problems = counts.blocks > 0 ? t('seeBlocking') : counts.review > 0 ? t('seeReview') : null;
+  const see = () => onSelect(null);
+  // Otra rama solo se lee: correrla exige tener sus archivos en la carpeta
+  if (data.version) return <>{problems && primary(problems, see)}<p className="hint">{t('viewingLimits')}</p></>;
+  if (!isComplete) return <>
+    {primary(t('checkAll'), onCheckAll)}
+    {problems && quiet(problems, see)}
+    <p className="hint">{t(isAutoCheck ? 'checkAllHint' : 'checkAllFirst')}</p>
   </>;
+  const again = quiet(t('checkAgain'), onCheckAll);
+  if (state === 'ready') return <>{primary(t('goPublish'), onPublish)}{again}</>;
+  if (problems) return <>{primary(problems, see)}{again}</>;
+  if (isBuildPending(judgement)) return <>{primary(t('buildNow'), () => checkActions.run('build'))}<p className="hint">{t('buildHint')}</p></>;
+  return primary(t('checkAgain'), onCheckAll);
 }
 
 /** Los pasos que ya terminaron, los que corren y los que esperan su turno. */
@@ -103,16 +120,10 @@ function beatsDuring({ running, done }: Progress, { checks }: Judgement): Beat[]
   return checks.map(({ id }) => finished.get(id) ?? { id, status: running.includes(id) ? 'running' : 'missing' });
 }
 
-function CheckList({ checks, limits }: Pick<Judgement, 'checks' | 'limits'>) {
+function Limits({ limits }: Pick<Judgement, 'limits'>) {
   const { t } = useApp();
-  const icons = { passed: 'check', failed: 'cross', missing: 'wait', 'not-applicable': 'wait' } as const;
   return <>
-    <ul className="plain-list">
-      {checks.map(({ id, status, detail }) => (
-        <li key={id} className={`check ${status}`}><Icon name={icons[status]} /><strong>{t(CHECK_LABELS[id])}</strong><span>{detail || (status === 'missing' ? t('checkNotRun') : '')}</span></li>
-      ))}
-    </ul>
-    {limits.length > 0 && <><h3>{t('limitsTitle')}</h3><ul className="plain-list">{limits.map((limit) => <li key={limit}>{limit}</li>)}</ul></>}
+    {limits.length > 0 && <ul className="plain-list">{limits.map((limit) => <li key={limit}>{limit}</li>)}</ul>}
     <p className="hint">{t('noGuarantee')}</p>
   </>;
 }
@@ -133,30 +144,51 @@ function Later({ data, onSelect }: Pick<Props, 'data' | 'onSelect'>) {
   );
 }
 
-export function Summary({ data, judgement, progress, onCheckAll, onCancel, onSelect, onPublish, onSettings }: Props) {
+/** Lo que se dice arriba. Una comprobación en marcha no esconde lo que ya se sabe que impide publicar. */
+function Headline({ data, judgement, isRunning }: Pick<Props, 'data' | 'judgement'> & { isRunning: boolean }) {
   const { t, lang } = useApp();
+  const isWaiting = isRunning && judgement.state !== 'not-ready';
+  return (
+    <section data-tour="verdict" aria-live="polite">
+      <h2 className={`verdict ${isWaiting ? 'running' : judgement.state}`}>{t(isWaiting ? 'verdictRunning' : HEADLINES[judgement.state])}</h2>
+      <p className="reason">{isWaiting ? t('whyRunning') : reasonFor(judgement, data, { t, lang })}</p>
+    </section>
+  );
+}
+
+/** El pulso y, debajo, lo que pasó con el latido que se abrió. */
+function Checks({ root, data, judgement, progress, fixing, checkActions, opened, onOpen }: Pick<Props, 'root' | 'data' | 'judgement' | 'progress' | 'fixing' | 'checkActions'> & { opened: ProofId | null; onOpen: (id: ProofId | null) => void }) {
+  const isToReview = judgement.counts.review > 0 && judgement.blindSpots === 0;
+  const beats = (progress ? beatsDuring(progress, judgement) : beatsOf(judgement.checks))
+    .map((beat): Beat => isToReview && beat.id === 'scan' && beat.status === 'missing' ? { ...beat, status: 'review' } : beat);
+  const check = progress?.done.find(({ id }) => id === opened) ?? judgement.checks.find(({ id }) => id === opened);
+  return <>
+    <Pulse beats={beats} selected={check?.id ?? null} onSelect={onOpen} />
+    {check && <CheckPanel key={check.id} root={root} check={check} isBusy={progress !== null || fixing !== null} isReadOnly={data.version !== undefined} fixing={fixing} actions={checkActions} />}
+  </>;
+}
+
+export function Summary({ root, data, judgement, progress, fixing, isAutoCheck, checkActions, onCheckAll, onCancel, onSelect, onPublish, onSettings }: Props) {
+  const { t } = useApp();
+  const [opened, setOpened] = useState<ProofId | null>(null);
   const { first, rest } = todosOf(data, judgement);
   const { strengths, proposal } = data;
-  const isRunning = progress !== null;
   return (
     <div className="page">
       <div className="summary">
-        <section data-tour="verdict" aria-live="polite">
-          <h2 className={`verdict ${isRunning ? 'running' : judgement.state}`}>{t(isRunning ? 'verdictRunning' : HEADLINES[judgement.state])}</h2>
-          <p className="reason">{isRunning ? t('whyRunning') : reasonFor(judgement, data, { t, lang })}</p>
-        </section>
-        <Pulse beats={isRunning ? beatsDuring(progress, judgement) : beatsOf(judgement.checks)} />
-        {!isRunning && (first.length > 0 || judgement.blindSpots > 0) && (
+        <Headline data={data} judgement={judgement} isRunning={progress !== null} />
+        <Checks root={root} data={data} judgement={judgement} progress={progress} fixing={fixing} checkActions={checkActions} opened={opened} onOpen={setOpened} />
+        {(first.length > 0 || judgement.blindSpots > 0) && (
           <section className="todos">
             <h3>{t('fixFirst')}</h3>
-            <ol>{first.map((todo) => <TodoItem key={todo.key} todo={todo} titles={data.titles} onSelect={onSelect} />)}{judgement.blindSpots > 0 && <BlindItem count={judgement.blindSpots} onSettings={onSettings} />}</ol>
+            <ol>{first.map((todo) => <TodoItem key={todo.key} todo={todo} titles={data.titles} onSelect={onSelect} onCheck={setOpened} />)}{judgement.blindSpots > 0 && <BlindItem count={judgement.blindSpots} onSettings={onSettings} />}</ol>
             {rest > 0 && <button className="link more-todos" onClick={() => onSelect(null)}>{t('moreToFix', rest)}</button>}
           </section>
         )}
         <div className="main-action">
-          {isRunning
-            ? <button className="btn large" onClick={onCancel}>{t('cancel')}</button>
-            : <MainAction judgement={judgement} onCheckAll={onCheckAll} onSelect={onSelect} onPublish={onPublish} />}
+          {progress
+            ? <><button className="btn large" onClick={onCancel}>{t('cancel')}</button><p className="hint">{t('whyRunning')}</p></>
+            : <MainAction data={data} judgement={judgement} isAutoCheck={isAutoCheck} checkActions={checkActions} onCheckAll={onCheckAll} onSelect={onSelect} onPublish={onPublish} />}
         </div>
         <div className="extras">
           {strengths.length > 0 && (
@@ -165,9 +197,9 @@ export function Summary({ data, judgement, progress, onCheckAll, onCancel, onSel
             </Disclosure>
           )}
           <Later data={data} onSelect={onSelect} />
-          <Disclosure title={t('checksTitle')}><CheckList checks={judgement.checks} limits={judgement.limits} /></Disclosure>
+          {judgement.isComplete && <Disclosure title={t('limitsTitle')}><Limits limits={judgement.limits} /></Disclosure>}
         </div>
-        {proposal && (
+        {proposal && onSettings && (
           <p className="notice">
             {t(proposal === 'detected' ? 'proposalDetected' : 'proposalNone')} <button className="link" onClick={onSettings}>{t('proposalAction')}</button>
           </p>

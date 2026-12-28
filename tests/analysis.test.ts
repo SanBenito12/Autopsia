@@ -94,6 +94,13 @@ describe('dependencias completas del scanner', () => {
     expect(coverage.complete).toBe(true);
   });
 
+  it('una ruta dentro de node_modules es un paquete, aunque no esté instalado', () => {
+    write('src/presentation/screen.ts', "import { chromium } from '../../desktop/node_modules/playwright';\nexport const run = chromium;\n");
+    const graph = buildGraph(root, config);
+    expect(computeAnalysisCoverage(graph, config).complete).toBe(true);
+    expect(graph.flatMap((node) => node.externalImports)).toEqual(['../../desktop/node_modules/playwright']);
+  });
+
   it('sigue los imports de Vite con parámetros, como ?worker, y avisa si el archivo no existe', () => {
     write('src/presentation/screen.ts', "import Task from './task.worker?worker';\nimport Inline from './task.worker.ts?worker&inline';\nimport logo from './logo.svg?url';\nimport Gone from './gone?worker';\nexport const all = [Task, Inline, logo, Gone];\n");
     write('src/presentation/task.worker.ts', 'self.onmessage = () => {};\n');

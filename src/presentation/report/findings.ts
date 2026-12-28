@@ -1,9 +1,9 @@
 import chalk from 'chalk';
-import { FindingGroup, groupFindings, publishingFindings, Weight } from '../../domain/verdict';
+import { acceptedOf, FindingGroup, groupFindings, publishingFindings, Weight } from '../../domain/verdict';
 import { ScanResult } from '../../domain/types';
 import { MessageKey, present, t, titleOf } from '../../shared/i18n';
 import { locationOf, Paint } from './style';
-import { acceptedOf, sharedAdvice } from './summary';
+import { sharedAdvice } from './summary';
 
 const SECTIONS: [weight: Weight, title: MessageKey, paint: Paint][] = [
   ['blocks', 'section.blocks', chalk.red.bold], ['review', 'section.review', chalk.yellow.bold], ['later', 'section.later', chalk.bold],

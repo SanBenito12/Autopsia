@@ -72,14 +72,23 @@
 <h2 id="usarla"><a href="#usarla">Usarla</a></h2>
 <ol>
 <li>Pulsa <strong>Abrir proyecto</strong> o arrastra la carpeta a la ventana.</li>
-<li><strong>Resumen</strong> contesta si puedes publicar y qué arreglar primero. <strong>Comprobar todo</strong> corre además tus tipos, lint, tests y compilación, y es lo único que puede decir «Listo para producción».</li>
-<li><strong>Hallazgos</strong> pone arriba lo que impide publicar. Cada uno dice qué pasa, dónde y cómo se arregla. Desde ahí abres el archivo en tu editor o copias el contexto para pedirle ayuda a una IA; si el código contiene un secreto, no se copia.</li>
+<li><strong>Resumen</strong> contesta si puedes publicar y qué arreglar primero. <strong>Comprobar todo</strong> corre además tus tipos, lint, tests y compilación, y es lo único que puede decir «Listo para producción».<ul>
+<li>La primera vez lo pides tú, porque ejecuta los scripts del proyecto. Desde entonces corre sola al abrirlo o cuando cambia el código, y guarda el resultado para la próxima vez. Se apaga en el menú <strong>⋯</strong>, <strong>Comprobar todo al abrir</strong>.</li>
+<li>Pulsa un latido para ver los primeros errores, repetir solo esa comprobación o copiarlos para tu IA. Si falta algo en tu equipo, como las dependencias o el cliente de Prisma, sale el botón que lo prepara.</li>
+<li>Compilar Android tarda varios minutos: nunca empieza sola.</li>
+</ul>
+</li>
+<li><strong>Hallazgos</strong> pone arriba lo que impide publicar. Cada uno dice qué pasa, dónde y cómo se arregla. Desde ahí abres el archivo en tu editor o copias el contexto para pedirle ayuda a una IA; si el código contiene un secreto, no se copia. Si miras un posible fallo y está bien, <strong>Ya lo revisé, está bien</strong> acepta solo ese, sin volver a correr tus tests.</li>
 <li><strong>Publicar</strong> compara tu rama con la de producción y te da <a href="publish.html#release">los pasos en orden</a>. Solo lee.</li>
 <li><strong>Mapa</strong> dibuja tus archivos por capas y los imports que no deberían estar.</li>
 <li>En <strong>Ajustes</strong> eliges tus capas. En el menú <strong>⋯</strong> están el informe web, comparar con un reporte anterior y <strong>Analizar al guardar</strong>.</li>
 </ol>
+<h3 id="ramas"><a href="#ramas">Ramas</a></h3>
+<p>Arriba a la derecha está la rama abierta. Púlsala para ver las demás, las de tu equipo y las de GitHub:</p>
+<div class="table"><table><thead><tr><th>Acción</th><th>Qué hace</th></tr></thead><tbody><tr><td><strong>Cambiarme a esta rama</strong></td><td>Mueve tu carpeta con <code>git switch</code> y la analiza. Con cambios sin commit no se mueve: te dice cuántos archivos son</td></tr><tr><td><strong>Revisar sin cambiarme</strong></td><td>Analiza esa rama en una carpeta temporal. Tu carpeta no cambia. Para correr sus tipos y tests hay que cambiarse a ella</td></tr><tr><td><strong>Consultar GitHub</strong></td><td><code>git fetch</code>: actualiza lo que se sabe de las ramas, sin tocar tus archivos</td></tr><tr><td><strong>Traer commits</strong></td><td>Pone tu rama al día, solo si no hay nada que unir</td></tr></tbody></table></div>
+<p>Si te cambias de rama o editas fuera de la app, lo nota al volver a la ventana. Nunca fuerza, une ni borra ramas, y nunca sube nada.</p>
 <p>La lista de la izquierda recuerda tus proyectos y cómo quedó cada uno. Todo se puede usar con el teclado, y el texto se amplía con Ctrl y + (⌘ y + en Mac).</p>
-<p>La app lee tu proyecto en tu equipo. Solo escribe si guardas una configuración, aceptas hallazgos o exportas un reporte.</p>
+<p>La app lee tu proyecto en tu equipo. Solo escribe en él si guardas una configuración, aceptas hallazgos, exportas un reporte, preparas el equipo o cambias de rama, y siempre porque lo pides tú.</p>
 
 <p class="edit"><a href="https://github.com/SanBenito12/Autopsia/edit/main/docs/desktop.es.md">Proponer un cambio en esta página</a></p>
 <nav class="next"><a rel="prev" href="commands.html">Comandos</a><a rel="next" href="stack.html">Tus tecnologías</a></nav>

@@ -23,6 +23,13 @@ function rethrows(handler: Node | undefined): boolean {
   return throws;
 }
 
+/** `.finally(() => setBusy(null))` sin los tipos de la librería instalados: no saber qué devuelve no es indicio de que falle. */
+function isUntypedCleanup(method: string, handler: Node | undefined): boolean {
+  if (method !== 'finally' || !Node.isArrowFunction(handler)) return false;
+  const body = handler.getBody();
+  return !Node.isBlock(body) && !Node.isAwaitExpression(body) && body.getType().isAny();
+}
+
 function chainIsSafe(call: CallExpression, seen: Seen): boolean | undefined {
   const callee = call.getExpression();
   if (!Node.isPropertyAccessExpression(callee)) return undefined;
@@ -32,7 +39,8 @@ function chainIsSafe(call: CallExpression, seen: Seen): boolean | undefined {
   if (method === 'then' && second) return !rethrows(second);
   if (method !== 'then' && method !== 'finally') return SELF_CONTAINED.has(method) ? true : undefined;
   const followUp = unwrap(first);
-  return neverRejects(callee.getExpression(), seen) && (!followUp || !isFunctionNode(followUp) || functionNeverRejects(followUp, seen));
+  if (!neverRejects(callee.getExpression(), seen)) return false;
+  return !followUp || !isFunctionNode(followUp) || isUntypedCleanup(method, followUp) || functionNeverRejects(followUp, seen);
 }
 
 /** `Promise.allSettled` no falla nunca; `Promise.all`, solo si no falla ninguna. */
@@ -52,7 +60,7 @@ function bodyIsSafe(fn: FunctionNode, seen: Seen): boolean {
   forEachOwn(fn, (node) => {
     if (!isSafe) return;
     const returned = Node.isReturnStatement(node) ? node.getExpression() : undefined;
-    if (returned) isSafe = isGuardedAwait(returned, fn) || neverRejects(returned, seen);
+    if (returned) isSafe = isGuardedAwait(returned, fn) || (isPlain(returned) && isGuardedByCatch(node, fn)) || neverRejects(returned, seen);
     else if (Node.isThrowStatement(node)) isSafe = isGuardedByCatch(node, fn);
     else if (Node.isAwaitExpression(node)) isSafe = isGuardedByCatch(node, fn) || neverRejects(node.getExpression(), seen);
     else if (Node.isForOfStatement(node) && node.isAwaited()) isSafe = isGuardedByCatch(node, fn);
@@ -62,6 +70,13 @@ function bodyIsSafe(fn: FunctionNode, seen: Seen): boolean {
 
 /** `return await f()` dentro del try sí queda cubierto por su catch; `return f()`, no. */
 const isGuardedAwait = (node: Node, fn: FunctionNode): boolean => Node.isAwaitExpression(unwrap(node)) && isGuardedByCatch(node, fn);
+
+/** `JSON.parse` devuelve `any`, pero nunca una promesa: dentro del try, su fallo lo atiende el catch. */
+function isPlain(node: Node): boolean {
+  const value = unwrap(node);
+  if (Node.isConditionalExpression(value)) return isPlain(value.getWhenTrue()) && isPlain(value.getWhenFalse());
+  return !!value && (!mayBePromise(value) || (Node.isCallExpression(value) && value.getExpression().getText() === 'JSON.parse'));
+}
 
 function functionNeverRejects(fn: FunctionNode, seen: Seen): boolean {
   if (seen.has(fn)) return true; // Se está comprobando más arriba: la recursión no añade otra forma de fallar.

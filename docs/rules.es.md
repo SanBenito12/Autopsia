@@ -24,7 +24,7 @@ No todos los avisos pesan igual, así que cada uno lleva su certeza:
 | Certeza | Ejemplo | Efecto |
 |---|---|---|
 | Confirmado | Un botón sin acción, un hook después de un `return` | Impide publicar |
-| Probable | Un `fetch` que no comprueba `res.ok` | Puede esperar; si es de seguridad, míralo antes de publicar |
+| Probable | Un `fetch` que no mira `res.ok` | Frena el «Listo» hasta que lo arregles o [lo aceptes](publish.es.md#qué-impide-publicar) |
 | Sugerencia | Una función demasiado larga | Puede esperar |
 
 Aunque pongas una regla en `"error"`, solo falla con lo confirmado: lo dudoso baja a aviso. Las excepciones son las reglas de estilo, como `clean-code` o `component-size`, y los ciclos cuando declaraste capas: ahí manda tu configuración.
@@ -306,7 +306,8 @@ export const getUser = (id: string, users: UserRepository) => users.byId(id);
 Nivel por defecto: `error`. React identifica los hooks por su orden de llamada, así que estos patrones rompen la app:
 
 - un hook dentro de una condición, un bucle o un callback, o después de un `return` temprano;
-- un `useEffect` sin arreglo de dependencias que cambia el estado: renderiza sin parar.
+- un `useEffect` sin arreglo de dependencias que cambia el estado: renderiza sin parar;
+- un efecto que cambia siempre el mismo estado que lo activa: `useEffect(() => { setCount(count + 1); }, [count])`.
 
 ```tsx
 // Malo
@@ -318,7 +319,13 @@ const [open, setOpen] = useState(false);
 if (!user) return null;
 ```
 
-No comprueba que el arreglo de dependencias esté completo. Para eso mantén `eslint-plugin-react-hooks`.
+También avisa de:
+
+- Un `setInterval` o una suscripción que usa el primer valor de un estado: `setInterval(() => setTotal(total + 1))` con `[]`.
+- Un estado que se lee en `useCallback` o `useMemo` y falta en sus dependencias.
+- Un estado que se cambia al pintar, fuera de un evento o un efecto.
+
+En `useEffect` no comprueba que el arreglo de dependencias esté completo. Para eso mantén `eslint-plugin-react-hooks`.
 
 ## bug-risk
 
@@ -329,10 +336,25 @@ Nivel por defecto: `warning`. Código que compila y suele fallar al ejecutarse:
 | Promesa sin `await`, `.catch()` ni `void` | Si falla, nadie se entera |
 | `lista.forEach(async …)`, y también `filter`, `some`, `every`, `find` y `sort` | Nada espera a las promesas; en `filter` siempre son verdaderas |
 | `new Promise(async …)` | Los errores se pierden y la promesa no termina nunca |
-| JSX en `.map()` sin `key`, o `key={index}` en una lista que cambia | Las filas intercambian su estado |
+| JSX en `.map()` sin `key`, con la misma para todas, o `key={index}` en una lista que cambia | Las filas intercambian su estado |
 | `{items.length && <Lista />}` | Pinta un `0`; en React Native, fuera de `<Text>`, la app se cierra |
 | `items.push(x); setItems(items)` | React no ve el cambio |
+| `prisma.user.update(…)` o `db.insert(…).values(…)` sin `await` | Prisma y Drizzle no mandan la consulta: el cambio nunca ocurre |
 | `if (estado = 'ok')` | Asigna en vez de comparar |
+| `if (puedeEditar(id))` cuando la función es asíncrona y falta `await` | La condición siempre se cumple |
+| `esperar(500);` sin `await` | No hay ninguna pausa |
+| `lista.map((x) => { … })` con llaves y sin `return` | La lista sale vacía |
+| `precios.sort()` con números | Los ordena como texto: 100 antes que 20 |
+| `new NotFoundException(…)` sin `throw` | El error se crea y se tira |
+| `await [cargar(), guardar()]` | No espera a ninguna: falta `Promise.all` |
+| `if (!esquema.safeParse(dato))` sin `.success` | Da por bueno cualquier dato |
+| `for (…; i <= lista.length; …)` | Lee una posición que no existe |
+| `try { return guardar(); } catch` sin `await` | Ese `catch` no se entera del error |
+| `c.json(…)`, `NextResponse.json(…)` o `Astro.redirect(…)` sin `return` | La respuesta no se envía |
+| `redirect()` de Next dentro de un `try` | El `catch` lo detiene y nadie cambia de página |
+| `deleteMany()`, `db.update(…).set(…)` o `DELETE FROM` sin filtro | Alcanza toda la tabla. Si es a propósito, dilo en el nombre de la función: `resetDatabase` |
+| `prisma.…` dentro de `prisma.$transaction(async (tx) => …)` | Ese cambio no se deshace si algo falla |
+| Un componente creado dentro de otro, o `key={Math.random()}` | Se pierde lo escrito y el foco |
 
 Las promesas sueltas solo se marcan cuando el análisis puede seguir la función llamada. Para una cobertura total activa `@typescript-eslint/no-floating-promises`.
 
@@ -354,6 +376,13 @@ Nivel por defecto: `error`.
 | `process.env.JWT_SECRET ?? 'dev'`, o la clave escrita en `sign()` o `jwt()` | Detener el arranque si falta la variable |
 | `decode()` de un JWT sin `verify()` en el archivo (solo en el servidor) | `verify()` con tu clave |
 | Una contraseña dentro de lo que responde una ruta | Responder solo los campos necesarios |
+| Una contraseña guardada tal cual, con `md5` o con menos de 10 vueltas de bcrypt | bcrypt con 10 vueltas o más, o argon2 |
+| Contraseñas o tokens en `console.log` o en el registro | Quitarlos del mensaje |
+| `ignoreExpiration: true`, o `jwt.sign()` sin `expiresIn` | Sesiones que caducan |
+| Una cookie de sesión sin `httpOnly` | `httpOnly: true` |
+| La sesión en MMKV sin `encryptionKey`, o en un envoltorio propio de AsyncStorage | Keychain o SecureStore |
+| `rejectUnauthorized: false` | Indicar el certificado con `ca` |
+| `error.stack` en la respuesta | Escribirlo en el registro |
 | Redirecciones, `fetch` o archivos elegidos por la petición | Una lista de valores permitidos |
 
 Busca patrones; no es una auditoría de seguridad: no sigue los datos entre archivos ni revisa tus dependencias. Para eso usa también `npm audit`.
@@ -434,9 +463,10 @@ Nivel por defecto: `error`. Compila y se ve bien, pero al usarlo no funciona. Es
 
 | Patrón | Qué pasa |
 |---|---|
-| `navigation.navigate('OrderDetail')` sin registrar `OrderDetail` | Al tocar no ocurre nada |
+| `navigation.navigate('OrderDetail')`, también a través de una función tuya, sin registrar `OrderDetail` | Al tocar no ocurre nada |
 | `<View>Hola</View>` | React Native no muestra el texto, y en versiones antiguas cierra la app |
-| Importar un paquete que no está en `package.json`, ni instalado, ni en el lockfile | La app no compila |
+| Importar un paquete que no está en `package.json` ni instalado | La app no compila; si es un script suelto, solo él deja de funcionar |
+| `<Boton label="Pagar" />` sin el `onPress` que tu componente exige | Falla al tocarlo |
 | `react-native-vision-camera` sin `CAMERA` en `AndroidManifest.xml` o sin su clave en `Info.plist` | Android niega el acceso; iOS cierra la app |
 | `process.env.API_URL` en React Native, o sin `EXPO_PUBLIC_` en Expo | En el teléfono vale `undefined` |
 | `app.get('/:id')` escrita antes que `app.get('/me')` | `/me` nunca se ejecuta |
@@ -447,6 +477,10 @@ Nivel por defecto: `error`. Compila y se ve bien, pero al usarlo no funciona. Es
 | Código o variables del servidor en un componente de cliente de Next.js | La página falla o el valor es `undefined` |
 | `export default async function` en un componente con `'use client'` | React no puede mostrarlo |
 | Un componente con `onClick` en Astro sin `client:*` | Se ve, pero no responde |
+| `<button onClick={…}>` en un archivo `.astro` | Astro no lo envía al navegador |
+| Una clase de NestJS que pide un servicio que su módulo no tiene | La API no arranca |
+| `<form onSubmit={guardar}>` sin `preventDefault()` | La página se recarga y se pierde lo escrito |
+| `<Image source={{ uri }} />` sin tamaño en React Native | La imagen no se ve |
 
 Las pantallas se siguen entre archivos, también con la API estática de React Navigation. Si algún nombre solo se conoce al ejecutar, la regla calla en lugar de adivinar. Con Expo Router no revisa direcciones.
 
@@ -475,6 +509,8 @@ Nivel por defecto: `warning`. Controles que se ven terminados y no hacen nada:
 <button>Guardar</button>                                              // ✖ sin acción
 ```
 
+También `onPress={() => navigation.goBack}`, que nombra la función sin llamarla, un componente que recibe `onPress` y no lo usa, y un campo con `value` donde nada guarda lo que se escribe.
+
 Acepta los desactivados, los que reciben sus props de fuera, los que están en un formulario y los que explican con un comentario por qué están vacíos.
 
 Un botón que le avisa a la persona («Próximamente») se queda como aviso y no te impide publicar: puede ser a propósito.
@@ -501,7 +537,7 @@ Todas son `warning` por defecto. Las propias de React Native no se ejecutan en p
 |---|---|
 | `memory-leak` | Temporizadores, suscripciones o `Animated.loop()` en un `useEffect` que no se limpian al desmontar |
 | `render-bottleneck` | `value={{…}}` en un Provider sin `useMemo`, `.filter().map()` dentro del JSX, animaciones sin `useNativeDriver`, `console.log` en producción, páginas de Astro que cargan todas sus islas con `client:load` y [estado derivado](#estado-derivado) |
-| `runtime-safety` | `JSON.parse()` sin `try/catch`, `catch {}` y `.catch(() => {})` vacíos, `fetch` sin comprobar `res.ok`, respuestas viejas que pisan a las nuevas, cargas que no terminan, `.sort()` sobre el estado y tokens en `AsyncStorage` |
+| `runtime-safety` | `JSON.parse()` sin `try/catch`, `catch {}` y `.catch(() => {})` vacíos, `fetch` sin comprobar `res.ok`, respuestas viejas que pisan a las nuevas, cargas que no terminan, `.sort()` sobre el estado, tokens en `AsyncStorage` y claves escritas en el código: las de formato conocido, las que su nombre delata y las direcciones de base de datos con contraseña |
 | `scrollview-map` | Listas dinámicas con `.map()` dentro de un `ScrollView` |
 | `flatlist-performance` | `FlatList` sin `keyExtractor`, con `renderItem` creado en línea o dentro de un `ScrollView` |
 | `component-size` | Componentes o hooks que pasan del límite de líneas |

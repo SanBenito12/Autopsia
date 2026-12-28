@@ -7,7 +7,7 @@ import { ScanProjectOptions } from '../application/scan';
 import { printProgress } from '../presentation/progress-report';
 import { printReady } from '../presentation/verify-report';
 import { t } from '../shared/i18n';
-import { RUN } from '../shared/i18n/command';
+import { quoted, RUN } from '../shared/i18n/command';
 import { writeJson } from './output';
 import { withProjectOptions } from './scan-command';
 
@@ -76,9 +76,9 @@ async function runReady(root: string, { config, tsconfig, output, timeout }: Pro
   if (!Number.isInteger(timeoutSeconds) || timeoutSeconds <= 0) return reject(t('cli.invalidTimeout'));
   console.log(chalk.gray(t('verify.running', { p0: root })));
   const report = await verifyProject(root, { config, tsconfig, timeoutSeconds, release: true });
-  printReady(report);
+  printReady(report, root === process.cwd() ? '' : ` ${quoted(root)}`);
   if (output) writeJson(output, report);
-  // Un aviso de seguridad sin mirar no hace fallar ningún paso, pero tampoco permite decir «Listo»
+  // Un posible fallo sin mirar no hace fallar ningún paso, pero tampoco permite decir «Listo»
   return report.judgement?.state === 'ready' ? 0 : 1;
 }
 

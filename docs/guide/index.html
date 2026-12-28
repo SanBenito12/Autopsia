@@ -79,9 +79,9 @@
 <p>Creates the GitHub Actions workflow. Each pull request gets new errors on the line that causes them. See <a href="ci.html">CI</a> for details.</p>
 <h2 id="what-the-results-mean"><a href="#what-the-results-mean">What the results mean</a></h2>
 <ul>
-<li><strong>Ready, not ready or not checked.</strong> The answer. &quot;Ready&quot; only appears after <code>ready</code>.</li>
+<li><strong>Ready, not ready, needs review or not checked.</strong> The answer. &quot;Ready&quot; only appears after <code>ready</code>.</li>
 <li><strong>Block the release.</strong> They fail for sure, expose something or skip the layers you declared.</li>
-<li><strong>Need your eyes.</strong> Security warnings that depend on your case.</li>
+<li><strong>Need your eyes.</strong> Possible bugs that depend on your case. They hold back &quot;Ready&quot; until you fix them or accept them one by one.</li>
 <li><strong>Can wait.</strong> Possible improvements: they do not change the answer.</li>
 <li><strong>Parts of the code nobody read.</strong> An import that cannot be found or a tsconfig that does not load. Installing the dependencies is often enough; <code>npx github:SanBenito12/Autopsia doctor</code> says which ones.</li>
 </ul>

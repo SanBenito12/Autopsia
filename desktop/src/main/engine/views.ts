@@ -1,8 +1,8 @@
 import {
-  affectedByLayer, analysisCoveragePercent, blindSpotsOf, blocks, DoctorIssue, DoctorReport, fingerprintOf, format, isWorthShowing, judge,
-  loadBaseline, present, Proof, ReleaseReport, ScanResult, ScanSuccess, titleOf, VerifyReport, VerifyStep, Violation, violationEdges,
+  acceptedOf, affectedByLayer, analysisCoveragePercent, blindSpotsOf, blocks, codeStep, DoctorIssue, DoctorReport, fingerprintOf, format, judge,
+  loadBaseline, needsReview, present, Proof, ReleaseReport, ScanResult, ScanSuccess, titleOf, VerifyReport, Violation, violationEdges,
 } from '@core/api';
-import type { CheckView, DoctorIssueView, DoctorView, Lang, ReadyView, ReleaseView, ScanFail, ScanOk, Titles, VerdictView } from '../../shared/types';
+import type { DoctorIssueView, DoctorView, Lang, ReadyView, ReleaseView, ScanFail, ScanOk, Titles, VerdictView } from '../../shared/types';
 
 /** Lo que la interfaz recibe ya viene en el idioma pedido: solo tiene que mostrarlo. */
 const translate = (violations: Violation[], lang: Lang): Violation[] => violations.map((violation) => present(violation, lang));
@@ -29,14 +29,17 @@ const verdictView = (result: ScanResult, proofs?: Proof[]): VerdictView => {
   return { state, counts, failed, missing, blindSpots: blindSpotsOf(result).length };
 };
 
-export function scanView({ result, configPath, proposal }: ScanSuccess, lang: Lang, durationMs: number): ScanOk {
+export function scanView({ result, configPath, proposal }: ScanSuccess, lang: Lang, durationMs: number, fingerprint = fingerprintOf(result.root)): ScanOk {
+  const accepted = acceptedOf(result).length;
   return {
     ok: true,
     result: presentResult(result, lang),
     verdict: verdictView(result),
+    code: codeStep(result),
+    limits: accepted > 0 ? [format('limit.tolerated', { p0: accepted }, lang)] : [],
     titles: titlesOf([...result.violations, ...(result.tolerated ?? [])], lang),
     strengths: (result.strengths ?? []).map(({ code, params }) => format(code, params, lang)),
-    fingerprint: fingerprintOf(result.root),
+    fingerprint,
     configPath,
     ...(proposal && { proposal }),
     edges: violationEdges(result),
@@ -51,16 +54,16 @@ export const failView = (error: ScanFail['error'], lang: Lang): ScanFail => ({
   ok: false, error: { ...error, message: error.message.trim(), issues: error.issues?.map((issue) => present(issue, lang)) },
 });
 
-export const checkView = ({ id, status, detail, output }: VerifyStep): CheckView => ({ id, status, detail, ...(output && { output }) });
 
 export function readyView({ steps, judgement, limits, source }: VerifyReport, fingerprint: string, lang: Lang): ReadyView {
   return {
     fingerprint,
     finishedAt: new Date().toISOString(),
-    checks: steps.filter(isWorthShowing).map(checkView),
-    limits: limits.map(({ code, params }) => format(code, params, lang)),
+    checks: steps,
+    // Lo aceptado puede cambiar después sin repetir nada: viene con el análisis
+    limits: limits.filter(({ code }) => code !== 'limit.tolerated').map(({ code, params }) => format(code, params, lang)),
     ...(source && { source }),
-    ...(judgement && { state: judgement.state, failed: judgement.failed, missing: judgement.missing }),
+    ...(judgement && { state: judgement.state }),
   };
 }
 
@@ -82,6 +85,7 @@ export function doctorView(report: DoctorReport, lang: Lang): DoctorView {
 export function releaseView(report: ReleaseReport, branches: string[], lang: Lang): ReleaseView {
   const { from, to, state, conflicts, added, resolved, incoming, missing, isBehind, isEmpty, preparation, steps, daysSinceFetch } = report;
   const blocking = added.filter(blocks);
+  const review = added.filter(needsReview).length;
   const params = { p0: from.name, p1: to.name, p2: conflicts.length, p3: blocking.length };
   return {
     from: from.name, to: to.name, branches, state, isEmpty, resolved, incoming, preparation, conflicts,
@@ -89,7 +93,8 @@ export function releaseView(report: ReleaseReport, branches: string[], lang: Lan
     missing: isBehind ? missing : [],
     onlyMerges: !isBehind && !isEmpty && missing.length > 0,
     blocking: translate(blocking, lang),
-    review: added.length - blocking.length,
+    review,
+    later: added.length - blocking.length - review,
     ...(daysSinceFetch !== undefined && { daysSinceFetch }),
     steps: steps.map(({ code, params: values, commands, link }) => ({ text: format(code, values, lang), commands, ...(link && { link }) })),
   };

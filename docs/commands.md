@@ -14,7 +14,7 @@ Run them all from your project's folder with `npx github:SanBenito12/Autopsia`. 
 | `autopsia release` | What is missing to get from your branch to production |
 | `autopsia view` | Opens the web report with the map of your project |
 | `autopsia watch` | Checks again every time you save a file |
-| `autopsia accept` | Accepts today's findings: only new ones will fail |
+| `autopsia accept` | Accepts today's findings: only new ones will fail. `--only src/api.ts:44` accepts just what you reviewed |
 | `autopsia compare before.json` | Shows what changed since an earlier report |
 | `autopsia progress` | Measures how much is really done |
 
@@ -99,7 +99,7 @@ The percentage tells how much of the plan is proven. If something is not in the 
 
 ## Is everything ready? `autopsia ready`
 
-Puts the analysis, types, lint, tests and build into one answer: ready, not ready or not checked. It is explained in [Ready for production?](publish.md), together with `autopsia release`.
+Puts the analysis, types, lint, tests and build into one answer: ready, not ready, needs review or not checked. It is explained in [Ready for production?](publish.md), together with `autopsia release`.
 
 ## Are your tests useful? `autopsia tests`
 

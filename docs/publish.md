@@ -2,13 +2,14 @@
 
 English · [Español](publish.es.md)
 
-Autopsia answers one question: can you publish? There are three answers.
+Autopsia answers one question: can you publish? There are four answers.
 
 | Answer | What it means |
 |---|---|
 | **Ready for production** | Everything on the list passed on that exact commit |
 | **Not ready** | Something fails. What to fix first is at the top |
-| **Not checked** | Nothing fails, but part of it is unproven: the tests have not run, some code could not be read, or a security warning is waiting for you |
+| **Needs review** | Nothing fails for sure, but there are possible bugs nobody has looked at yet |
+| **Not checked** | Nothing fails, but part of it is unproven: the tests have not run or some code could not be read |
 
 "Ready" does not mean there are no bugs: no tool can promise that.
 
@@ -42,12 +43,12 @@ npx github:SanBenito12/Autopsia ready
 | Check | What it uses |
 |---|---|
 | Code | Autopsia's [rules](rules.md) |
-| Types, lint and tests | Your scripts. A test command that passes with no tests, or with tests that check nothing, does not count |
+| Types, lint and tests | Your scripts or, without them, the TypeScript, `astro check`, Vitest or Jest you have installed. Tests run on their own, after the rest. A test command that passes with no tests, or with tests that check nothing, does not count |
 | Build | `android/gradlew assembleRelease` or your `build` script. Only once nothing before it fails |
 | Screens (optional) | Your `test:e2e` script, or [Maestro](https://maestro.dev) if there is a `.maestro` folder and an open emulator |
 | Plan (optional) | [`autopsia.plan.json`](commands.md#how-much-is-left-autopsia-progress), at 100% |
 
-An API in TypeScript may not need a build; an app with screens does. Anything that could not be checked is reported as pending, never as passed. It runs code from your project: use it only on projects you trust.
+An API in TypeScript may not need a build; an app with screens does. Anything that could not be checked is reported as pending, never as passed. If what is missing belongs to your computer (the dependencies, the Prisma client, a variable or the database), it says so with the command that solves it instead of blaming your code. It runs code from your project: use it only on projects you trust.
 
 ## What stops a release
 
@@ -56,14 +57,24 @@ Each finding says how certain it is:
 | Certainty | What happens |
 |---|---|
 | Confirmed | It fails for sure or exposes something. **It stops the release** |
-| Probable | Usually a bug. If it is about security, you must look at it before publishing; otherwise it can wait |
+| Probable | Usually a bug. **It holds back "Ready"** until you fix it or say it is fine |
 | Suggestion | It works, but could be better. It can wait |
 
 Any import that skips the layers you declared stops the release. If you have not declared any, Autopsia uses the ones it sees in your folders only as suggestions and checks the rest: bugs, security and cycles. You do not need Clean Architecture.
 
 Accepting today's findings with `accept` lets you keep working. A secret written in the code, a button that does nothing or a build signed with the debug key stop the release even if you accepted them.
 
-Is a finding not a problem? Write the reason above the line and it stops counting:
+A circle between files that works today and a test that proves nothing are probable too, but they can wait: they are not a bug in the app.
+
+Did you look at a possible bug and it is fine? Accept only that one. In the app, with the **I checked it, it is fine** button; in the terminal:
+
+```bash
+npx github:SanBenito12/Autopsia accept --only src/api.ts:44
+```
+
+It is saved in `autopsia-baseline.json`, so your team sees it too. It stays visible and you can count it again.
+
+If you prefer to leave the reason in the code, write it above the line:
 
 ```ts
 // autopsia-ignore-next-line bug-risk -- the form shows the error

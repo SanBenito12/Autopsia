@@ -1,5 +1,5 @@
 import { CallExpression, JsxAttribute, Node, SourceFile, SyntaxKind } from 'ts-morph';
-import { Fact, nodesOf, shorten } from './ast';
+import { calleeOf, Fact, nodesOf, shorten } from './ast';
 
 const SENSITIVE_KEY = /token|refresh|password|secret|jwt|credential/i;
 const SANITIZED = /sanitiz|purify|escapeHtml/i;
@@ -90,7 +90,7 @@ const CALL_CHECKS: CallCheck[] = [
 
 function checkCalls(sf: SourceFile, report: Report): void {
   for (const call of nodesOf(sf, SyntaxKind.CallExpression)) {
-    const callee = call.getExpression().getText();
+    const callee = calleeOf(call);
     for (const check of CALL_CHECKS) {
       const offender = check.callee.test(callee) ? check.offender(call) : undefined;
       if (offender) report(check.kind, call, offender);

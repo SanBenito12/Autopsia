@@ -1,11 +1,11 @@
 import { blocks } from '../../domain/confidence';
-import { Limit } from '../../domain/verdict';
+import { acceptedOf, Limit } from '../../domain/verdict';
 import { t } from '../../shared/i18n';
 import { Ports } from '../ports';
 import { PLAN_FILE, progressOf } from '../progress';
 import { ScanOutcome, ScanSuccess } from '../scan';
 import { findReleaseTools, ReleaseTools } from './commands';
-import type { RunStep, StepId, VerifyStep } from './index';
+import type { RunStep, StepId, VerifyOptions, VerifyStep } from './index';
 
 const UNFINISHED = new Set(['unfinished', 'release-ready']);
 /** El equipo no tiene con qué compilar: no dice nada malo del proyecto. */
@@ -38,6 +38,7 @@ interface ReleaseContext {
   /** Comprobaciones que ya se hicieron */
   basic: VerifyStep[];
   run: RunStep;
+  options: Pick<VerifyOptions, 'known' | 'only' | 'isAutomatic'>;
 }
 
 export interface ReleaseEvidence {
@@ -62,7 +63,7 @@ async function flowsStep({ flows, hasScreens }: ReleaseTools, run: RunStep): Pro
 /** Lo que conviene saber aunque salga «Listo». */
 function limitsOf({ hasIos, hasScreens }: ReleaseTools, steps: VerifyStep[], scan: ScanOutcome): Limit[] {
   const passed = (id: VerifyStep['id']): boolean => steps.some((step) => step.id === id && step.status === 'passed');
-  const tolerated = scan.ok ? scan.result.tolerated?.length ?? 0 : 0;
+  const tolerated = scan.ok ? acceptedOf(scan.result).length : 0;
   const unread = scan.ok ? scan.result.configWarnings?.find(({ diagnostic }) => diagnostic?.message.code === 'smell.skippedJs')?.diagnostic?.message.params.p0 : undefined;
   return [
     ...(passed('tests') ? [{ code: 'limit.logic' as const, params: {} }] : []),
@@ -75,11 +76,14 @@ function limitsOf({ hasIos, hasScreens }: ReleaseTools, steps: VerifyStep[], sca
 }
 
 /** Compilar y recorrer la app tarda: solo se hace cuando lo demás ya no falla. */
-export async function releaseSteps(ports: Ports, { root, scan, basic, run }: ReleaseContext): Promise<ReleaseEvidence> {
+export async function releaseSteps(ports: Ports, { root, scan, basic, run, options }: ReleaseContext): Promise<ReleaseEvidence> {
   const tools = findReleaseTools(ports.openFolder(root));
   const known = scan.ok ? [finishStep(scan), planStep(ports, scan)] : [skipped('finish'), skipped('plan')];
   const limits = limitsOf(tools, basic, scan);
-  if ([...basic, ...known].some((step) => step.status === 'failed')) return { steps: [...known, skipped('build')], limits };
+  const isAsked = options.only !== undefined || options.known?.some(({ id }) => id === 'build');
+  if (!isAsked && [...basic, ...known].some((step) => step.status === 'failed')) return { steps: [...known, skipped('build')], limits };
+  // Compilar Android ocupa el equipo varios minutos: que lo decida la persona
+  if (!isAsked && options.isAutomatic && tools.build.some(({ folder }) => folder === 'android')) return { steps: [...known, { id: 'build', status: 'missing', detail: t('verify.buildOnRequest'), isOnRequest: true }], limits };
   const built = await buildStep(tools, run);
   if (built.status !== 'passed' && built.status !== 'not-applicable') return { steps: [...known, built], limits };
   const flows = await flowsStep(tools, run);
