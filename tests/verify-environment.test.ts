@@ -3,6 +3,8 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { VerifyOptions, verifyProject, VerifyStep } from '../src/api';
+import { installCommand } from '../src/application/verify/packages';
+import { openFolder } from '../src/infrastructure/project-folder';
 
 const OK = 'node -e ""';
 let root: string;
@@ -39,8 +41,18 @@ describe('lo que falta en el equipo no es culpa del código', () => {
     });
     expect(await step('types')).toMatchObject({ status: 'missing', remedy: { kind: 'prisma', command: { label: 'npx prisma generate', program: 'node' } } });
     fs.rmSync(path.join(root, 'node_modules'), { recursive: true });
-    write({ 'pnpm-lock.yaml': '' });
-    expect((await step('types')).remedy).toEqual({ kind: 'install', command: { label: 'pnpm install --frozen-lockfile', program: 'pnpm', args: ['install', '--frozen-lockfile'] } });
+    write({ 'package-lock.json': '{}' });
+    expect((await step('types')).remedy).toEqual({ kind: 'install', command: { label: 'npm ci', program: 'npm', args: ['ci'] } });
+  });
+
+  it.each([
+    ['pnpm-lock.yaml', {}, 'pnpm install --frozen-lockfile'],
+    ['yarn.lock', {}, 'yarn install --frozen-lockfile'],
+    ['yarn.lock', { '.yarnrc.yml': '' }, 'yarn install --immutable'],
+    ['bun.lock', {}, 'bun install --frozen-lockfile'],
+  ])('con %s y %o instala con «%s», sin tocar el archivo de bloqueo', (lockfile, others, label) => {
+    write({ 'package.json': manifest({}), [lockfile]: '', ...others });
+    expect(installCommand(openFolder(root)).label).toBe(label);
   });
 
   it('reconoce el cliente que Prisma deja en una carpeta elegida', async () => {

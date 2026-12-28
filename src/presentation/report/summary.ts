@@ -2,7 +2,7 @@ import chalk from 'chalk';
 import { blindSpotsOf, FindingGroup, judge, Proof, Todo, todosOf, Verdict, VerdictState } from '../../domain/verdict';
 import { AnalysisIssue, ScanResult, Violation } from '../../domain/types';
 import { MessageKey, present, t, titleOf } from '../../shared/i18n';
-import { RUN } from '../../shared/i18n/command';
+import { quoted, RUN } from '../../shared/i18n/command';
 import { checkName, Judged, reasonText, sourceText, stackText } from '../verdict-text';
 import { locationOf, Paint } from './style';
 
@@ -60,7 +60,10 @@ function blindLines(issues: AnalysisIssue[]): string[] {
 /** Mirar un aviso y decir que está bien tiene que ser igual de fácil que arreglarlo. */
 function acceptLines(groups: FindingGroup[], place: string): string[] {
   const group = groups.find(({ weight }) => weight === 'review');
-  return group ? [`  ${t('todo.accept')} ${chalk.cyan(`${RUN} accept${place} --only ${locationOf(group.violations[0])}`)}`] : [];
+  if (!group) return [];
+  // Con `/` también vale en Windows, y no se rompe al pegarlo en Git Bash
+  const target = quoted(locationOf(group.violations[0]).replace(/\\/g, '/'));
+  return [`  ${t('todo.accept')} ${chalk.cyan(`${RUN} accept${place} --only ${target}`)}`];
 }
 
 /** Hasta tres cosas que arreglar primero; de lo que puede esperar, solo cuánto hay. */

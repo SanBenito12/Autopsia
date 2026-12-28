@@ -8,7 +8,7 @@ import { printGitHubAnnotations } from '../presentation/github';
 import { printComparison, printReport } from '../presentation/report';
 import { sarifReport } from '../presentation/sarif';
 import { present, t } from '../shared/i18n';
-import { RUN } from '../shared/i18n/command';
+import { quoted, RUN } from '../shared/i18n/command';
 import { openReport, VERSION, writeGitHubSummary, writeHtml, writeJson, writeStdout } from './output';
 import { proposalNotice } from './proposal';
 
@@ -59,7 +59,7 @@ function previousReport(file: string | undefined): { report?: ScanResult; error?
 }
 
 /** La carpeta tal como se escribió, para que los comandos sugeridos se puedan copiar. */
-const placeOf = (scanPath: string): string => scanPath === '.' ? '' : ` ${scanPath}`;
+const placeOf = (scanPath: string): string => scanPath === '.' ? '' : ` ${quoted(scanPath)}`;
 
 export function printScanError({ code, message, issues = [] }: ScanError, scanPath: string): void {
   if (code === 'invalid-config') {
