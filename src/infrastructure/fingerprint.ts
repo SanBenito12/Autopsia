@@ -13,7 +13,7 @@ function settingsOf(root: string): string[] {
 
 function digest(root: string, files: string[]): string {
   const hash = createHash('sha256');
-  for (const file of files.sort()) {
+  for (const file of [...files].sort()) {
     hash.update(`${file}\0`);
     // Un archivo borrado mientras se lee ya hace distinto el resumen
     hash.update(fs.existsSync(path.join(root, file)) ? fs.readFileSync(path.join(root, file)) : '');
