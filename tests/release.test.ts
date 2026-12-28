@@ -30,6 +30,7 @@ function report(options = {}): ReleaseReport {
   if (!outcome.ok) throw new Error(outcome.error);
   return outcome.report;
 }
+const filesOf = (list: { file: string }[]): string[] => list.map(({ file }) => file.replace(/\\/g, '/'));
 const steps = (result: ReleaseReport) => result.steps.map(({ code }) => code.slice('release.step.'.length));
 
 const API = (...routes: string[]) => `import { Hono } from 'hono';\nconst app = new Hono();\n${routes.map((route) => `app.get('${route}', (c) => c.text('ok'));\n`).join('')}export default app;\n`;
@@ -71,7 +72,7 @@ describe('de development a producción', () => {
     commit('Otro igual', { 'src/other.ts': "export const other = process.env.JWT_SECRET || 'secret';\n" });
     const result = report();
     expect(result.state).toBe('problems');
-    expect(result.added.map(({ file }) => file)).toEqual(['src/token.ts']);
+    expect(filesOf(result.added)).toEqual(['src/token.ts']);
     expect(steps(result)).toContain('fix');
   });
 
@@ -176,7 +177,7 @@ describe('en GitHub', () => {
     commit('Otro más', { 'src/other.ts': "export const other = process.env.JWT_SECRET || 'secret';\n" });
     const outcome = scanProject(root, { detect: true, known: problemsIn(root, 'staging') });
     if (!outcome.ok) throw new Error(outcome.error.message);
-    const secrets = (list = outcome.result.violations) => list.filter(({ rule }) => rule === 'security').map(({ file }) => file);
+    const secrets = (list = outcome.result.violations) => filesOf(list.filter(({ rule }) => rule === 'security'));
     expect(secrets()).toEqual(['src/other.ts']);
     expect(secrets(outcome.result.tolerated)).toEqual(['src/token.ts']);
     expect(problemsIn(root, 'nada')).toBeUndefined();
