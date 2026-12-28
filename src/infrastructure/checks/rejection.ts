@@ -23,6 +23,13 @@ function rethrows(handler: Node | undefined): boolean {
   return throws;
 }
 
+/** `.finally(() => setBusy(null))` sin los tipos de la librería instalados: no saber qué devuelve no es indicio de que falle. */
+function isUntypedCleanup(method: string, handler: Node | undefined): boolean {
+  if (method !== 'finally' || !Node.isArrowFunction(handler)) return false;
+  const body = handler.getBody();
+  return !Node.isBlock(body) && !Node.isAwaitExpression(body) && body.getType().isAny();
+}
+
 function chainIsSafe(call: CallExpression, seen: Seen): boolean | undefined {
   const callee = call.getExpression();
   if (!Node.isPropertyAccessExpression(callee)) return undefined;
@@ -32,7 +39,8 @@ function chainIsSafe(call: CallExpression, seen: Seen): boolean | undefined {
   if (method === 'then' && second) return !rethrows(second);
   if (method !== 'then' && method !== 'finally') return SELF_CONTAINED.has(method) ? true : undefined;
   const followUp = unwrap(first);
-  return neverRejects(callee.getExpression(), seen) && (!followUp || !isFunctionNode(followUp) || functionNeverRejects(followUp, seen));
+  if (!neverRejects(callee.getExpression(), seen)) return false;
+  return !followUp || !isFunctionNode(followUp) || isUntypedCleanup(method, followUp) || functionNeverRejects(followUp, seen);
 }
 
 /** `Promise.allSettled` no falla nunca; `Promise.all`, solo si no falla ninguna. */
