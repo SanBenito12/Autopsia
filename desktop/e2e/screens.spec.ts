@@ -14,12 +14,19 @@ async function problemsIn(page: Page): Promise<string[]> {
 
 /** Nada debe salirse por un lado ni quedar cortado sin aviso. */
 const overflowing = (page: Page): Promise<string[]> => page.evaluate(() =>
-  [...document.querySelectorAll<HTMLElement>('.view, .page, .titlebar, .project, .tabs, .sidebar, .list-pane, .detail')]
+  [...document.querySelectorAll<HTMLElement>('.view, .page, .titlebar, .project, .tabs, .sidebar, .list-pane, .detail, .branch-panel, .branch-list')]
     .filter((element) => element.scrollWidth > element.clientWidth + 1)
     .map((element) => `${element.className}: ${element.scrollWidth} > ${element.clientWidth}`));
 
 const SCREENS: [string, (page: Page) => Promise<void>][] = [
   ['Resumen', async (page) => { await page.locator('[data-tour=tab-summary]').click(); await expect(page.locator('.verdict')).toBeVisible(); }],
+  ['Latido abierto', async (page) => { await page.locator('.beat button').nth(1).click(); await expect(page.locator('.check-panel')).toBeVisible(); }],
+  ['Ramas', async (page) => {
+    if (await page.locator('.branch-button').count() === 0) return;
+    await page.locator('.branch-button').click();
+    await page.locator('.branch-row').last().click();
+    await expect(page.locator('.branch-panel')).toBeVisible();
+  }],
   ['Hallazgos', async (page) => { await page.locator('[data-tour=tab-findings]').click(); await page.locator('.finding').first().click(); await expect(page.locator('.detail h2')).toBeVisible(); }],
   ['Publicar', async (page) => { await page.locator('[data-tour=tab-publish]').click(); await expect(page.locator('.publish .headline, .publish .state h2')).toBeVisible({ timeout: 60_000 }); }],
   ['Mapa', async (page) => { await page.locator('[data-tour=tab-map]').click(); await expect(page.locator('.graph-view > svg')).toBeVisible(); }],
@@ -30,12 +37,13 @@ const visit = async (opened: Opened, check: (screen: string) => Promise<void>): 
   for (const [screen, go] of SCREENS) {
     await go(opened.page);
     await check(screen);
+    await opened.page.keyboard.press('Escape');
   }
 };
 
 for (const colorScheme of ['dark', 'light'] as const) {
   test(`cada pantalla se lee y se usa sin barreras (${colorScheme})`, async ({ folder, open }) => {
-    const opened = await open({ project: faulty(folder) });
+    const opened = await open({ project: branched(folder) });
     await opened.page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     await visit(opened, async (screen) => { expect.soft(await problemsIn(opened.page), screen).toEqual([]); });
   });

@@ -1,6 +1,7 @@
 import type { CheckView, ProofId, ProofStatus } from '@shared/types';
 import { useApp } from '../lib/app-context';
 import { CHECK_LABELS } from '../lib/judgement';
+import { Icon } from './Icon';
 
 type BeatStatus = ProofStatus | 'running';
 
@@ -24,16 +25,25 @@ export interface Beat {
 
 export const beatsOf = (checks: CheckView[]): Beat[] => checks.map(({ id, status }) => ({ id, status }));
 
-/** El pulso del proyecto: un latido por cada comprobación que pasó y línea plana donde no se sabe nada. */
-export function Pulse({ beats }: { beats: Beat[] }) {
+interface Props {
+  beats: Beat[];
+  /** Latido abierto */
+  selected: ProofId | null;
+  onSelect: (id: ProofId | null) => void;
+}
+
+/** El pulso del proyecto: un latido por cada comprobación que pasó y línea plana donde no se sabe nada. Cada uno se abre para ver por qué. */
+export function Pulse({ beats, selected, onSelect }: Props) {
   const { t } = useApp();
   return (
     <ul className="pulse" data-tour="checks" aria-label={t('checksTitle')}>
       {beats.map(({ id, status }) => (
         <li key={id} className={`beat ${status}`}>
           <svg key={status} viewBox="0 0 120 44" preserveAspectRatio="none" aria-hidden="true"><path d={TRACES[status]} /></svg>
-          <span className="beat-name">{t(CHECK_LABELS[id])}</span>
-          <span className="beat-status">{t(STATUS_TEXT[status])}</span>
+          <button aria-expanded={selected === id} aria-controls={selected === id ? 'check-panel' : undefined} onClick={() => onSelect(selected === id ? null : id)}>
+            <span className="beat-name">{t(CHECK_LABELS[id])}</span>
+            <span className="beat-status">{t(STATUS_TEXT[status])}<Icon name="chevron" /></span>
+          </button>
         </li>
       ))}
     </ul>

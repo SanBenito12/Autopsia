@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { Lang, MenuCommand, Tab } from '@shared/types';
+import type { Lang, MenuCommand, ProofId, Tab } from '@shared/types';
 import { Sidebar } from './components/Sidebar';
 import { Toasts, useToasts } from './components/Toasts';
 import { useFolderDrop } from './hooks/useFolderDrop';
@@ -35,7 +35,7 @@ function useFirstTour(hasResults: boolean, t: AppContext['t']): void {
 }
 
 /** Vuelve a analizar cuando se guarda un archivo; si ya hay un análisis en marcha, espera a que acabe. */
-function useWatch({ root, watching, loading }: Project, rescan: () => void, { t, toast }: AppContext): void {
+function useWatch({ root, watching, loading, viewing }: Project, rescan: () => void, { t, toast }: AppContext): void {
   const isPending = useRef(false);
   useEffect(() => { isPending.current = false; }, [root, watching]);
   useEffect(() => {
@@ -44,11 +44,11 @@ function useWatch({ root, watching, loading }: Project, rescan: () => void, { t,
     rescan();
   }, [loading, rescan]);
   useEffect(() => api.onWatchChange((file, target) => {
-    if (target !== root || !watching) return;
+    if (target !== root || !watching || viewing) return;
     toast(t('changed', file));
     if (loading) isPending.current = true;
     else rescan();
-  }), [toast, t, rescan, loading, watching, root]);
+  }), [toast, t, rescan, loading, watching, viewing, root]);
 }
 
 function useAppContext(lang: Lang, toast: AppContext['toast']): AppContext {
@@ -60,7 +60,7 @@ function useAppContext(lang: Lang, toast: AppContext['toast']): AppContext {
 
 /** Lo que se puede hacer con el proyecto abierto desde la ventana o desde el menú. */
 function useActions(project: Project, { lang, t, toast, report }: AppContext, setTab: (tab: Tab) => void) {
-  const { root, open, runScan, toggleWatch, checkAll } = project;
+  const { root, open, rescan: analyze, toggleWatch, checkAll, autoCheck, setAutoCheck } = project;
   const openProject = useCallback((target: string) => {
     setTab('summary');
     open(target).catch(report);
@@ -68,8 +68,9 @@ function useActions(project: Project, { lang, t, toast, report }: AppContext, se
   const pick = useCallback(() => {
     api.pickFolder(lang).then((folder) => { if (folder) openProject(folder); }).catch(report);
   }, [openProject, lang, report]);
-  const rescan = useCallback(() => { if (root) runScan(root).catch(report); }, [root, runScan, report]);
+  const rescan = useCallback(() => { analyze().catch(report); }, [analyze, report]);
   const switchWatch = useCallback(() => { toggleWatch().catch(report); }, [toggleWatch, report]);
+  const switchAutoCheck = useCallback(() => { setAutoCheck(!autoCheck).catch(report); }, [autoCheck, setAutoCheck, report]);
   const exportAs = useCallback((kind: 'html' | 'json') => {
     if (!root) return;
     const save = kind === 'html' ? api.exportHtml : api.exportJson;
@@ -79,14 +80,14 @@ function useActions(project: Project, { lang, t, toast, report }: AppContext, se
       if (file) toast(t('saved', basename(file)), 'ok', { label: t('reveal'), run: () => { api.revealInFinder(file).catch(report); } });
     }).catch(report);
   }, [root, lang, t, toast, report]);
-  const runAll = useCallback(() => {
+  const runCheck = useCallback((only?: ProofId) => {
     const name = basename(root ?? '');
-    checkAll().then((view) => {
+    checkAll(only).then((view) => {
       if (view && !view.fingerprint) toast(t('readyChanged'), 'err');
-      else if (view?.state) toast(t('readyDone', name, t(VERDICT_TEXTS[view.state]).toLowerCase()));
+      else if (view?.state && !only) toast(t('readyDone', name, t(VERDICT_TEXTS[view.state]).toLowerCase()));
     }).catch(report);
   }, [root, checkAll, t, toast, report]);
-  return { openProject, pick, rescan, switchWatch, exportAs, runAll };
+  return { openProject, pick, rescan, switchWatch, switchAutoCheck, exportAs, runCheck };
 }
 
 export function App() {
@@ -97,7 +98,7 @@ export function App() {
   const { t, report } = context;
   const project = useProject(lang, report);
   const { root, data } = project;
-  const { openProject, pick, rescan, switchWatch, exportAs, runAll } = useActions(project, context, setTab);
+  const { openProject, pick, rescan, switchWatch, switchAutoCheck, exportAs, runCheck } = useActions(project, context, setTab);
 
   useEffect(() => {
     savePreference('lang', lang);
@@ -128,7 +129,7 @@ export function App() {
 
   const changeLang = (next: Lang) => {
     setLang(next);
-    if (root) project.runScan(root, next).catch(report);
+    project.rescan(next).catch(report);
   };
   const rename = (target: string, name: string) => { project.rename(target, name).catch(report); };
 
@@ -143,8 +144,8 @@ export function App() {
           <div className="titlebar drag" />
           {root ? (
             <ProjectView
-              key={root} root={root} project={project} tab={tab} onTab={setTab} onPick={pick} onRescan={rescan} onCheckAll={runAll}
-              actions={{ toggleWatch: switchWatch, exportAs, rename: (name) => rename(root, name) }}
+              key={root} root={root} project={project} tab={tab} onTab={setTab} onPick={pick} onRescan={rescan} onCheck={runCheck}
+              actions={{ toggleWatch: switchWatch, toggleAutoCheck: switchAutoCheck, exportAs, rename: (name) => rename(root, name) }}
             />
           ) : <Welcome onPick={pick} dragging={dragging} />}
           {dragging && root && <div className="drop-overlay">{t('dropHere')}</div>}

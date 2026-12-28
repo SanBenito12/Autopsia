@@ -8,7 +8,8 @@ interface Props {
   data: ScanOk;
   file: string;
   onPick: (file: string) => void;
-  onOpen: (file: string) => void;
+  /** Ausente si el archivo no es el de la carpeta */
+  onOpen?: (file: string) => void;
   onClose: () => void;
 }
 
@@ -29,7 +30,7 @@ export function FileCard({ data: { result, edges }, file, onPick, onOpen, onClos
       <p className="layer-name"><i style={{ background: layerColor(Object.keys(result.filesByLayer), node.layer) }} />{node.layer ?? t('graphUnclassified')}</p>
       <h2>{basename(file)}</h2>
       <p className="hint">{file}</p>
-      <button className="btn primary" onClick={() => onOpen(file)}>{t('openInEditor')}</button>
+      {onOpen && <button className="btn primary" onClick={() => onOpen(file)}>{t('openInEditor')}</button>}
       <h3>{t('problemsHere')}</h3>
       {violations.length === 0 && <p className="hint">{t('noneHere')}</p>}
       <ul>{keyed(violations, (v) => v.message).map(({ key, item }) => <li key={key} className="bad">{item.message}</li>)}</ul>

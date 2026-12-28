@@ -15,10 +15,14 @@ function isInside(root: string, target: string): boolean {
   return !relative.startsWith('..') && !path.isAbsolute(relative);
 }
 
-export function readSnippet(root: string, file: string, line = 1): CodeSnippet | null {
+export function readSnippet(root: string, file: string, line?: number): CodeSnippet | null {
   const target = path.resolve(root, file);
   if (!isInside(root, target) || !fs.statSync(target, { throwIfNoEntry: false })?.isFile()) return null;
-  const lines = fs.readFileSync(target, 'utf-8').split(/\r?\n/);
+  return snippetOf(fs.readFileSync(target, 'utf-8'), line);
+}
+
+export function snippetOf(text: string, line = 1): CodeSnippet {
+  const lines = text.split(/\r?\n/);
   const active = Math.max(1, Math.min(lines.length, line));
   const first = Math.max(1, active - CONTEXT_LINES);
   return {

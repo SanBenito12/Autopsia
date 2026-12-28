@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import type { ScanOk, SourceVersion, Technology } from '@shared/types';
+import type { BranchState, ScanOk, Technology } from '@shared/types';
 import { useApp } from '../lib/app-context';
-import { listed, type T } from '../lib/i18n';
+import { listed } from '../lib/i18n';
 import { api } from '../platform/api';
+import { BranchMenu, type BranchActions } from './BranchMenu';
 import { EditableName } from './EditableName';
 import { Icon } from './Icon';
 import { Popover } from './Popover';
@@ -10,6 +11,7 @@ import { Popover } from './Popover';
 export interface ProjectActions {
   rescan: () => void;
   toggleWatch: () => void;
+  toggleAutoCheck: () => void;
   exportAs: (kind: 'html' | 'json') => void;
   rename: (name: string) => void;
   compare: () => void;
@@ -21,47 +23,49 @@ interface Props {
   data: ScanOk | null;
   isLoading: boolean;
   isWatching: boolean;
+  isAutoCheck: boolean;
+  branches: BranchState | null;
+  /** Rama que se revisa sin cambiarse a ella */
+  viewing: string | null;
+  branchActions: BranchActions;
   actions: ProjectActions;
 }
 
 const MAIN_TECHNOLOGIES = 4;
 
-export const sourceName = ({ branch, commit }: SourceVersion, t: T): string => branch ? t('onBranch', branch, commit) : t('onCommit', commit);
-
 const nameOf = ({ name, version }: Technology): string => version ? `${name} ${version}` : name;
 
-/** Con qué está hecho y qué versión del código se está mirando. */
+/** Con qué está hecho. */
 function About({ data }: { data: ScanOk }) {
-  const { t, lang } = useApp();
-  const { technologies = [], source } = data.result;
+  const { lang } = useApp();
+  const { technologies = [] } = data.result;
   const stack = technologies.slice(0, MAIN_TECHNOLOGIES).map(nameOf);
-  return (
-    <p className="about">
-      {stack.length > 0 && <span title={technologies.map(nameOf).join(', ')}>{listed(stack, lang)}</span>}
-      {source && <span className="version">{sourceName(source, t)}{source.isDirty && `, ${t('unsaved')}`}</span>}
-    </p>
-  );
+  return stack.length > 0 && <p className="about" title={technologies.map(nameOf).join(', ')}>{listed(stack, lang)}</p>;
 }
 
-interface MenuProps extends Pick<Props, 'root' | 'data' | 'isWatching' | 'actions'> {
+interface MenuProps extends Pick<Props, 'root' | 'data' | 'isWatching' | 'isAutoCheck' | 'actions'> {
   close: () => void;
   onRename: () => void;
 }
 
-function ProjectMenu({ root, data, isWatching, actions, close, onRename }: MenuProps) {
+function ProjectMenu({ root, data, isWatching, isAutoCheck, actions, close, onRename }: MenuProps) {
   const { t } = useApp();
+  // Comparar y guardar vuelven a leer la carpeta: no servirían para otra rama
+  const isElsewhere = !data || data.version !== undefined;
+  const toggle = (label: string, isOn: boolean, run: () => void) => (
+    <button role="menuitemcheckbox" aria-checked={isOn} onClick={() => { close(); run(); }}>{label}{isOn && <Icon name="check" />}</button>
+  );
   const item = (label: string, run: () => void, isDisabled = false) => (
     <button role="menuitem" disabled={isDisabled} onClick={() => { close(); run(); }}>{label}</button>
   );
   return (
     <div className="menu" role="menu">
-      <button role="menuitemcheckbox" aria-checked={isWatching} onClick={() => { close(); actions.toggleWatch(); }}>
-        {t('watch')}{isWatching && <Icon name="check" />}
-      </button>
-      {item(t('compare'), actions.compare, !data)}
+      {toggle(t('autoCheck'), isAutoCheck, actions.toggleAutoCheck)}
+      {toggle(t('watch'), isWatching, actions.toggleWatch)}
       <hr />
-      {item(t('exportHtml'), () => actions.exportAs('html'), !data)}
-      {item(t('exportJson'), () => actions.exportAs('json'), !data)}
+      {item(t('compare'), actions.compare, isElsewhere)}
+      {item(t('exportHtml'), () => actions.exportAs('html'), isElsewhere)}
+      {item(t('exportJson'), () => actions.exportAs('json'), isElsewhere)}
       <hr />
       {item(t('rename'), onRename)}
       {item(t('reveal'), () => { void api.revealInFinder(root); })}
@@ -69,7 +73,7 @@ function ProjectMenu({ root, data, isWatching, actions, close, onRename }: MenuP
   );
 }
 
-export function ProjectHeader({ root, name, data, isLoading, isWatching, actions }: Props) {
+export function ProjectHeader({ root, name, data, isLoading, isWatching, isAutoCheck, branches, viewing, branchActions, actions }: Props) {
   const { t } = useApp();
   const [isEditing, setIsEditing] = useState(false);
   return (
@@ -80,9 +84,10 @@ export function ProjectHeader({ root, name, data, isLoading, isWatching, actions
         </h1>
         {data && <About data={data} />}
       </div>
+      {branches && <BranchMenu state={branches} viewing={viewing} actions={branchActions} />}
       <button className="btn" onClick={actions.rescan} disabled={isLoading}><Icon name="refresh" />{t(isLoading ? 'analyzing' : 'analyze')}</button>
       <Popover label={t('more')} className="btn icon-only" trigger={<Icon name="more" />}>
-        {(close) => <ProjectMenu root={root} data={data} isWatching={isWatching} actions={actions} close={close} onRename={() => setIsEditing(true)} />}
+        {(close) => <ProjectMenu root={root} data={data} isWatching={isWatching} isAutoCheck={isAutoCheck} actions={actions} close={close} onRename={() => setIsEditing(true)} />}
       </Popover>
     </header>
   );

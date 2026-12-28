@@ -17,7 +17,9 @@
   .lang button::before { content: attr(lang) / ''; font-size: var(--small); text-transform: uppercase; }
 
   .titlebar.drag { height: var(--space-2); }
-  .project > .btn { width: var(--control); padding: 0; gap: 0; font-size: 0; }
+  .project > .btn, .branch-button { width: var(--control); padding: 0; gap: 0; font-size: 0; }
+  .branch-button .count { display: none; }
+  .branch-panel { width: min(400px, calc(100vw - 52px - 2 * var(--gutter))); }
   .about { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .about span + span { margin-left: var(--space-3); }
   .tab { padding: 0 var(--space-2); }

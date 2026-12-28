@@ -1,4 +1,4 @@
-import { groupFindings, publishingFindings, todosOf as coreTodosOf, type Todo as CoreTodo } from '@core/domain/verdict';
+import { groupFindings, isWorthShowing, publishingFindings, todosOf as coreTodosOf, type Todo as CoreTodo } from '@core/domain/verdict';
 import type { CheckView, FindingGroup, ProofId, ReadyView, ScanOk, VerdictView } from '@shared/types';
 
 /** Lo que se sabe del proyecto ahora mismo: el análisis rápido y, si sigue valiendo, la comprobación completa. */
@@ -20,8 +20,12 @@ function quickChecks({ failed, missing, counts }: VerdictView): CheckView[] {
 export function judgementOf({ verdict, fingerprint }: ScanOk, ready: ReadyView | null): Judgement {
   if (!ready?.state || ready.fingerprint !== fingerprint) return { ...verdict, checks: quickChecks(verdict), limits: [], isComplete: false };
   const { state, failed = [], missing = [], checks, limits } = ready;
-  return { ...verdict, state, failed, missing, checks, limits, isComplete: true };
+  return { ...verdict, state, failed, missing, checks: checks.filter(isWorthShowing), limits, isComplete: true };
 }
+
+/** Todo lo demás pasó y solo queda compilar, que tarda y espera a que la persona lo pida. */
+export const isBuildPending = ({ state, checks, missing, counts }: Judgement): boolean =>
+  state === 'unchecked' && counts.review === 0 && missing.length === 1 && checks.some(({ id, isOnRequest }) => id === missing[0] && isOnRequest === true);
 
 export type Todo = CoreTodo<CheckView> & { key: string };
 

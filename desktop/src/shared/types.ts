@@ -1,9 +1,10 @@
+import type { Branch, BranchState } from '../../../src/domain/branches';
 import type { CommitSummary, Conflict, Preparation, ReleaseState } from '../../../src/domain/release';
 import type { AnalysisIssue, FeatureHealth, ReportComparison, ScanResult, SourceVersion, Technology, Violation } from '../../../src/domain/types';
 import type { FindingGroup, ProofId, ProofStatus, Verdict, VerdictState, Weight } from '../../../src/domain/verdict';
 
 export type {
-  AnalysisIssue, CommitSummary, Conflict, FeatureHealth, FindingGroup, Preparation, ProofId, ProofStatus, ReleaseState,
+  AnalysisIssue, Branch, BranchState, CommitSummary, Conflict, FeatureHealth, FindingGroup, Preparation, ProofId, ProofStatus, ReleaseState,
   ReportComparison, ScanResult, SourceVersion, Technology, VerdictState, Violation, Weight,
 };
 export type Lang = 'es' | 'en';
@@ -19,6 +20,8 @@ export interface RecentProject {
   status: ProjectStatus;
   /** Problemas que impiden publicar */
   newCount?: number;
+  /** Corre sola la comprobación completa. Ausente mientras la persona no la haya pedido nunca: ejecuta los scripts del proyecto. */
+  autoCheck?: boolean;
 }
 
 export interface VerdictView extends Pick<Verdict, 'state' | 'counts' | 'failed' | 'missing'> {
@@ -39,6 +42,8 @@ export interface ScanOk {
   strengths: string[];
   /** Resume el código analizado: sirve para saber si una comprobación sigue valiendo. */
   fingerprint: string;
+  /** Commit que se revisó, si no es el código de la carpeta sino otra rama */
+  version?: string;
   configPath: string;
   /** Capas supuestas, porque el proyecto no tiene configuración */
   proposal?: 'detected' | 'no-layers';
@@ -59,8 +64,22 @@ export interface CheckView {
   id: ProofId;
   status: ProofStatus;
   detail: string;
-  /** Últimas líneas de lo que falló */
+  /** Los primeros errores de lo que falló */
   output?: string;
+  /** Lo que hay que ejecutar en este equipo para poder comprobarlo */
+  remedy?: { kind: RemedyKind; command: { label: string; program: string; args: string[] } };
+  /** Puede correr ya, pero tarda tanto que lo decide la persona */
+  isOnRequest?: boolean;
+}
+export type RemedyKind = 'install' | 'prisma';
+
+export interface CheckOptions {
+  /** Corre solo esta comprobación */
+  only?: ProofId;
+  /** Lo que ya se sabe de este mismo código: no se repite */
+  known?: CheckView[];
+  /** Nadie la pidió ahora mismo: no empieza lo que tarda minutos */
+  isAutomatic?: boolean;
 }
 
 /** Resultado de la revisión completa. */
@@ -68,6 +87,7 @@ export interface ReadyView {
   /** Código para el que vale; vacío si alguien lo cambió mientras se comprobaba. */
   fingerprint: string;
   finishedAt: string;
+  /** Todas, también las que no aplican */
   checks: CheckView[];
   /** Lo que no cubre ni siquiera un «Listo» */
   limits: string[];
@@ -161,11 +181,25 @@ export interface AutopsiaApi {
   pickFolder(lang: Lang): Promise<string | null>;
   scan(root: string, lang: Lang): Promise<EngineResult<ScanResponse>>;
   /** Ejecuta tipos, lint, tests y compilación del proyecto. null si se canceló. */
-  ready(root: string, lang: Lang): Promise<EngineResult<ReadyView | null>>;
+  ready(root: string, options: CheckOptions, lang: Lang): Promise<EngineResult<ReadyView | null>>;
   cancelReady(): Promise<void>;
+  /** Último resultado guardado; null si nunca se comprobó. */
+  savedCheck(root: string): Promise<ReadyView | null>;
+  /** Prepara el equipo: instala las dependencias o genera el cliente de Prisma. Devuelve lo que salió mal, o null. */
+  applyRemedy(root: string, kind: RemedyKind, lang: Lang): Promise<EngineResult<string | null>>;
+  setAutoCheck(root: string, isOn: boolean): Promise<RecentProject[]>;
+  /** Resumen del código que hay ahora mismo en la carpeta. */
+  fingerprint(root: string): Promise<EngineResult<string>>;
   release(root: string, branches: BranchPair, lang: Lang): Promise<EngineResult<ReleaseResponse>>;
-  /** Rama y commit abiertos ahora mismo; null si la carpeta no usa Git. */
-  source(root: string): Promise<EngineResult<SourceVersion | null>>;
+  /** Rama abierta y a cuáles se puede ir; null si la carpeta no usa Git. */
+  branches(root: string): Promise<EngineResult<BranchState | null>>;
+  switchBranch(root: string, name: string, lang: Lang): Promise<EngineResult<BranchState>>;
+  /** Pregunta a GitHub qué hay de nuevo, sin cambiar nada tuyo. */
+  fetchBranches(root: string, lang: Lang): Promise<EngineResult<BranchState>>;
+  /** Trae a la rama abierta los commits publicados, si no hay nada que unir. */
+  catchUp(root: string, lang: Lang): Promise<EngineResult<BranchState>>;
+  /** Analiza otra rama sin cambiarse a ella. */
+  scanBranch(root: string, name: string, lang: Lang): Promise<EngineResult<ScanResponse>>;
   doctor(root: string, lang: Lang): Promise<EngineResult<DoctorView>>;
   initPreview(root: string, preset: InitPreset): Promise<EngineResult<InitPreview>>;
   initWrite(root: string, preset: InitPreset, force: boolean): Promise<EngineResult<{ configPath: string }>>;
@@ -175,7 +209,8 @@ export interface AutopsiaApi {
   exportHtml(root: string, lang: Lang): Promise<EngineResult<string | null>>;
   openInEditor(root: string, file: string, line?: number): Promise<void>;
   revealInFinder(target: string): Promise<void>;
-  readSnippet(root: string, file: string, line?: number): Promise<CodeSnippet | null>;
+  /** Con `version`, el archivo como está en ese commit. */
+  readSnippet(root: string, file: string, line?: number, version?: string): Promise<CodeSnippet | null>;
   takePendingOpen(): Promise<string | null>;
   recents(): Promise<RecentProject[]>;
   forgetRecent(root: string): Promise<RecentProject[]>;

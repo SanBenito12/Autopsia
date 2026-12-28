@@ -42,12 +42,12 @@ npx github:SanBenito12/Autopsia ready
 | Comprobación | Qué usa |
 |---|---|
 | Código | Las [reglas](rules.es.md) de Autopsia |
-| Tipos, lint y tests | Tus scripts. Un comando de tests que pasa sin tests, o con tests que no comprueban nada, no cuenta |
+| Tipos, lint y tests | Tus scripts o, si no hay, el TypeScript, `astro check`, Vitest o Jest instalado. Los tests corren solos, después de lo demás. Un comando de tests que pasa sin tests, o con tests que no comprueban nada, no cuenta |
 | Compilación | `android/gradlew assembleRelease` o tu script `build`. Solo si lo anterior no falla |
 | Pantallas (opcional) | Tu script `test:e2e`, o [Maestro](https://maestro.dev) si hay una carpeta `.maestro` y un emulador abierto |
 | Plan (opcional) | [`autopsia.plan.json`](commands.es.md#cuánto-falta-autopsia-progress), al 100 % |
 
-Una API en TypeScript puede no necesitar compilación; una app con pantallas, sí. Lo que no se pudo comprobar sale como pendiente, nunca como aprobado. Ejecuta código de tu proyecto: úsalo solo en los que sean de confianza.
+Una API en TypeScript puede no necesitar compilación; una app con pantallas, sí. Lo que no se pudo comprobar sale como pendiente, nunca como aprobado. Si lo que falta es de tu equipo (las dependencias, el cliente de Prisma, una variable o la base de datos), lo dice con la orden que lo arregla en vez de culpar a tu código. Ejecuta código de tu proyecto: úsalo solo en los que sean de confianza.
 
 ## Qué impide publicar
 

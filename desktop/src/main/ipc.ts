@@ -1,9 +1,10 @@
 import { BrowserWindow, dialog, ipcMain, OpenDialogOptions } from 'electron';
 import * as path from 'path';
-import type { BranchPair, InitPreset, Lang, ProjectStatus } from '../shared/types';
+import type { BranchPair, CheckOptions, InitPreset, Lang, ProjectStatus, RemedyKind } from '../shared/types';
 import { EngineClient } from './engine-client';
-import { openInEditor, readSnippet, revealInFinder } from './project-files';
-import { forgetRecent, listRecents, renameRecent, setRecentStatus, touchRecent } from './recents';
+import { openInEditor, readSnippet, revealInFinder, snippetOf } from './project-files';
+import { forgetRecent, listRecents, renameRecent, setAutoCheck, setRecentStatus, touchRecent } from './recents';
+import { saveCheck, savedCheck } from './saved-checks';
 
 /** Lo que las peticiones de la interfaz necesitan del ciclo de vida de la app. */
 export interface AppSession {
@@ -28,10 +29,16 @@ function registerEngine({ engine, window }: AppSession): void {
     touchRecent(root);
     return engine.call('scan', root, lang);
   });
-  ipcMain.handle('ready', (_e, root: string, lang: Lang) => engine.call('ready', root, lang));
+  ipcMain.handle('ready', async (_e, root: string, options: CheckOptions, lang: Lang) => {
+    const response = await engine.call('ready', root, options, lang);
+    if (response.ok && response.value) saveCheck(root, response.value);
+    return response;
+  });
+  ipcMain.handle('savedCheck', (_e, root: string) => savedCheck(root));
+  ipcMain.handle('applyRemedy', (_e, root: string, kind: RemedyKind, lang: Lang) => engine.call('applyRemedy', root, kind, lang));
+  ipcMain.handle('fingerprint', (_e, root: string) => engine.call('fingerprint', root));
   ipcMain.handle('cancelReady', () => engine.cancelReady());
   ipcMain.handle('release', (_e, root: string, branches: BranchPair, lang: Lang) => engine.call('release', root, branches, lang));
-  ipcMain.handle('source', (_e, root: string) => engine.call('source', root));
   ipcMain.handle('doctor', (_e, root: string, lang: Lang) => engine.call('doctor', root, lang));
   ipcMain.handle('initPreview', (_e, root: string, preset: InitPreset) => engine.call('initPreview', root, preset));
   ipcMain.handle('initWrite', (_e, root: string, preset: InitPreset, force: boolean) => engine.call('initWrite', root, preset, force));
@@ -45,6 +52,14 @@ function registerEngine({ engine, window }: AppSession): void {
     });
     return report ? engine.call('compare', root, report, lang) : CANCELED;
   });
+}
+
+function registerBranches({ engine }: AppSession): void {
+  ipcMain.handle('branches', (_e, root: string) => engine.call('branches', root));
+  ipcMain.handle('switchBranch', (_e, root: string, name: string, lang: Lang) => engine.call('switchBranch', root, name, lang));
+  ipcMain.handle('fetchBranches', (_e, root: string, lang: Lang) => engine.call('fetchBranches', root, lang));
+  ipcMain.handle('catchUp', (_e, root: string, lang: Lang) => engine.call('catchUp', root, lang));
+  ipcMain.handle('scanBranch', (_e, root: string, name: string, lang: Lang) => engine.call('scanBranch', root, name, lang));
 }
 
 function registerExports({ engine, window }: AppSession): void {
@@ -61,7 +76,7 @@ function registerExports({ engine, window }: AppSession): void {
   ipcMain.handle('exportJson', exportAs('json'));
 }
 
-function registerFiles({ window, takePendingOpen, watch, useLanguage }: AppSession): void {
+function registerFiles({ engine, window, takePendingOpen, watch, useLanguage }: AppSession): void {
   ipcMain.handle('useLanguage', (_e, lang: Lang) => useLanguage(lang));
   ipcMain.handle('pickFolder', (_e, lang: Lang) => pickPath(window(), {
     title: lang === 'es' ? 'Abrir un proyecto' : 'Open a project',
@@ -69,7 +84,11 @@ function registerFiles({ window, takePendingOpen, watch, useLanguage }: AppSessi
   }));
   ipcMain.handle('openInEditor', (_e, root: string, file: string, line?: number) => openInEditor(root, file, line));
   ipcMain.handle('revealInFinder', (_e, target: string) => revealInFinder(target));
-  ipcMain.handle('readSnippet', (_e, root: string, file: string, line?: number) => readSnippet(root, file, line));
+  ipcMain.handle('readSnippet', async (_e, root: string, file: string, line?: number, version?: string) => {
+    if (!version) return readSnippet(root, file, line);
+    const response = await engine.call('fileInVersion', root, version, file);
+    return response.ok && response.value !== null ? snippetOf(response.value, line) : null;
+  });
   ipcMain.handle('takePendingOpen', () => takePendingOpen());
   ipcMain.handle('watch', (_e, root: string | null) => watch(root));
 }
@@ -77,12 +96,14 @@ function registerFiles({ window, takePendingOpen, watch, useLanguage }: AppSessi
 function registerRecents(): void {
   ipcMain.handle('recents', () => listRecents());
   ipcMain.handle('forgetRecent', (_e, root: string) => forgetRecent(root));
+  ipcMain.handle('setAutoCheck', (_e, root: string, isOn: boolean) => setAutoCheck(root, isOn));
   ipcMain.handle('renameRecent', (_e, root: string, name: string) => renameRecent(root, name));
   ipcMain.handle('rememberStatus', (_e, root: string, status: ProjectStatus, newCount?: number) => setRecentStatus(root, status, newCount));
 }
 
 export function registerIpc(session: AppSession): void {
   registerEngine(session);
+  registerBranches(session);
   registerExports(session);
   registerFiles(session);
   registerRecents();

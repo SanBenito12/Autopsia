@@ -9,19 +9,20 @@ import { guideFor, ignoreComment, rulesDocUrl, type Guide } from '../lib/guides'
 import { keyedText } from '../lib/keyed';
 import { api } from '../platform/api';
 
-function useSnippet(root: string, { file, line }: Violation): CodeSnippet | null {
+function useSnippet(root: string, { file, line }: Violation, version?: string): CodeSnippet | null {
   const { report } = useApp();
   const [snippet, setSnippet] = useState<CodeSnippet | null>(null);
   useEffect(() => {
     let isActive = true;
-    api.readSnippet(root, file, line).then((found) => { if (isActive) setSnippet(found); }).catch(report);
+    api.readSnippet(root, file, line, version).then((found) => { if (isActive) setSnippet(found); }).catch(report);
     return () => { isActive = false; };
-  }, [root, file, line, report]);
+  }, [root, file, line, version, report]);
   return snippet;
 }
 
-const Snippet = ({ lines }: CodeSnippet) => (
-  <div className="snippet selectable">
+/** Con líneas largas se desplaza: sin foco, con el teclado no se llegaría al final. */
+const Snippet = ({ lines, file }: CodeSnippet & { file: string }) => (
+  <div className="snippet selectable" role="group" aria-label={file} tabIndex={0}>
     {lines.map(({ num, text, active }) => (
       <div key={num} className={active ? 'snippet-line active' : 'snippet-line'}><span className="num">{num}</span><span>{text || ' '}</span></div>
     ))}
@@ -101,19 +102,21 @@ export function FindingDetail({ data, row, index, root, onMove }: Props) {
   const violation = violations[index];
   const { file, line, message, rule } = violation;
   const guide = guideFor(lang, violation);
-  const snippet = useSnippet(root, violation);
+  const snippet = useSnippet(root, violation, data.version);
   const lines = shareableLines(data.result.violations, violation, snippet?.lines ?? []);
+  // El editor abriría el archivo de la carpeta, que en otra rama puede ser distinto
+  const open = data.version ? undefined : () => { api.openInEditor(root, file, line).catch(report); };
   const copy = (text: string) => { navigator.clipboard.writeText(text).then(() => toast(t('copiedAi'))).catch(report); };
   return (
     <article className="detail" tabIndex={-1}>
       {violations.length > 1 && <div className="detail-top"><p>{row.title}</p><Pager index={index} total={violations.length} onMove={onMove} /></div>}
       <h2 className="selectable">{message}</h2>
-      <p className="where"><button className="link selectable" onClick={() => { api.openInEditor(root, file, line).catch(report); }}>{file}</button>{line ? `, ${t('lineOf', line)}` : ''}</p>
-      {snippet && snippet.lines.length > 0 && <Snippet {...snippet} />}
+      <p className="where">{open ? <button className="link selectable" onClick={open}>{file}</button> : <span className="selectable">{file}</span>}{line ? `, ${t('lineOf', line)}` : ''}</p>
+      {snippet && snippet.lines.length > 0 && <Snippet {...snippet} file={file} />}
       {confidence === 'probable' && <p className="caution">{t(SPEED_RULES.includes(rule) ? 'isRisk' : 'isProbable')}</p>}
       <Solution violation={violation} guide={guide} />
       <div className="actions">
-        <button className="btn primary" onClick={() => { api.openInEditor(root, file, line).catch(report); }}>{t('openInEditor')}</button>
+        {open && <button className="btn primary" onClick={open}>{t('openInEditor')}</button>}
         <button className="btn" onClick={() => copy(buildFindingAiPrompt(lang, root, violation, lines))}>{t('copyAi')}</button>
         {violations.length > 1 && <button className="btn quiet" onClick={() => copy(buildStepAiPrompt(lang, root, row.title, violations))}>{t('copyAiAll', violations.length)}</button>}
       </div>

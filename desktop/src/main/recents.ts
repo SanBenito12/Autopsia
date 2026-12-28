@@ -1,6 +1,7 @@
 import { app } from 'electron';
 import * as fs from 'fs';
 import * as path from 'path';
+import { forgetCheck } from './saved-checks';
 import type { ProjectStatus, RecentProject } from '../shared/types';
 
 const LIMIT = 12;
@@ -36,6 +37,10 @@ export function setRecentStatus(root: string, status: ProjectStatus, newCount?: 
   return save(listRecents().map((p) => (p.root === root ? { ...p, status, newCount } : p)));
 }
 
+export function setAutoCheck(root: string, autoCheck: boolean): RecentProject[] {
+  return save(listRecents().map((p) => (p.root === root ? { ...p, autoCheck } : p)));
+}
+
 /** Un nombre vacío vuelve al nombre de la carpeta. */
 export function renameRecent(root: string, name: string): RecentProject[] {
   const clean = name.trim().slice(0, 80) || path.basename(root);
@@ -43,5 +48,6 @@ export function renameRecent(root: string, name: string): RecentProject[] {
 }
 
 export function forgetRecent(root: string): RecentProject[] {
+  forgetCheck(root);
   return save(listRecents().filter((p) => p.root !== root));
 }

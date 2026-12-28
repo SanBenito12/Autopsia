@@ -72,14 +72,23 @@
 <h2 id="using-it"><a href="#using-it">Using it</a></h2>
 <ol>
 <li>Choose <strong>Open project</strong> or drop the folder on the window.</li>
-<li><strong>Summary</strong> answers whether you can publish and what to fix first. <strong>Check everything</strong> also runs your types, lint, tests and build, and is the only thing that can say &quot;Ready for production&quot;.</li>
+<li><strong>Summary</strong> answers whether you can publish and what to fix first. <strong>Check everything</strong> also runs your types, lint, tests and build, and is the only thing that can say &quot;Ready for production&quot;.<ul>
+<li>The first time you ask for it, because it runs the project&#39;s scripts. From then on it runs by itself when you open the project or the code changes, and keeps the result for the next time. Turn it off in the <strong>⋯</strong> menu, <strong>Check everything on open</strong>.</li>
+<li>Press a beat to see the first errors, run only that check again or copy them for your AI. If your computer lacks something, such as the dependencies or the Prisma client, a button gets it ready.</li>
+<li>Building Android takes several minutes: it never starts by itself.</li>
+</ul>
+</li>
 <li><strong>Findings</strong> puts what blocks the release at the top. Each one says what happens, where and how to fix it. From there you can open the file in your editor or copy the context to ask an AI for help; if the code contains a secret, it is not copied.</li>
 <li><strong>Release</strong> compares your branch with production and gives you <a href="publish.html#release">the steps in order</a>. It only reads.</li>
 <li><strong>Map</strong> draws your files by layer and the imports that should not be there.</li>
 <li>In <strong>Settings</strong> you choose your layers. The <strong>⋯</strong> menu has the web report, comparing with an earlier report and <strong>Analyze on save</strong>.</li>
 </ol>
+<h3 id="branches"><a href="#branches">Branches</a></h3>
+<p>The open branch is at the top right. Press it to see the others, on your computer and on GitHub:</p>
+<div class="table"><table><thead><tr><th>Action</th><th>What it does</th></tr></thead><tbody><tr><td><strong>Switch to this branch</strong></td><td>Moves your folder with <code>git switch</code> and analyzes it. With uncommitted changes it does not move: it tells you how many files there are</td></tr><tr><td><strong>Review without switching</strong></td><td>Analyzes that branch in a temporary folder. Your folder does not change. To run its types and tests you have to switch to it</td></tr><tr><td><strong>Check GitHub</strong></td><td><code>git fetch</code>: updates what is known about the branches without touching your files</td></tr><tr><td><strong>Bring commits</strong></td><td>Brings your branch up to date, only when there is nothing to merge</td></tr></tbody></table></div>
+<p>If you switch branches or edit outside the app, it notices when you come back to its window. It never forces, merges or deletes branches, and never uploads anything.</p>
 <p>The list on the left remembers your projects and how each one ended up. Everything works with the keyboard, and the text gets larger with Ctrl and + (⌘ and + on Mac).</p>
-<p>The app reads your project on your computer. It only writes when you save a configuration, accept findings or export a report.</p>
+<p>The app reads your project on your computer. It only writes to it when you save a configuration, accept findings, export a report, get the computer ready or switch branches, and always because you ask.</p>
 
 <p class="edit"><a href="https://github.com/SanBenito12/Autopsia/edit/main/docs/desktop.md">Suggest a change to this page</a></p>
 <nav class="next"><a rel="prev" href="commands.html">Commands</a><a rel="next" href="stack.html">Your stack</a></nav>

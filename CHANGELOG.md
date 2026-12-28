@@ -4,9 +4,20 @@
 
 ### Added
 - New faults found: database changes that are never sent because `await` is missing (Prisma and Drizzle), effects that trigger themselves, your own components without the function they require, secrets without a known format and database addresses with a password.
+- **Desktop: branches.** See every branch, on your computer and on GitHub, switch to one, review it without touching your folder, check GitHub for news and bring the new commits. It never forces, merges or deletes, and with uncommitted changes it does not move.
+- **Desktop: the complete check runs by itself.** Ask for it once in a project and it runs again when you open it or the code changes. The result is kept for the next time. Android builds always wait for you.
+- **Desktop: every check opens** to show its first errors, run only that one, copy them for your AI or get the computer ready: install the dependencies or generate the Prisma client.
+- `ready` and `verify` use the Vitest, Jest or `astro check` you have installed when there is no script for it.
 - Navigation is followed through your own helpers, and routes made by a function are linked to the app that mounts them.
 
+### Changed
+- `ready` runs the tests on their own, after types and lint: a busy computer made tests that measure time fail.
+- `ready` and `verify` show the first errors and how many there are, instead of the end of the output.
+- The desktop app notices what you change outside it, including the branch, when you come back to its window.
+
 ### Fixed
+- Your code is no longer blamed for what the computer lacks: a Prisma client nobody generated, packages not installed, a database that does not answer, another Node version or a missing package manager. It is reported as *Not checked*, with the command that solves it.
+- A linter that does not start because of its configuration says so.
 - Reading the user is no longer taken for checking the session, and verifying a captcha is no longer taken for validating the body.
 - With `node_modules` installed, a package that only another one brings along is reported: pnpm does not let you use it.
 - Fewer false alarms: promises whose error is already handled by whoever passes the function, through props or a context; `.sort()` on a list the function has just built; `src/core` with React components taken for the business layer; missing packages in standalone scripts; and intervals in Node programs.

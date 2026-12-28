@@ -42,12 +42,12 @@ npx github:SanBenito12/Autopsia ready
 | Check | What it uses |
 |---|---|
 | Code | Autopsia's [rules](rules.md) |
-| Types, lint and tests | Your scripts. A test command that passes with no tests, or with tests that check nothing, does not count |
+| Types, lint and tests | Your scripts or, without them, the TypeScript, `astro check`, Vitest or Jest you have installed. Tests run on their own, after the rest. A test command that passes with no tests, or with tests that check nothing, does not count |
 | Build | `android/gradlew assembleRelease` or your `build` script. Only once nothing before it fails |
 | Screens (optional) | Your `test:e2e` script, or [Maestro](https://maestro.dev) if there is a `.maestro` folder and an open emulator |
 | Plan (optional) | [`autopsia.plan.json`](commands.md#how-much-is-left-autopsia-progress), at 100% |
 
-An API in TypeScript may not need a build; an app with screens does. Anything that could not be checked is reported as pending, never as passed. It runs code from your project: use it only on projects you trust.
+An API in TypeScript may not need a build; an app with screens does. Anything that could not be checked is reported as pending, never as passed. If what is missing belongs to your computer (the dependencies, the Prisma client, a variable or the database), it says so with the command that solves it instead of blaming your code. It runs code from your project: use it only on projects you trust.
 
 ## What stops a release
 

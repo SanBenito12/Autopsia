@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { answerDialog, copied, expect, test } from './app';
-import { branched, commit, empty, faulty, healthy, misconfigured, write } from './projects';
+import { branched, commit, empty, faulty, git, healthy, misconfigured, write } from './projects';
 
 test('un proyecto sano solo dice «Listo» después de comprobarlo todo', async ({ folder, open }) => {
   const { page } = await open({ project: healthy(folder) });
@@ -12,14 +12,70 @@ test('un proyecto sano solo dice «Listo» después de comprobarlo todo', async 
   await expect(page.getByRole('img', { name: 'Listo para producción' })).toBeVisible();
 });
 
-test('si el código cambia, deja de decir «Listo»', async ({ folder, open }) => {
+test('si el código cambia, deja de decir «Listo» y lo comprueba otra vez sin que nadie lo pida', async ({ folder, open }) => {
   const root = healthy(folder);
   const { page } = await open({ project: root });
   await page.getByRole('button', { name: 'Comprobar todo' }).click();
   await expect(page.locator('.verdict')).toHaveText('Listo para producción', { timeout: 60_000 });
   write(root, { 'src/total.ts': 'export const total = (prices: number[]): number => prices.length;\n' });
-  await page.getByRole('button', { name: 'Volver a analizar' }).click();
-  await expect(page.locator('.verdict')).toHaveText('Sin comprobar');
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(page.locator('.verdict')).toHaveText('No está listo', { timeout: 60_000 });
+  await expect(page.locator('.reason')).toContainText('tests');
+});
+
+test('lo que se comprobó sigue valiendo al volver a abrir la app', async ({ folder, open }) => {
+  const project = healthy(folder);
+  const { app, page } = await open({ project });
+  await page.getByRole('button', { name: 'Comprobar todo' }).click();
+  await expect(page.locator('.verdict')).toHaveText('Listo para producción', { timeout: 60_000 });
+  await app.close();
+  const { page: again } = await open({ project });
+  await expect(again.locator('.verdict')).toHaveText('Listo para producción');
+  await expect(again.getByRole('button', { name: 'Cancelar' })).toHaveCount(0);
+});
+
+test('comprueba sola los proyectos que ya se pidieron, y se puede apagar', async ({ folder, open }) => {
+  const project = healthy(folder);
+  const { app, page } = await open({ project });
+  await page.getByRole('button', { name: 'Comprobar todo' }).click();
+  await expect(page.locator('.verdict')).toHaveText('Listo para producción', { timeout: 60_000 });
+  await app.close();
+  write(project, { 'src/total.ts': 'export const total = (prices: number[]): number => prices.reduce((sum, price) => sum + price);\n' });
+  const { page: again } = await open({ project });
+  await expect(again.locator('.verdict')).toHaveText('Listo para producción', { timeout: 60_000 });
+  await again.getByRole('button', { name: 'Más opciones' }).click();
+  await again.getByRole('menuitemcheckbox', { name: 'Comprobar todo al abrir', checked: true }).click();
+  write(project, { 'src/total.ts': 'export const total = (prices: number[]): number => prices.reduce((sum, price) => price + sum, 0);\n' });
+  await again.getByRole('button', { name: 'Volver a analizar' }).click();
+  await expect(again.locator('.verdict')).toHaveText('Sin comprobar');
+});
+
+test('cada latido dice qué pasó y se puede repetir solo', async ({ folder, open }) => {
+  const root = healthy(folder);
+  const { page } = await open({ project: root });
+  await page.getByRole('button', { name: 'Tests falta' }).click();
+  await expect(page.locator('.check-panel')).toContainText('Todavía no se ha corrido');
+  await page.getByRole('button', { name: 'Comprobar todo' }).click();
+  await expect(page.locator('.verdict')).toHaveText('Listo para producción', { timeout: 60_000 });
+  await expect(page.locator('.check-panel')).toContainText('npm run test');
+  await page.getByRole('button', { name: 'Comprobar solo tests' }).click();
+  await expect(page.locator('.verdict')).toHaveText('Listo para producción', { timeout: 60_000 });
+});
+
+test('si falta instalar algo, da el botón que lo arregla', async ({ folder, open }) => {
+  const root = healthy(folder);
+  write(root, {
+    'package.json': { name: 'tienda', private: true, type: 'module', scripts: { typecheck: 'node -e ""', lint: 'node -e ""', test: 'node prueba.mjs', build: 'node -e ""', postinstall: 'node instalar.mjs' }, dependencies: { zod: 'file:./zod' } },
+    'zod/package.json': { name: 'zod', version: '1.0.0', main: 'index.js' }, 'zod/index.js': 'module.exports = {};\n',
+    'prueba.mjs': "import 'zod';\n", 'instalar.mjs': '',
+  });
+  const { page } = await open({ project: root });
+  await page.getByRole('button', { name: 'Comprobar todo' }).click();
+  await page.getByText('Falta: tests').click();
+  await expect(page.locator('.check-panel')).toContainText('npm install');
+  await page.getByRole('button', { name: 'Instalar las dependencias' }).click();
+  await expect(page.locator('.check-panel')).toContainText('npm run test', { timeout: 60_000 });
+  expect(fs.existsSync(path.join(root, 'node_modules', 'zod'))).toBe(true);
 });
 
 test('si los tests fallan, enseña cuál y no dice «Listo»', async ({ folder, open }) => {
@@ -70,6 +126,49 @@ test('una excepción pide su motivo antes de copiarse', async ({ folder, open })
   await page.getByRole('textbox', { name: 'Motivo' }).fill('se mueve en la próxima versión');
   await copy.click();
   await expect.poll(() => copied(opened)).toContain('se mueve en la próxima versión');
+});
+
+const headOf = (root: string): string => fs.readFileSync(path.join(root, '.git', 'HEAD'), 'utf8').trim();
+
+test('cambia de rama desde la app y analiza la nueva', async ({ folder, open }) => {
+  const root = branched(folder);
+  const { page } = await open({ project: root });
+  await page.getByRole('button', { name: 'Rama development' }).click();
+  await page.getByRole('button', { name: /^staging/ }).click();
+  await page.getByRole('button', { name: 'Cambiarme a esta rama' }).click();
+  await expect(page.getByRole('button', { name: 'Rama staging' })).toBeVisible();
+  await expect(page.locator('.verdict')).toHaveText('Sin comprobar');
+  expect(headOf(root)).toBe('ref: refs/heads/staging');
+});
+
+test('con cambios sin commit no deja cambiarse, pero sí revisar la otra rama', async ({ folder, open }) => {
+  const root = branched(folder);
+  git(root, 'switch', '-q', 'staging');
+  write(root, { 'src/total.ts': 'export const total = 0; // a medias\n' });
+  const { page } = await open({ project: root });
+  await page.getByRole('button', { name: 'Rama staging' }).click();
+  await expect(page.locator('.branch-standing')).toContainText('1 archivo sin commit');
+  await page.getByRole('button', { name: /^development/ }).click();
+  await expect(page.getByRole('button', { name: 'Cambiarme a esta rama' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Revisar sin cambiarme' }).click();
+  await expect(page.getByText('Estás revisando development. Tu carpeta sigue en staging.')).toBeVisible();
+  await page.getByRole('tab', { name: 'Hallazgos' }).click();
+  await page.locator('.finding').first().click();
+  // Ese archivo solo existe en la otra rama: se lee de Git
+  await expect(page.locator('.snippet')).toContainText('unused');
+  await expect(page.getByRole('button', { name: 'Abrir en el editor' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Volver a staging' }).click();
+  await expect(page.getByText('Estás revisando')).toHaveCount(0);
+  expect([headOf(root), fs.readFileSync(path.join(root, 'src/total.ts'), 'utf8')]).toEqual(['ref: refs/heads/staging', 'export const total = 0; // a medias\n']);
+});
+
+test('si te cambias de rama en la terminal, la app lo nota al volver', async ({ folder, open }) => {
+  const root = branched(folder);
+  const { page } = await open({ project: root });
+  await expect(page.getByRole('button', { name: 'Rama development' })).toBeVisible();
+  git(root, 'switch', '-q', 'staging');
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(page.getByRole('button', { name: 'Rama staging' })).toBeVisible();
 });
 
 test('Publicar compara las ramas, da los pasos en orden y no toca el proyecto', async ({ folder, open }) => {

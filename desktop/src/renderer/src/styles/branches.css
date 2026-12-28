@@ -1,0 +1,17 @@
+.branch-button { max-width: 280px; }
+.branch-button .branch-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+.branch-panel { display: grid; gap: var(--space-3); width: 400px; max-width: calc(100vw - 2 * var(--gutter)); padding: var(--space-4); }
+.branch-standing { display: grid; gap: var(--space-1); }
+.branch-standing .actions { margin-top: var(--space-2); }
+.branch-list { max-height: min(280px, 40vh); overflow-y: auto; margin: 0 calc(-1 * var(--space-2)); border-block: 1px solid var(--rule); padding-block: var(--space-1); }
+.branch-list > .hint { padding: var(--space-2); }
+.branch-row { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; column-gap: var(--space-2); align-items: baseline; width: 100%; padding: var(--space-2); border-radius: var(--radius); }
+.branch-row:hover { background: var(--rule); }
+.branch-row[aria-pressed=true] { background: var(--selection); }
+.branch-row:focus-visible { outline-offset: -2px; }
+.branch-row .branch-name { font-weight: 550; overflow-wrap: anywhere; }
+.branch-mark { align-self: center; height: 16px; color: var(--success); }
+.branch-last { grid-column: 2 / -1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.branch-choice { display: grid; gap: var(--space-2); }
+.branch-panel .btn { white-space: normal; height: auto; min-height: var(--control); }
