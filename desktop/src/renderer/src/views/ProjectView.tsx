@@ -82,7 +82,7 @@ function Analyzed({ data, judgement, ...props }: Props & { data: ScanOk; judgeme
       <Findings
         data={data} root={root} filters={filters} onFilters={setFilters} selection={selection} onSelect={setSelection}
         comparison={comparison} onCloseComparison={onCloseComparison} onSummary={() => onTab('summary')}
-        acceptance={data.version ? undefined : { set: project.setAccepted, isBusy: project.loading || project.isAccepting }}
+        acceptance={data.version ? undefined : { set: project.setAccepted, isBusy: project.loading }}
       />
     </Activity>
     <Activity mode={tab === 'map' ? 'visible' : 'hidden'}><ProjectMap data={data} root={root} /></Activity>

@@ -1,4 +1,5 @@
-import { groupFindings, isWorthShowing, publishingFindings, todosOf as coreTodosOf, type Todo as CoreTodo } from '@core/domain/verdict';
+import { isSameCode } from '@core/domain/fingerprint';
+import { groupFindings, isWorthShowing, publishingFindings, settle, todosOf as coreTodosOf, type Todo as CoreTodo } from '@core/domain/verdict';
 import type { CheckView, FindingGroup, ProofId, ReadyView, ScanOk, VerdictView } from '@shared/types';
 
 /** Lo que se sabe del proyecto ahora mismo: el análisis rápido y, si sigue valiendo, la comprobación completa. */
@@ -10,17 +11,15 @@ export interface Judgement extends VerdictView {
 }
 
 /** Sin ejecutar nada, solo se puede hablar del código. */
-function quickChecks({ failed, missing, counts }: VerdictView): CheckView[] {
-  const code: CheckView = { id: 'scan', status: counts.blocks > 0 ? 'failed' : missing.includes('scan') || counts.review > 0 ? 'missing' : 'passed', detail: '' };
-  const rest = [...failed, ...missing].filter((id) => id !== 'scan');
-  return [code, ...rest.map((id): CheckView => ({ id, status: 'missing', detail: '' }))];
-}
+const quickChecks = ({ code, verdict: { failed, missing } }: ScanOk): CheckView[] =>
+  [code, ...[...failed, ...missing].filter((id) => id !== 'scan').map((id): CheckView => ({ id, status: 'missing', detail: '' }))];
 
-/** Una comprobación solo cuenta para el código con el que se hizo. */
-export function judgementOf({ verdict, fingerprint }: ScanOk, ready: ReadyView | null): Judgement {
-  if (!ready?.state || ready.fingerprint !== fingerprint) return { ...verdict, checks: quickChecks(verdict), limits: [], isComplete: false };
-  const { state, failed = [], missing = [], checks, limits } = ready;
-  return { ...verdict, state, failed, missing, checks: checks.filter(isWorthShowing), limits, isComplete: true };
+/** Una comprobación solo cuenta para el código con el que se hizo. Lo que se haya aceptado después sí cambia la respuesta. */
+export function judgementOf(scan: ScanOk, ready: ReadyView | null): Judgement {
+  const { verdict, code, limits, fingerprint } = scan;
+  if (!ready?.state || !isSameCode(ready.fingerprint, fingerprint)) return { ...verdict, checks: quickChecks(scan), limits: [], isComplete: false };
+  const checks = ready.checks.map((check) => check.id === 'scan' ? code : check);
+  return { ...verdict, ...settle(verdict.counts, verdict.blindSpots > 0, checks), checks: checks.filter(isWorthShowing), limits: [...ready.limits, ...limits], isComplete: true };
 }
 
 /** Todo lo demás pasó y solo queda compilar, que tarda y espera a que la persona lo pida. */

@@ -1,7 +1,7 @@
-import { FindingGroup, groupFindings, publishingFindings, Weight } from '../../domain/verdict';
+import { acceptedOf, FindingGroup, groupFindings, publishingFindings, Weight } from '../../domain/verdict';
 import { ScanResult } from '../../domain/types';
 import { MessageKey, present, t, titleOf } from '../../shared/i18n';
-import { acceptedOf, quickJudgement, sharedAdvice } from '../report/summary';
+import { quickJudgement, sharedAdvice } from '../report/summary';
 import { reasonText, sourceText, stackText } from '../verdict-text';
 
 interface Place {

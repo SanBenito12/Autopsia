@@ -85,6 +85,12 @@ const NEVER_TOLERATED = new Set(['unfinished', 'release-ready', 'security']);
 export const publishingFindings = ({ violations, tolerated = [] }: Pick<ScanResult, 'violations' | 'tolerated'>): Violation[] =>
   [...violations, ...tolerated.filter((violation) => NEVER_TOLERATED.has(violation.rule) && blocks(violation))];
 
+/** Los que ya se aceptaron y de verdad no cuentan al publicar. */
+export function acceptedOf(result: Pick<ScanResult, 'violations' | 'tolerated'>): Violation[] {
+  const counted = new Set(publishingFindings(result));
+  return (result.tolerated ?? []).filter((violation) => !counted.has(violation));
+}
+
 /** Lo que solo demuestran las herramientas del proyecto: el análisis rápido no las ejecuta. */
 const NEEDS_RUNNING: ProofId[] = ['types', 'lint', 'tests', 'build'];
 
@@ -100,11 +106,15 @@ export function countsOf(violations: Violation[]): Record<Weight, number> {
   return { blocks: count('blocks'), review: count('review'), later: count('later') };
 }
 
-/** Con código sin leer, lo que haya que mirar todavía no se sabe entero. */
-function stateOf({ counts, failed, missing }: Pick<Verdict, 'counts' | 'failed' | 'missing'>, isBlind: boolean): VerdictState {
-  if (counts.blocks > 0 || failed.length > 0) return 'not-ready';
-  if (counts.review > 0 && !isBlind) return 'review';
-  return missing.length > 0 ? 'unchecked' : 'ready';
+/** Junta lo que se sabe del código con lo que demostraron las comprobaciones. */
+export function settle(counts: Verdict['counts'], isBlind: boolean, proofs: Proof[]): Pick<Verdict, 'state' | 'failed' | 'missing'> {
+  const having = (status: ProofStatus) => proofs.filter((proof) => proof.status === status).map(({ id }) => id);
+  const failed = having('failed');
+  const missing = [...new Set<ProofId>([...(isBlind ? ['scan' as const] : []), ...having('missing')])];
+  if (counts.blocks > 0 || failed.length > 0) return { state: 'not-ready', failed, missing };
+  // Con código sin leer, lo que haya que mirar todavía no se sabe entero
+  if (counts.review > 0 && !isBlind) return { state: 'review', failed, missing };
+  return { state: missing.length > 0 ? 'unchecked' : 'ready', failed, missing };
 }
 
 /**
@@ -115,11 +125,7 @@ function stateOf({ counts, failed, missing }: Pick<Verdict, 'counts' | 'failed' 
 export function judge(result: Pick<ScanResult, 'violations' | 'tolerated' | 'analysis' | 'configWarnings'>, proofs: Proof[] = quickProofs(result)): Verdict {
   const found = publishingFindings(result);
   const counts = countsOf(found);
-  const having = (status: ProofStatus) => proofs.filter((proof) => proof.status === status).map(({ id }) => id);
-  const failed = having('failed');
-  const isBlind = blindSpotsOf(result).length > 0;
-  const missing = [...new Set<ProofId>([...(isBlind ? ['scan' as const] : []), ...having('missing')])];
-  return { state: stateOf({ counts, failed, missing }, isBlind), groups: groupFindings(found), counts, failed, missing };
+  return { ...settle(counts, blindSpotsOf(result).length > 0, proofs), groups: groupFindings(found), counts };
 }
 
 /** Lo que mejor explica un veredicto. */

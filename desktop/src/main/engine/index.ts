@@ -6,7 +6,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import {
   applyRemedy as prepare, branchState, BranchState, catchUp as bringCommits, checkRelease, compareReports, createScanSession, diagnose, fetchBranches as askRemote,
-  fileInVersion as readVersion, fingerprintOf, generateHtml, initProject, loadReport, measureConfigCoverage, saveBaseline, scanBranch as readBranch,
+  fileInVersion as readVersion, fingerprintOf, generateHtml, initProject, isSameCode, loadReport, measureConfigCoverage, saveBaseline, scanBranch as readBranch,
   scanProject, ScanOutcome, ScanSuccess, setAccepted as saveAccepted, setLocale, switchBranch as moveTo, verifyProject,
 } from '@core/api';
 import type {
@@ -58,7 +58,10 @@ async function ready(root: string, options: CheckOptions, lang: Lang): Promise<R
   if (own.signal.aborted) return null;
   // Si alguien edita mientras tanto, el resultado no vale para lo que hay ahora
   const after = fingerprintOf(root);
-  return readyView(report, before === after ? after : '', lang);
+  if (!isSameCode(before, after)) return readyView(report, '', lang);
+  // Aceptar un aviso mientras tanto no repite nada: solo cambia la respuesta
+  const isAsJudged = before === after;
+  return readyView(isAsJudged ? report : await verifyProject(root, { release: true, known: report.steps, scanned: session.scan(root, SCAN_OPTIONS) }), after, lang);
 }
 
 function release(root: string, { from, to }: BranchPair, lang: Lang): ReleaseResponse {

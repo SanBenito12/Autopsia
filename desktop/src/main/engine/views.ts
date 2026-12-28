@@ -1,5 +1,5 @@
 import {
-  affectedByLayer, analysisCoveragePercent, blindSpotsOf, blocks, DoctorIssue, DoctorReport, fingerprintOf, format, judge,
+  acceptedOf, affectedByLayer, analysisCoveragePercent, blindSpotsOf, blocks, codeStep, DoctorIssue, DoctorReport, fingerprintOf, format, judge,
   loadBaseline, needsReview, present, Proof, ReleaseReport, ScanResult, ScanSuccess, titleOf, VerifyReport, Violation, violationEdges,
 } from '@core/api';
 import type { DoctorIssueView, DoctorView, Lang, ReadyView, ReleaseView, ScanFail, ScanOk, Titles, VerdictView } from '../../shared/types';
@@ -30,10 +30,13 @@ const verdictView = (result: ScanResult, proofs?: Proof[]): VerdictView => {
 };
 
 export function scanView({ result, configPath, proposal }: ScanSuccess, lang: Lang, durationMs: number, fingerprint = fingerprintOf(result.root)): ScanOk {
+  const accepted = acceptedOf(result).length;
   return {
     ok: true,
     result: presentResult(result, lang),
     verdict: verdictView(result),
+    code: codeStep(result),
+    limits: accepted > 0 ? [format('limit.tolerated', { p0: accepted }, lang)] : [],
     titles: titlesOf([...result.violations, ...(result.tolerated ?? [])], lang),
     strengths: (result.strengths ?? []).map(({ code, params }) => format(code, params, lang)),
     fingerprint,
@@ -57,9 +60,10 @@ export function readyView({ steps, judgement, limits, source }: VerifyReport, fi
     fingerprint,
     finishedAt: new Date().toISOString(),
     checks: steps,
-    limits: limits.map(({ code, params }) => format(code, params, lang)),
+    // Lo aceptado puede cambiar después sin repetir nada: viene con el análisis
+    limits: limits.filter(({ code }) => code !== 'limit.tolerated').map(({ code, params }) => format(code, params, lang)),
     ...(source && { source }),
-    ...(judgement && { state: judgement.state, failed: judgement.failed, missing: judgement.missing }),
+    ...(judgement && { state: judgement.state }),
   };
 }
 

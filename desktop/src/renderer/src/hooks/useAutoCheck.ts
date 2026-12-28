@@ -1,3 +1,4 @@
+import { codeOf, isSameCode } from '@core/domain/fingerprint';
 import { useEffect, useRef } from 'react';
 import type { CheckOptions, CheckView, ProofId, ReadyView, ScanOk } from '@shared/types';
 import type { Progress } from './useReady';
@@ -23,7 +24,7 @@ const MAX_IN_A_ROW = 2;
 
 /** Lo que hay que correr para el código que se está mirando; undefined si ya se sabe todo. */
 function pendingFor({ fingerprint }: ScanOk, proof: ReadyView | null): CheckOptions | undefined {
-  if (!proof?.state || proof.fingerprint !== fingerprint) return { isAutomatic: true };
+  if (!proof?.state || !isSameCode(proof.fingerprint, fingerprint)) return { isAutomatic: true };
   return proof.checks.some(isWorthRetrying) ? { isAutomatic: true, known: proof.checks.filter(isDecided) } : undefined;
 }
 
@@ -35,7 +36,7 @@ export function useAutoCheck({ root, data, proof, progress, isLoading, isOn }: S
     if (!root || !data || !isOn || isLoading || data.version || data.result.totalFiles === 0) return;
     // Lo que la persona pidió no se interrumpe; lo automático del código anterior ya no sirve
     if (progress && !progress.isAutomatic) return;
-    const key = `${root}|${data.fingerprint}`;
+    const key = `${root}|${codeOf(data.fingerprint)}`;
     const options = pendingFor(data, proof);
     if (!options || tried.current.has(key) || changes.current >= MAX_IN_A_ROW) return;
     tried.current.add(key);

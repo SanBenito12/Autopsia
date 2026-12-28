@@ -1,5 +1,5 @@
 import chalk from 'chalk';
-import { blindSpotsOf, FindingGroup, judge, Proof, publishingFindings, Todo, todosOf, Verdict, VerdictState } from '../../domain/verdict';
+import { blindSpotsOf, FindingGroup, judge, Proof, Todo, todosOf, Verdict, VerdictState } from '../../domain/verdict';
 import { AnalysisIssue, ScanResult, Violation } from '../../domain/types';
 import { MessageKey, present, t, titleOf } from '../../shared/i18n';
 import { RUN } from '../../shared/i18n/command';
@@ -92,9 +92,3 @@ export function nextSection({ counts }: Verdict, place: string): string[] {
 /** Sin ejecutar nada: solo se puede hablar del código. */
 export const quickJudgement = (result: ScanResult): Judged =>
   ({ verdict: judge(result), source: result.source, technologies: result.technologies, blindSpots: blindSpotsOf(result), isComplete: false });
-
-/** Los que ya se aceptaron y de verdad no cuentan al publicar. */
-export function acceptedOf(result: ScanResult): Violation[] {
-  const counted = new Set(publishingFindings(result));
-  return (result.tolerated ?? []).filter((violation) => !counted.has(violation));
-}

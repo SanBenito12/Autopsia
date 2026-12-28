@@ -152,6 +152,23 @@ test('un posible fallo no deja decir «Listo» hasta que alguien lo mira, y acep
   await expect(verdict).toHaveText('Falta revisar');
 });
 
+test('se puede aceptar un aviso mientras se comprueba, sin perder lo que ya corre', async ({ folder, open }) => {
+  const { page } = await open({ project: doubtful(folder, { isSlow: true }) });
+  await page.getByRole('button', { name: 'Comprobar todo' }).click();
+  await expect.poll(() => fs.existsSync(path.join(folder, 'veces')), { timeout: 60_000 }).toBe(true);
+  await page.getByRole('tab', { name: 'Hallazgos' }).click();
+  for (const accepted of ['1', '2']) {
+    await page.getByRole('button', { name: 'Ya lo revisé, está bien' }).click();
+    await expect(page.locator('.findings-section.accepted h3 .count')).toHaveText(accepted);
+  }
+  await page.getByRole('tab', { name: 'Resumen' }).click();
+  await expect(page.locator('.verdict')).toHaveText('Comprobando');
+  fs.writeFileSync(path.join(folder, 'sigue'), '');
+  await expect(page.locator('.verdict')).toHaveText('Listo para producción', { timeout: 60_000 });
+  await expect(page.getByText('terminada: listo para producción')).toBeVisible();
+  expect(fs.readFileSync(path.join(folder, 'veces'), 'utf8')).toBe('x');
+});
+
 test('una excepción pide su motivo antes de copiarse', async ({ folder, open }) => {
   const opened = await open({ project: faulty(folder) });
   const { page } = opened;

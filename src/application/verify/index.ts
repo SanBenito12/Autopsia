@@ -1,5 +1,5 @@
 import * as path from 'path';
-import { AnalysisIssue, FileNode, SourceVersion, Technology } from '../../domain/types';
+import { AnalysisIssue, FileNode, ScanResult, SourceVersion, Technology } from '../../domain/types';
 import { blindSpotsOf, countsOf, judge, Limit, Proof, ProofId, ProofStatus, publishingFindings, Verdict } from '../../domain/verdict';
 import { MessageKey, t } from '../../shared/i18n';
 import { countsText } from '../../shared/i18n/counts';
@@ -72,16 +72,21 @@ export type RunStep = (id: StepId, commands: Command[], reason: MessageKey, stat
 
 const DEFAULT_TIMEOUT_SECONDS = 600;
 
-/** Lo que hay que mirar solo cuenta como pendiente al preguntar si está listo; `verify` sigue siendo la revisión rápida. */
-function scanStep(outcome: ScanOutcome, isRelease = false): VerifyStep {
-  if (!outcome.ok) return { id: 'scan', status: 'failed', detail: outcome.error.message.trim() };
-  const { result } = outcome;
+/** Lo que dice el análisis, contado como una comprobación más. Con algo por mirar, está pendiente. */
+export function codeStep(result: ScanResult): VerifyStep {
   const found = publishingFindings(result);
   const counts = countsOf(found);
   const detail = found.length === 0 ? t('verify.scanClean') : countsText(counts);
   if (counts.blocks > 0) return { id: 'scan', status: 'failed', detail };
   if (blindSpotsOf(result).length > 0) return { id: 'scan', status: 'missing', detail: t('verify.scanIncomplete') };
-  return { id: 'scan', status: isRelease && counts.review > 0 ? 'missing' : 'passed', detail };
+  return { id: 'scan', status: counts.review > 0 ? 'missing' : 'passed', detail };
+}
+
+/** `verify` es la revisión rápida: lo que hay que mirar solo cuenta al preguntar si está listo. */
+function scanStep(outcome: ScanOutcome, isRelease = false): VerifyStep {
+  if (!outcome.ok) return { id: 'scan', status: 'failed', detail: outcome.error.message.trim() };
+  const step = codeStep(outcome.result);
+  return !isRelease && step.status === 'missing' && blindSpotsOf(outcome.result).length === 0 ? { ...step, status: 'passed' } : step;
 }
 
 const HOLLOW = new Set(['rule.testNoAssert', 'rule.testTautology', 'rule.testWeak', 'rule.testSwallowed', 'rule.testConditional', 'rule.testAssertsMock']);

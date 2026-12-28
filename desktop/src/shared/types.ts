@@ -38,9 +38,13 @@ export interface ScanOk {
   result: ScanResult;
   /** Lo que se sabe sin ejecutar nada */
   verdict: VerdictView;
+  /** El análisis, como una comprobación más */
+  code: CheckView;
+  /** Lo que el análisis deja fuera, como lo ya aceptado */
+  limits: string[];
   titles: Titles;
   strengths: string[];
-  /** Resume el código analizado: sirve para saber si una comprobación sigue valiendo. */
+  /** Resume lo analizado, `código.aceptados`: sirve para saber si una comprobación sigue valiendo. */
   fingerprint: string;
   /** Commit que se revisó, si no es el código de la carpeta sino otra rama */
   version?: string;
@@ -92,10 +96,8 @@ export interface ReadyView {
   /** Lo que no cubre ni siquiera un «Listo» */
   limits: string[];
   source?: SourceVersion;
-  /** Ausentes si ni siquiera se pudo analizar */
+  /** Cómo quedó al terminar; ausente si ni siquiera se pudo analizar */
   state?: VerdictState;
-  failed?: ProofId[];
-  missing?: ProofId[];
 }
 
 export type EngineEvent =

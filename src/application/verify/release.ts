@@ -1,5 +1,5 @@
 import { blocks } from '../../domain/confidence';
-import { Limit } from '../../domain/verdict';
+import { acceptedOf, Limit } from '../../domain/verdict';
 import { t } from '../../shared/i18n';
 import { Ports } from '../ports';
 import { PLAN_FILE, progressOf } from '../progress';
@@ -63,7 +63,7 @@ async function flowsStep({ flows, hasScreens }: ReleaseTools, run: RunStep): Pro
 /** Lo que conviene saber aunque salga «Listo». */
 function limitsOf({ hasIos, hasScreens }: ReleaseTools, steps: VerifyStep[], scan: ScanOutcome): Limit[] {
   const passed = (id: VerifyStep['id']): boolean => steps.some((step) => step.id === id && step.status === 'passed');
-  const tolerated = scan.ok ? scan.result.tolerated?.length ?? 0 : 0;
+  const tolerated = scan.ok ? acceptedOf(scan.result).length : 0;
   const unread = scan.ok ? scan.result.configWarnings?.find(({ diagnostic }) => diagnostic?.message.code === 'smell.skippedJs')?.diagnostic?.message.params.p0 : undefined;
   return [
     ...(passed('tests') ? [{ code: 'limit.logic' as const, params: {} }] : []),
