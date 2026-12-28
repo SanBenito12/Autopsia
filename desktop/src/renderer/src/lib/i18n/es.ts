@@ -53,6 +53,7 @@ export const es = {
   verdictRunning: 'Comprobando',
   whyBlocks: '{0} problemas impiden publicar esta versión.',
   whyBlocksOne: 'Un problema impide publicar esta versión.',
+  whyAlsoFailed: 'También falla: {0}.',
   whyFailed: 'El código se ve bien, pero falla lo siguiente: {0}.',
   whyQuick: 'No veo nada que te frene. Falta correrlo para saber si de verdad funciona.',
   whyBlind: 'Hay partes del código que no se pudieron leer.',

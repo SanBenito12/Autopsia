@@ -11,7 +11,7 @@ vi.mock('../desktop/src/renderer/src/platform/api', () => ({ isMac: false, api: 
 /** Quien ve el mismo resultado en la app, la terminal y GitHub tiene que leer lo mismo. */
 const SAME = {
   verdictReady: 'verdict.ready', verdictNotReady: 'verdict.not-ready', verdictUnchecked: 'verdict.unchecked',
-  whyBlocks: 'verdict.why.blocks', whyBlocksOne: 'verdict.why.blocksOne', whyFailed: 'verdict.why.failed', whyQuick: 'verdict.why.quick',
+  whyBlocks: 'verdict.why.blocks', whyBlocksOne: 'verdict.why.blocksOne', whyFailed: 'verdict.why.failed', whyAlsoFailed: 'verdict.why.alsoFailed', whyQuick: 'verdict.why.quick',
   whyBlind: 'verdict.why.blind', whyReview: 'verdict.why.review', whyReviewOne: 'verdict.why.reviewOne', whyMissing: 'verdict.why.missing',
   whyReady: 'verdict.why.ready', whyReadyDirty: 'verdict.why.readyDirty', noGuarantee: 'verdict.promise', limitsTitle: 'verdict.limits',
   fixFirst: 'todo.title', moreToFix: 'todo.more', blindTodo: 'todo.blind', failedCheck: 'todo.failed', missingCheck: 'todo.missing',

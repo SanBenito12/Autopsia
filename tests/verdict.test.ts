@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AnalysisCoverage, Violation } from '../src/domain/types';
 import { groupFindings, isWorthShowing, judge, Proof, reasonOf, todosOf } from '../src/domain/verdict';
+import { reasonText } from '../src/presentation/verdict-text';
 
 const found = (code: string, data: Partial<Violation> = {}): Violation => ({
   rule: 'bug-risk', severity: 'warning', file: 'a.ts', message: '', confidence: 'suggestion',
@@ -69,6 +70,13 @@ describe('cómo se explica', () => {
     expect(reason([review])).toBe('review');
     expect(reason([], [...everything, { id: 'tests', status: 'missing' }])).toBe('missing');
     expect(reason([])).toBe('quick');
+  });
+
+  it('con problemas en el código, también nombra las comprobaciones que fallan', () => {
+    const text = (proofs: Proof[]) => reasonText({ verdict: judge({ violations: [secret], analysis: analysis() }, proofs), blindSpots: [], isComplete: true });
+    const own: Proof[] = [{ id: 'scan', status: 'failed' }, { id: 'finish', status: 'failed' }];
+    expect(text(own)).toBe('One problem blocks this release.');
+    expect(text([...own, { id: 'lint', status: 'failed' }, { id: 'tests', status: 'failed' }])).toBe('One problem blocks this release. This also fails: lint and tests.');
   });
 
   it('las tareas siguen el mismo orden y no repiten lo que ya sale como hallazgo', () => {

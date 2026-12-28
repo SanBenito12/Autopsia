@@ -51,6 +51,7 @@ export const en: Record<Key, string> = {
   verdictRunning: 'Checking',
   whyBlocks: '{0} problems block this release.',
   whyBlocksOne: 'One problem blocks this release.',
+  whyAlsoFailed: 'This also fails: {0}.',
   whyFailed: 'The code looks fine, but this fails: {0}.',
   whyQuick: 'I see nothing in your way. It still has to run to know whether it really works.',
   whyBlind: 'Some parts of the code could not be read.',

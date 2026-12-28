@@ -1,4 +1,4 @@
-import { ProofId, Reason, reasonOf, Verdict } from '../domain/verdict';
+import { besidesFindings, ProofId, Reason, reasonOf, Verdict } from '../domain/verdict';
 import { AnalysisIssue, SourceVersion, Technology } from '../domain/types';
 import { getLocale, MessageKey, t } from '../shared/i18n';
 
@@ -25,9 +25,10 @@ const isSaved = (source: SourceVersion | undefined): source is SourceVersion => 
 /** Una frase que explica el veredicto. */
 export function reasonText({ verdict, source, blindSpots, isComplete }: Judged): string {
   const { counts, failed, missing } = verdict;
+  const alsoFailed = besidesFindings(failed);
   const amount = (code: MessageKey, one: MessageKey, count: number) => count === 1 ? t(one) : t(code, { p0: count });
   const sentences: Record<Reason, () => string> = {
-    blocks: () => amount('verdict.why.blocks', 'verdict.why.blocksOne', counts.blocks),
+    blocks: () => [amount('verdict.why.blocks', 'verdict.why.blocksOne', counts.blocks), ...(alsoFailed.length > 0 ? [t('verdict.why.alsoFailed', { p0: checkNames(alsoFailed) })] : [])].join(' '),
     failed: () => t('verdict.why.failed', { p0: checkNames(failed) }),
     ready: () => isSaved(source) ? t('verdict.why.ready', { p0: source.commit }) : t('verdict.why.readyDirty'),
     blind: () => t('verdict.why.blind'),

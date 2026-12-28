@@ -127,6 +127,7 @@ export type Todo<P extends Proof = Proof> = { kind: 'findings'; group: FindingGr
 
 /** El código ya se cuenta como hallazgos: repetirlo como comprobación confunde. */
 const SEEN_AS_FINDINGS: ReadonlySet<ProofId> = new Set<ProofId>(['scan', 'finish']);
+export const besidesFindings = (ids: ProofId[]): ProofId[] => ids.filter((id) => !SEEN_AS_FINDINGS.has(id));
 
 /** Lo que hay que hacer para publicar, en orden. Lo que puede esperar no está. */
 export function todosOf<P extends Proof>(groups: FindingGroup[], checks: P[]): Todo<P>[] {

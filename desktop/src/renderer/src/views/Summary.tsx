@@ -1,4 +1,4 @@
-import { reasonOf, type Reason } from '@core/domain/verdict';
+import { besidesFindings, reasonOf, type Reason } from '@core/domain/verdict';
 import type { ScanOk } from '@shared/types';
 import { Disclosure } from '../components/Disclosure';
 import { Icon } from '../components/Icon';
@@ -28,8 +28,9 @@ const HEADLINES = { ready: 'verdictReady', 'not-ready': 'verdictNotReady', unche
 /** Una frase que explica el veredicto. Cuál, lo decide la misma función que en la terminal. */
 function reasonFor({ state, counts, failed, missing, blindSpots, isComplete }: Judgement, { result }: ScanOk, { t, lang }: { t: T; lang: 'es' | 'en' }): string {
   const names = (ids: typeof failed) => listed(ids.filter((id) => id !== 'scan').map((id) => t(CHECK_LABELS[id]).toLowerCase()), lang);
+  const alsoFailed = besidesFindings(failed);
   const texts: Record<Reason, () => string> = {
-    blocks: () => counts.blocks === 1 ? t('whyBlocksOne') : t('whyBlocks', counts.blocks),
+    blocks: () => [counts.blocks === 1 ? t('whyBlocksOne') : t('whyBlocks', counts.blocks), ...(alsoFailed.length > 0 ? [t('whyAlsoFailed', names(alsoFailed))] : [])].join(' '),
     failed: () => t('whyFailed', names(failed)),
     ready: () => result.source && !result.source.isDirty ? t('whyReady', result.source.commit) : t('whyReadyDirty'),
     blind: () => t('whyBlind'),

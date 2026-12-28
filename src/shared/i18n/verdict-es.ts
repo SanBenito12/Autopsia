@@ -5,6 +5,7 @@ export const verdictEs = {
   "verdict.unchecked": "Sin comprobar",
   "verdict.why.blocks": "{p0} problemas impiden publicar esta versión.",
   "verdict.why.blocksOne": "Un problema impide publicar esta versión.",
+  "verdict.why.alsoFailed": "También falla: {p0}.",
   "verdict.why.failed": "El código se ve bien, pero falla lo siguiente: {p0}.",
   "verdict.why.ready": "Todo pasó en el commit {p0}.",
   "verdict.why.readyDirty": "Todo pasó con el código que tienes ahora, incluidos los cambios sin guardar en un commit.",

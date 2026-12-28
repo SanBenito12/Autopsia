@@ -6,6 +6,7 @@ export const verdictEn: Record<keyof typeof verdictEs, string> = {
   "verdict.unchecked": "Not checked",
   "verdict.why.blocks": "{p0} problems block this release.",
   "verdict.why.blocksOne": "One problem blocks this release.",
+  "verdict.why.alsoFailed": "This also fails: {p0}.",
   "verdict.why.failed": "The code looks fine, but this fails: {p0}.",
   "verdict.why.ready": "Everything passed on commit {p0}.",
   "verdict.why.readyDirty": "Everything passed with the code you have now, including uncommitted changes.",
