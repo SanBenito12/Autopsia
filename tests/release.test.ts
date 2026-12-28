@@ -8,7 +8,9 @@ import { ReleaseReport } from '../src/domain/release';
 
 let holder: string;
 let root: string;
-const PERSON = { GIT_AUTHOR_NAME: 'Ana', GIT_AUTHOR_EMAIL: 'ana@example.com', GIT_COMMITTER_NAME: 'Ana', GIT_COMMITTER_EMAIL: 'ana@example.com', GIT_CONFIG_GLOBAL: os.devNull, GIT_CONFIG_NOSYSTEM: '1' };
+/** Un archivo que no existe: Git en Windows no sabe abrir `os.devNull`. */
+const NO_CONFIG = path.join(os.tmpdir(), 'autopsia-sin-configuracion-de-git');
+const PERSON = { GIT_AUTHOR_NAME: 'Ana', GIT_AUTHOR_EMAIL: 'ana@example.com', GIT_COMMITTER_NAME: 'Ana', GIT_COMMITTER_EMAIL: 'ana@example.com', GIT_CONFIG_GLOBAL: NO_CONFIG, GIT_CONFIG_NOSYSTEM: '1' };
 
 function git(...args: string[]): string {
   const { status, stdout, stderr } = spawnSync('git', args, { cwd: root, encoding: 'utf-8', env: { ...process.env, ...PERSON } });
