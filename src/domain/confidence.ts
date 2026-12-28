@@ -7,7 +7,8 @@ const CONFIRMED: ReadonlySet<CodeFactKind> = new Set<CodeFactKind>([
   'hardcoded-secret', 'guessable-secret', 'public-secret-env', 'open-cors',
   'empty-handler', 'placeholder-handler', 'inert-control', 'dev-url', 'debug-signing', 'test-only', 'looping-effect', 'lost-query', 'missing-handler',
   'promise-condition', 'skipped-pause', 'blank-callback', 'lost-response', 'swallowed-redirect', 'state-in-render', 'submit-reload',
-  'sizeless-image', 'unprovided-service', 'dead-click',
+  'sizeless-image', 'unprovided-service', 'dead-click', 'unthrown-error', 'awaited-list',
+  'result-condition', 'repeated-key', 'uncalled-handler',
 ]);
 
 /** Suele ser un fallo real, pero hace falta que alguien mire ese caso. */
@@ -21,7 +22,7 @@ const PROBABLE: ReadonlySet<CodeFactKind> = new Set<CodeFactKind>([
   'coming-soon', 'undeclared-in-script', 'server-code-in-client', 'server-env-in-client', 'open-action', 'nested-list', 'missing-privacy',
   'text-sort', 'past-the-end', 'unwatched-return', 'whole-table', 'outside-transaction', 'random-key', 'stale-state',
   'frozen-input', 'expired-session', 'endless-session', 'exposed-cookie', 'weak-hash', 'plain-password', 'loose-tls',
-  'leaked-stack', 'logged-secret', 'plain-store', 'missing-dependency',
+  'leaked-stack', 'logged-secret', 'plain-store', 'missing-dependency', 'ignored-handler',
 ]);
 
 /** La comprobación puede saber más que su tipo: `setInterval` en un efecto no es lo mismo que un `setTimeout`. */

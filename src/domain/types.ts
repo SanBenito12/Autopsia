@@ -374,7 +374,13 @@ export type CodeFactKind =
   | 'leaked-stack'
   | 'logged-secret'
   | 'plain-store'
-  | 'missing-dependency';
+  | 'missing-dependency'
+  | 'unthrown-error'
+  | 'awaited-list'
+  | 'result-condition'
+  | 'repeated-key'
+  | 'uncalled-handler'
+  | 'ignored-handler';
 
 export type CleanArchVerdict = 'verified' | 'partial' | 'unverified' | 'failing';
 

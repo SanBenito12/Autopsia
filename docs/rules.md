@@ -204,6 +204,9 @@ Default: `warning`. Code that compiles and usually fails at runtime:
 | `wait(500);` without `await` | There is no pause at all |
 | `list.map((x) => { … })` with braces and no `return` | The list comes out empty |
 | `prices.sort()` with numbers | Sorts them as text: 100 before 20 |
+| `new NotFoundException(…)` without `throw` | The error is created and thrown away |
+| `await [load(), save()]` | Waits for none of them: `Promise.all` is missing |
+| `if (!schema.safeParse(data))` without `.success` | Accepts any data |
 | `for (…; i <= list.length; …)` | Reads a position that does not exist |
 | `try { return save(); } catch` without `await` | That `catch` never sees the error |
 | `c.json(…)`, `NextResponse.json(…)` or `Astro.redirect(…)` without `return` | The response is not sent |
@@ -364,6 +367,8 @@ Default level: `warning`. Controls that look finished and do nothing:
 <Button title="Send" onPress={() => console.log('send')} />           // ✖ only writes to the console
 <button>Save</button>                                                 // ✖ no action
 ```
+
+Also `onPress={() => navigation.goBack}`, which names the function without calling it, a component that receives `onPress` and does not use it, and a field with `value` where nothing stores what is typed.
 
 It accepts disabled controls, the ones that receive their props from outside, the ones inside a form and the ones with a comment explaining why they are empty.
 

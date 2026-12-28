@@ -47,6 +47,26 @@ function promiseConditions(sf: SourceFile): Fact[] {
   });
 }
 
+/** `if (!schema.safeParse(id))`: el resultado es un objeto, salga bien o mal. */
+function resultConditions(call: CallExpression, callee: string): Fact[] {
+  if (!/\.safeParse$/.test(callee)) return [];
+  const parent = call.getParent();
+  const isNegated = Node.isPrefixUnaryExpression(parent) && parent.getOperatorToken() === SyntaxKind.ExclamationToken;
+  const isTested = (Node.isIfStatement(parent) && parent.getExpression() === call) || (Node.isConditionalExpression(parent) && parent.getCondition() === call);
+  return isNegated || isTested ? [factAt('result-condition', call, `${shorten(callee)}()`)] : [];
+}
+
+/** `new NotFoundException('…');` suelto: el error se crea y se tira. */
+const unthrownErrors = (sf: SourceFile): Fact[] => nodesOf(sf, SyntaxKind.NewExpression)
+  .filter((creation) => isStatement(creation) && /(Error|Exception)$/.test(creation.getExpression().getText()))
+  .map((creation) => factAt('unthrown-error', creation, creation.getExpression().getText()));
+
+/** `await [load(), save()]`: await no mira dentro de una lista. */
+const awaitedLists = (sf: SourceFile): Fact[] => nodesOf(sf, SyntaxKind.AwaitExpression).flatMap((awaited) => {
+  const item = awaited.getExpression().getType().getArrayElementType();
+  return item?.getSymbol()?.getName() === 'Promise' ? [factAt('awaited-list', awaited, shorten(awaited.getExpression().getText()))] : [];
+});
+
 /** Una pausa: `(ms) => new Promise((resolve) => setTimeout(resolve, ms))`. */
 function isPause(fn: FunctionNode): boolean {
   const body = fn.getBody();
@@ -158,5 +178,7 @@ export const lostResultFacts = (sf: SourceFile): Fact[] => [
   ...promiseConditions(sf),
   ...pastTheEnd(sf),
   ...unwatchedReturns(sf),
-  ...checkCalls(sf, [skippedPauses, blankCallbacks, textSorts, lostResponses, swallowedRedirects]),
+  ...unthrownErrors(sf),
+  ...awaitedLists(sf),
+  ...checkCalls(sf, [resultConditions, skippedPauses, blankCallbacks, textSorts, lostResponses, swallowedRedirects]),
 ];

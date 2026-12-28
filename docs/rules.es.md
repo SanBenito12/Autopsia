@@ -336,7 +336,7 @@ Nivel por defecto: `warning`. Código que compila y suele fallar al ejecutarse:
 | Promesa sin `await`, `.catch()` ni `void` | Si falla, nadie se entera |
 | `lista.forEach(async …)`, y también `filter`, `some`, `every`, `find` y `sort` | Nada espera a las promesas; en `filter` siempre son verdaderas |
 | `new Promise(async …)` | Los errores se pierden y la promesa no termina nunca |
-| JSX en `.map()` sin `key`, o `key={index}` en una lista que cambia | Las filas intercambian su estado |
+| JSX en `.map()` sin `key`, con la misma para todas, o `key={index}` en una lista que cambia | Las filas intercambian su estado |
 | `{items.length && <Lista />}` | Pinta un `0`; en React Native, fuera de `<Text>`, la app se cierra |
 | `items.push(x); setItems(items)` | React no ve el cambio |
 | `prisma.user.update(…)` o `db.insert(…).values(…)` sin `await` | Prisma y Drizzle no mandan la consulta: el cambio nunca ocurre |
@@ -345,6 +345,9 @@ Nivel por defecto: `warning`. Código que compila y suele fallar al ejecutarse:
 | `esperar(500);` sin `await` | No hay ninguna pausa |
 | `lista.map((x) => { … })` con llaves y sin `return` | La lista sale vacía |
 | `precios.sort()` con números | Los ordena como texto: 100 antes que 20 |
+| `new NotFoundException(…)` sin `throw` | El error se crea y se tira |
+| `await [cargar(), guardar()]` | No espera a ninguna: falta `Promise.all` |
+| `if (!esquema.safeParse(dato))` sin `.success` | Da por bueno cualquier dato |
 | `for (…; i <= lista.length; …)` | Lee una posición que no existe |
 | `try { return guardar(); } catch` sin `await` | Ese `catch` no se entera del error |
 | `c.json(…)`, `NextResponse.json(…)` o `Astro.redirect(…)` sin `return` | La respuesta no se envía |
@@ -505,6 +508,8 @@ Nivel por defecto: `warning`. Controles que se ven terminados y no hacen nada:
 <Button title="Enviar" onPress={() => console.log('enviar')} />       // ✖ solo escribe en la consola
 <button>Guardar</button>                                              // ✖ sin acción
 ```
+
+También `onPress={() => navigation.goBack}`, que nombra la función sin llamarla, un componente que recibe `onPress` y no lo usa, y un campo con `value` donde nada guarda lo que se escribe.
 
 Acepta los desactivados, los que reciben sus props de fuera, los que están en un formulario y los que explican con un comentario por qué están vacíos.
 

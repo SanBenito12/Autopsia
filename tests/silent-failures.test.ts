@@ -42,6 +42,15 @@ describe('resultados que se pierden', () => {
         // El catch es para la renovación: con await, un fallo del reintento también cerraría la sesión.
         "export async function safe(id: string) { try { await renew(); return send(id); } catch { return 'nada'; } }",
       ] },
+    { code: 'unthrownError', certainty: 'confirmed',
+      bad: "export const need = (id: string) => { if (!id) new Error('falta'); return id; };",
+      good: ["export const need = (id: string) => { if (!id) throw new Error('falta'); return id; };", "export const need = (id: string) => { const error = new Error('falta'); return id ? id : error; };"] },
+    { code: 'awaitedList', certainty: 'confirmed', head: 'declare function load(id: string): Promise<string>;',
+      bad: "export const both = async () => { await [load('a'), load('b')]; };",
+      good: ["export const both = async () => { await Promise.all([load('a'), load('b')]); };", "export const both = async () => { for await (const one of [load('a'), load('b')]) { one.trim(); } };"] },
+    { code: 'resultCondition', certainty: 'confirmed', head: 'declare const schema: { safeParse(value: unknown): { success: boolean } };',
+      bad: "export const isValid = (id: string) => { if (!schema.safeParse(id)) return 'no'; return 'ok'; };",
+      good: ["export const isValid = (id: string) => { if (!schema.safeParse(id).success) return 'no'; return 'ok'; };"] },
   ];
   it.each(cases)('$code: $bad', (entry) => check('src/any.ts', ['bcrypt'], entry));
 
@@ -100,6 +109,15 @@ describe('React', () => {
     { code: 'randomKey', certainty: 'probable', head,
       bad: 'export const Rows = ({ rows }: { rows: string[] }) => <ul>{rows.map((row) => <li key={Math.random()}>{row}</li>)}</ul>;',
       good: ['export const Rows = ({ rows }: { rows: string[] }) => <ul>{rows.map((row) => <li key={row}>{row}</li>)}</ul>;'] },
+    { code: 'repeatedKey', certainty: 'confirmed', head,
+      bad: 'export const Rows = ({ rows }: { rows: string[] }) => <ul>{rows.map((row) => <li key="fila">{row}</li>)}</ul>;',
+      good: ['export const Rows = ({ rows }: { rows: string[] }) => <ul>{rows.map((row) => <li key={`fila-${row}`}>{row}</li>)}</ul>;', 'export const One = () => <ul><li key="fila">a</li></ul>;'] },
+    { code: 'uncalledHandler', certainty: 'confirmed', head: 'declare const navigation: { goBack(): void };',
+      bad: 'export const Back = () => <button onClick={() => navigation.goBack}>Volver</button>;',
+      good: ['export const Back = () => <button onClick={() => navigation.goBack()}>Volver</button>;', 'export const Back = () => <button onClick={navigation.goBack}>Volver</button>;'] },
+    { code: 'ignoredHandler', certainty: 'probable', head,
+      bad: 'export function Action({ label, onPress }: { label: string; onPress: () => void }) { return <p>{label}</p>; }',
+      good: ['export function Action({ label, onPress }: { label: string; onPress: () => void }) { return <button onClick={onPress}>{label}</button>; }', 'export function Action({ onPress, ...rest }: { onPress: () => void; title: string }) { return <p {...rest} />; }'] },
     { code: 'frozenInput', certainty: 'probable', head,
       bad: "export function Search() { const [text] = useState(''); return <input value={text} />; }",
       good: ["export function Search() { const [text] = useState(''); return <input value={text} readOnly />; }", 'export const Send = () => <input type="submit" value="Enviar" />;', 'export const Any = (props: any) => <input value="x" {...props} />;'] },

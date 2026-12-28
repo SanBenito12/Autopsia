@@ -120,6 +120,32 @@ function randomKeys(element: Opening): Fact[] {
   return made ? [factAt('random-key', element, `${made})`)] : [];
 }
 
+/** `onPress={() => navigation.goBack}`: nombra la función y no la llama. */
+function uncalledHandlers(element: Opening): Fact[] {
+  return attributesOf(element).filter((attribute) => /^on[A-Z]/.test(attribute.getNameNode().getText())).flatMap((attribute) => {
+    const handler = valueOf(attribute);
+    const body = Node.isArrowFunction(handler) ? handler.getBody() : undefined;
+    const only = Node.isBlock(body) && body.getStatements().length === 1 ? body.getStatements()[0].asKind(SyntaxKind.ExpressionStatement)?.getExpression() : body;
+    const named = unwrap(only);
+    const isFunction = (Node.isIdentifier(named) || Node.isPropertyAccessExpression(named)) && named.getType().getNonNullableType().getCallSignatures().length > 0;
+    return isFunction ? [factAt('uncalled-handler', attribute, named.getText())] : [];
+  });
+}
+
+/** `function Button({ onPress })` que nunca usa `onPress`: quien lo ponga verá un botón que no responde. */
+function ignoredHandlers(sf: SourceFile): Fact[] {
+  return functionsOf(sf).filter(isReactScope).flatMap((fn) => {
+    const received = fn.getParameters()[0]?.getNameNode();
+    if (!Node.isObjectBindingPattern(received)) return [];
+    const elements = received.getElements();
+    // `{ onPress, ...rest }` puede servir justo para no pasarlo más abajo.
+    if (elements.some((element) => element.getDotDotDotToken())) return [];
+    const used = new Set([fn.getBody(), ...elements.map((element) => element.getInitializer())].flatMap((node) => node?.getText().match(/[\w$]+/g) ?? []));
+    return elements.filter((element) => !element.getPropertyNameNode() && /^on[A-Z]/.test(element.getName()) && !used.has(element.getName()))
+      .map((element) => factAt('ignored-handler', element, element.getName()));
+  });
+}
+
 const NOT_WRITTEN = /^['"](hidden|submit|button|reset|image|radio|checkbox)['"]$/;
 
 /** `<Field value={name} />`, cuando `Field` sabe avisar de lo que se escribe y nadie lo recoge. */
@@ -167,5 +193,6 @@ function sizelessImages(element: Opening): Fact[] {
 export const reactTrapFacts = (sf: SourceFile): Fact[] => [
   ...checkCalls(sf, [staleStates, missingDependencies, mutatedUpdates, statesInRender]),
   ...nestedComponents(sf),
-  ...openingsOf(sf).flatMap((element) => [...randomKeys(element), ...frozenInputs(element), ...reloadingForms(element), ...sizelessImages(element)]),
+  ...ignoredHandlers(sf),
+  ...openingsOf(sf).flatMap((element) => [...randomKeys(element), ...uncalledHandlers(element), ...frozenInputs(element), ...reloadingForms(element), ...sizelessImages(element)]),
 ];

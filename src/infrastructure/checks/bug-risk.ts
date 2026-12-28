@@ -46,7 +46,8 @@ function checkElementKey(jsx: Node, index: string | undefined, isStable: boolean
   const key = attributes.filter(Node.isJsxAttribute).find((a) => a.getNameNode().getText() === 'key');
   if (key) {
     const value = key.getInitializer()?.getText().replace(/^\{\s*|\s*\}$/g, '');
-    if (!isStable && isIndexKey(value, index)) emit('index-key', key, index);
+    if (/^(['"`][^$]*['"`]|\d+)$/.test(value ?? '')) emit('repeated-key', key, value);
+    else if (!isStable && isIndexKey(value, index)) emit('index-key', key, index);
   } else if (!attributes.some((a) => Node.isJsxSpreadAttribute(a))) {
     emit('missing-key', jsx, opening.getTagNameNode().getText());
   }
