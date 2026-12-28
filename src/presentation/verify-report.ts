@@ -10,8 +10,10 @@ const ICONS: Record<StepStatus, string> = {
   passed: chalk.green('✔'), failed: chalk.red('✖'), missing: chalk.yellow('!'), 'not-applicable': chalk.gray('–'),
 };
 
-function stepLines({ id, status, detail, output }: VerifyStep): string[] {
+function stepLines({ id, status, detail, output, remedy }: VerifyStep): string[] {
   const summary = `  ${ICONS[status]} ${checkName(id).padEnd(16)} ${chalk.gray(detail)}`;
+  // Lo que se puede arreglar aquí mismo va antes que los errores, que quizá se vayan con eso
+  if (remedy) return [summary, `      ${t('verify.remedy', { p0: remedy.command.label })}`];
   return output ? [summary, chalk.gray(output.replace(/^/gm, '      '))] : [summary];
 }
 

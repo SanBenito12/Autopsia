@@ -36,7 +36,12 @@ function comesFromDependencies(value: Node | undefined, dependencies: ArrayLiter
 function dependsOnItself(call: CallExpression): boolean {
   const state = stateChangedBy(call);
   const value = call.getArguments()[0];
-  return state === undefined || value?.getText() === state || value?.getDescendantsOfKind(SyntaxKind.Identifier).some((id) => id.getText() === state);
+  if (state === undefined || !value) return true;
+  return [value, ...value.getDescendantsOfKind(SyntaxKind.Identifier)].some((node) => {
+    const parent = node.getParent();
+    const isMember = node !== value && Node.isPropertyAccessExpression(parent) && parent.getNameNode() === node; // el `open` de `item.open`
+    return !isMember && node.getText() === state;
+  });
 }
 
 /** Si algo más cambia ese estado (un input, un botón), ya no es un valor calculado. */

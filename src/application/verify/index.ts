@@ -6,7 +6,9 @@ import { MessageKey, t } from '../../shared/i18n';
 import { Command, Ports } from '../ports';
 import { ScanOutcome, scanProject } from '../scan';
 import { findProjectTools } from './commands';
-import { lackingHere, ownFilesAtFault } from './environment';
+import { lackingHere, ownFilesAtFault, Remedy } from './environment';
+import { failureCount, tellingLines } from './output';
+import { installCommand, prismaGenerate } from './packages';
 import { releaseSteps } from './release';
 
 /**
@@ -21,8 +23,12 @@ export interface VerifyStep {
   id: StepId;
   status: StepStatus;
   detail: string;
-  /** Últimas líneas de salida cuando falla */
+  /** Los primeros errores cuando falla */
   output?: string;
+  /** Orden que deja el equipo listo para esta comprobación */
+  remedy?: Remedy;
+  /** Puede correr ya, pero tarda tanto que lo decide la persona */
+  isOnRequest?: boolean;
 }
 
 export interface VerifyReport {
@@ -47,9 +53,17 @@ export interface VerifyOptions {
   timeoutSeconds?: number;
   /** Añade lo que hace falta para publicar: plan, nada a medias, compilación y flujos. */
   release?: boolean;
+  /** Análisis de este mismo código, si ya se hizo */
+  scanned?: ScanOutcome;
   /** Se llaman al empezar y al terminar cada comprobación, para enseñar el avance. */
   onStep?: (id: StepId) => void;
   onStepDone?: (step: VerifyStep) => void;
+  /** Comprobaciones que ya se hicieron con este mismo código: no se repiten. */
+  known?: VerifyStep[];
+  /** Corre solo esta; las demás se quedan como estaban. */
+  only?: StepId;
+  /** No empieza por su cuenta lo que tarda minutos, como compilar Android. */
+  isAutomatic?: boolean;
   /** Detiene lo que esté corriendo y no empieza nada más. */
   signal?: AbortSignal;
 }
@@ -57,7 +71,6 @@ export interface VerifyOptions {
 export type RunStep = (id: StepId, commands: Command[], reason: MessageKey, status?: StepStatus) => Promise<VerifyStep>;
 
 const DEFAULT_TIMEOUT_SECONDS = 600;
-const OUTPUT_LINES = 20;
 
 function scanStep(outcome: ScanOutcome): VerifyStep {
   if (!outcome.ok) return { id: 'scan', status: 'failed', detail: outcome.error.message.trim() };
@@ -83,15 +96,13 @@ function weighTests(step: VerifyStep, outcome: ScanOutcome): VerifyStep {
   return hollow * 2 > total ? { ...step, status: 'missing', detail: t('verify.hollowTests', { p0: step.detail, p1: hollow }) } : { ...step, detail };
 }
 
-/** Un archivo del proyecto; `> node lint.js` y `$ tsc` solo repiten la orden. */
-const NAMES_FILE = /^(?![>$] ).*[\w-]\.(json|css|astro|vue|[cm]?[jt]sx?)\b/;
-
-/** El final de la salida y, si quedó más arriba, la primera línea que dice en qué archivo está el problema. */
-function tellingLines(output: string): string {
-  const lines = output.split('\n').map((line) => line.trimEnd()).filter((line) => line !== '');
-  const last = lines.slice(-OUTPUT_LINES);
-  const where = last.some((line) => NAMES_FILE.test(line)) ? undefined : lines.find((line) => NAMES_FILE.test(line));
-  return (where ? [where, '…', ...last] : last).join('\n');
+/** Prepara el equipo para una comprobación. Devuelve lo que salió mal, o undefined si ya está. */
+export async function applyRemedy(ports: Ports, scanPath: string, kind: Remedy['kind'], timeoutSeconds = DEFAULT_TIMEOUT_SECONDS): Promise<string | undefined> {
+  const project = ports.openFolder(path.resolve(scanPath));
+  const command = kind === 'install' ? installCommand(project) : prismaGenerate(project);
+  if (!command) return t('verify.notInstalled', { p0: 'prisma generate' });
+  const { code, output } = await ports.runCommand(command, project.root, timeoutSeconds);
+  return code === 0 ? undefined : tellingLines('build', output);
 }
 
 /** Ejecuta los comandos de un paso en orden y se detiene en el primero que falla. */
@@ -101,12 +112,12 @@ async function runStep(ports: Ports, id: StepId, commands: Command[], where: { r
   for (const command of commands) {
     const { code, timedOut, output } = await ports.runCommand(command, where.root, where.timeoutSeconds, where.signal);
     if (code === 0) continue;
-    const lacking = lackingHere(output, command.label);
-    if (lacking) return { id, status: 'missing', detail: lacking };
+    const lacking = lackingHere(output, command, ports.openFolder(where.root));
+    if (lacking) return { id, status: 'missing', ...lacking };
     const own = id === 'lint' ? ownFilesAtFault(output) : [];
-    const failure = own.length > 0 ? t('verify.ownFiles', { p0: own.join(', ') }) : elapsed(command.label);
+    const failure = own.length > 0 ? t('verify.ownFiles', { p0: own.join(', ') }) : [...failureCount(id, output), elapsed(command.label)].join(' · ');
     const detail = timedOut ? t('verify.timeout', { p0: command.label, p1: where.timeoutSeconds }) : failure;
-    return { id, status: 'failed', detail, output: tellingLines(output) };
+    return { id, status: 'failed', detail, output: tellingLines(id, output) };
   }
   const labels = [...new Set(commands.map((command) => command.label))].join(', ');
   return { id, status: 'passed', detail: elapsed(labels) };
@@ -118,13 +129,35 @@ function verdictOf(steps: VerifyStep[]): VerifyVerdict {
   return has('missing') ? 'incomplete' : 'passed';
 }
 
+/** Lo que ya se sabe de una comprobación, si no es la que se pidió. */
+function knownStep(id: StepId, { only, known = [] }: VerifyOptions): VerifyStep | undefined {
+  if (id === only) return undefined;
+  const before = known.find((step) => step.id === id);
+  // Las pantallas se recorren sobre lo compilado: van con la compilación
+  if (before || !only || (only === 'build' && id === 'flows')) return before;
+  return { id, status: 'missing', detail: t('verify.notRun') };
+}
+
+/** Si a los tipos les falta algo de este equipo, lo que falle después puede ser por eso mismo: no se culpa al código. */
+const excused = (step: VerifyStep, { status, detail, remedy }: VerifyStep): VerifyStep =>
+  step.status === 'failed' && status === 'missing' && remedy ? { ...step, status, remedy, detail: t('verify.blockedBy', { p0: detail }) } : step;
+
 export async function verifyProject(ports: Ports, scanPath: string, options: VerifyOptions = {}): Promise<VerifyReport> {
   const root = path.resolve(scanPath);
   const where = { root, timeoutSeconds: options.timeoutSeconds ?? DEFAULT_TIMEOUT_SECONDS, signal: options.signal };
   const tools = findProjectTools(ports.openFolder(root), options);
 
+  const known = (id: StepId): VerifyStep | undefined => knownStep(id, options);
   const step: RunStep = async (id, commands, reason, status = 'missing') => {
-    if (commands.length === 0 || options.signal?.aborted) return { id, status, detail: t(reason) };
+    const before = known(id);
+    if (before) {
+      options.onStepDone?.(before);
+      return before;
+    }
+    if (commands.length === 0 || options.signal?.aborted) {
+      const isNotInstalled = reason === 'verify.missingTypes';
+      return { id, status, detail: t(reason), ...(isNotInstalled && { remedy: { kind: 'install' as const, command: installCommand(ports.openFolder(root)) } }) };
+    }
     options.onStep?.(id);
     const done = await runStep(ports, id, commands, where);
     options.onStepDone?.(done);
@@ -132,19 +165,21 @@ export async function verifyProject(ports: Ports, scanPath: string, options: Ver
   };
 
   options.onStep?.('scan');
-  const outcome = scanProject(ports, root, { config: options.config, tsconfig: options.tsconfig, detect: true });
+  const outcome = options.scanned ?? scanProject(ports, root, { config: options.config, tsconfig: options.tsconfig, detect: true });
   options.onStepDone?.(scanStep(outcome));
-  const [types, lint, tests] = await Promise.all([
+  const [types, lint] = await Promise.all([
     tools.usesTypescript
       ? step('types', tools.types, 'verify.missingTypes')
       : step('types', tools.types, 'verify.notApplicable', 'not-applicable'),
     tools.usesLinter
       ? step('lint', tools.lint, 'verify.missingLint')
       : step('lint', tools.lint, 'verify.noLinter', 'not-applicable'),
-    step('tests', tools.tests, 'verify.missingTests'),
   ]);
-  const basic = [scanStep(outcome), types, lint, weighTests(tests, outcome)];
-  const release = options.release ? await releaseSteps(ports, { root, scan: outcome, basic, run: step }) : { steps: [], limits: [] };
+  // Los tests van solos: con el equipo ocupado, los que miden tiempos fallan sin que el código esté mal
+  const ran = await step('tests', tools.tests, 'verify.missingTests');
+  const tests = known('tests') ? ran : weighTests(ran, outcome);
+  const basic = [scanStep(outcome), types, excused(lint, types), excused(tests, types)];
+  const release = options.release ? await releaseSteps(ports, { root, scan: outcome, basic, run: step, options }) : { steps: [], limits: [] };
   const steps = [...basic, ...release.steps];
   // Sin compilar no se puede decir «Listo», aunque lo demás pase
   const proofs: Proof[] = options.release ? steps : [...steps, { id: 'build', status: 'missing' }];

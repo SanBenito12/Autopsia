@@ -16,6 +16,7 @@ import * as scan from './application/scan';
 import * as ci from './application/setup-ci';
 import * as strength from './application/test-strength';
 import * as verify from './application/verify';
+import type { Remedy } from './application/verify/environment';
 import { AutopsiaConfig, ScanResult, Violation } from './domain/types';
 import { analyzer } from './infrastructure/analyzer';
 import { runCommand } from './infrastructure/command-runner';
@@ -40,6 +41,8 @@ export const measureConfigCoverage = (root: string, config: AutopsiaConfig): ini
   init.measureConfigCoverage(ports, root, config);
 export const verifyProject = (root: string, options?: verify.VerifyOptions): Promise<verify.VerifyReport> =>
   verify.verifyProject(ports, root, options);
+export const applyRemedy = (root: string, kind: Remedy['kind']): Promise<string | undefined> => verify.applyRemedy(ports, root, kind);
+export const scanBranch = (root: string, branch: string): release.BranchScan => release.scanBranch(ports, root, branch);
 export const checkProgress = (root: string, options?: scan.ScanProjectOptions): progress.ProgressOutcome =>
   progress.checkProgress(ports, root, options);
 export const initPlan = (root: string, options?: scan.ScanProjectOptions): progress.InitPlanResult =>
@@ -63,9 +66,10 @@ export type { DoctorIssue, DoctorReport } from './application/doctor';
 export type { InitCoverage, InitOptions, InitPreset, InitResult } from './application/init';
 export type { DetectedLayer } from './application/init/layer-detection';
 export type { ScanError, ScanErrorCode, ScanOutcome, ScanProjectOptions, ScanSuccess } from './application/scan';
-export type { ReleaseOptions, ReleaseOutcome } from './application/release';
+export type { BranchScan, ReleaseOptions, ReleaseOutcome } from './application/release';
 export type { InitPlanResult, ProgressOutcome } from './application/progress';
 export type { TestStrengthOptions, TestStrengthOutcome, TestStrengthReport } from './application/test-strength';
+export type { Remedy } from './application/verify/environment';
 export type { VerifyOptions, VerifyReport, VerifyStep, VerifyVerdict } from './application/verify';
 export { baselinePath } from './application/project-files';
 export { BASELINE_FILE } from './domain/baseline';
@@ -86,6 +90,8 @@ export { format, getLocale, present, setLocale } from './shared/i18n';
 export type { Locale } from './shared/i18n';
 export { titleOf } from './shared/i18n';
 export { fingerprintOf, sourceVersion };
+export { branchState, catchUp, fetchBranches, fileInVersion, switchBranch } from './infrastructure/branches';
+export type { Branch, BranchState } from './domain/branches';
 export { affectedByLayer } from './domain/health';
 
 function comparable(outcome: scan.ScanOutcome) {

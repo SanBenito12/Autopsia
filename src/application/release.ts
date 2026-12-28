@@ -4,7 +4,7 @@ import { BranchChoice, BranchVersion, chooseBranches, Conflict, migrationsIn, pl
 import { AutopsiaConfig, ScanResult, Violation } from '../domain/types';
 import { MessageKey, MessageParams, t } from '../shared/i18n';
 import { MergePreview, Ports, Repository } from './ports';
-import { scanProject } from './scan';
+import { ScanOutcome, scanProject } from './scan';
 
 export interface ReleaseOptions extends BranchChoice {
   config?: string;
@@ -103,6 +103,28 @@ export function checkRelease(ports: Ports, projectPath: string, options: Release
     return compareBranches(ports, repository, { root, config: file, from, to });
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : String(error), branches: [] };
+  } finally {
+    repository.close();
+  }
+}
+
+export type BranchScan = ScanOutcome & { commit?: string };
+
+/** Analiza otra rama sin cambiarse a ella: se lee de Git en una carpeta temporal. */
+export function scanBranch(ports: Ports, projectPath: string, name: string): BranchScan {
+  const root = path.resolve(projectPath);
+  const repository = ports.openRepository(root);
+  const version = repository?.latest(name);
+  if (!repository || !version) {
+    repository?.close();
+    return { ok: false, error: { code: 'missing-path', message: t('branch.unknown', { p0: name }) } };
+  }
+  try {
+    const { file } = configIn(ports, root, 'autopsia.config.json');
+    const outcome = scanProject(ports, repository.snapshot(version), { detect: true, project: root, ...(file && { config: file }) });
+    if (!outcome.ok) return outcome;
+    const source = { branch: name, commit: version.slice(0, 10), isDirty: false };
+    return { ...outcome, result: { ...outcome.result, root, source }, commit: version };
   } finally {
     repository.close();
   }

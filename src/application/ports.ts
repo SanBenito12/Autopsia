@@ -80,6 +80,8 @@ export interface Repository {
   branches(): string[];
   /** Lo último que se conoce de una rama: lo publicado antes que la copia local. */
   branch(name: string): BranchVersion | undefined;
+  /** Commit más nuevo de una rama: el de este equipo si ya incluye lo publicado, o el publicado. */
+  latest(name: string): string | undefined;
   /** Punto del que salió la rama abierta. */
   commonAncestor(commit: string): string | undefined;
   /** Cambios de `from` que no están en `to`. */

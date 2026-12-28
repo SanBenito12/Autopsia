@@ -229,7 +229,8 @@ describe('patrones vistos en apps React Native públicas', () => {
 
   it('un setInterval global vive lo mismo que la app', () => {
     expect(facts('setInterval(check, 2000);')).toEqual([]);
-    expect(facts('function start() { setInterval(check, 2000); }').map(([kind]) => kind)).toEqual(['timer-leak']);
+    expect(facts('function start() { setInterval(check, 2000); }').map(([kind]) => kind)).toEqual(['open-interval']);
+    expect(facts("import { useRef } from 'react'; function start() { setInterval(check, 2000); }").map(([kind]) => kind)).toEqual(['timer-leak']);
   });
 
   it('solo hay carrera si el efecto puede repetirse', () => {
