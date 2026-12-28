@@ -68,6 +68,17 @@ describe('lo que falta en el equipo no es culpa del código', () => {
     expect((await step('tests')).status).toBe('failed');
   });
 
+  it('explica por qué el linter o los tests no arrancan con pnpm, y qué cambiar', async () => {
+    const noPlugin = 'Oops! Something went wrong! :(\nError: .eslintrc.js:\n\tEnvironment key "jest/globals" is unknown';
+    const notTranslated = 'FAIL src/app.test.tsx\n  SyntaxError: Cannot use import statement outside a module\n  at node_modules/.pnpm/ui@1/node_modules/ui/setup.js:16\nTest Suites: 1 failed, 1 total\nTests:       0 total';
+    write({ 'package.json': manifest({ lint: 'node lint.js', test: 'node test.js' }), ...failing('lint.js', noPlugin), ...failing('test.js', notTranslated) });
+    expect((await step('lint')).detail).toContain('it needs eslint-plugin-jest');
+    expect((await step('tests')).detail).toContain('1 test file does not even start');
+    write({ 'node_modules/.pnpm/lock.yaml': '' });
+    expect((await step('lint')).detail).toContain('nodeLinker: hoisted');
+    expect((await step('tests')).detail).toContain('nodeLinker: hoisted');
+  });
+
   it('dice qué gestor de paquetes falta', async () => {
     write({ 'package.json': { ...manifest({ test: OK }), packageManager: 'yarn@4.0.0' } });
     const before = process.env.PATH;

@@ -112,10 +112,11 @@ async function runStep(ports: Ports, id: StepId, commands: Command[], where: { r
   for (const command of commands) {
     const { code, timedOut, output } = await ports.runCommand(command, where.root, where.timeoutSeconds, where.signal);
     if (code === 0) continue;
-    const lacking = lackingHere(output, command, ports.openFolder(where.root));
+    const project = ports.openFolder(where.root);
+    const lacking = lackingHere(output, command, project);
     if (lacking) return { id, status: 'missing', ...lacking };
     const own = id === 'lint' ? ownFilesAtFault(output) : [];
-    const failure = own.length > 0 ? t('verify.ownFiles', { p0: own.join(', ') }) : [...failureCount(id, output), elapsed(command.label)].join(' · ');
+    const failure = own.length > 0 ? t('verify.ownFiles', { p0: own.join(', ') }) : [...failureCount(id, output, project), elapsed(command.label)].join(' · ');
     const detail = timedOut ? t('verify.timeout', { p0: command.label, p1: where.timeoutSeconds }) : failure;
     return { id, status: 'failed', detail, output: tellingLines(id, output) };
   }

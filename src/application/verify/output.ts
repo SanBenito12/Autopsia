@@ -1,4 +1,5 @@
 import { t } from '../../shared/i18n';
+import type { ProjectFolder } from '../ports';
 import type { StepId } from './index';
 
 const OUTPUT_LINES = 20;
@@ -60,9 +61,33 @@ function countOf(id: StepId, output: string): number {
 /** ESLint y Biome no llegan a leer el código si su configuración tiene algo mal. */
 const BROKEN_CONFIG = /Oops! Something went wrong|Invalid option.*config|configuration resulted in errors/i;
 
+/** Un plugin que ESLint no encuentra: `eslint-plugin-jest`. */
+function hiddenPlugin(output: string): string | undefined {
+  const environment = /Environment key "([\w-]+)\/\w+" is unknown/.exec(output)?.[1];
+  return environment ? `eslint-plugin-${environment}` : /couldn't find the plugin "([^"]+)"/.exec(output)?.[1];
+}
+
+/** Archivos de pruebas que ni siquiera llegan a empezar: `Test Suites: 3 failed`, sin ningún test que falle. */
+const BROKEN_SUITES = [/^Test Suites:\s+(\d+) failed/m, /^\s*Test Files\s+(\d+) failed/m];
+
+/**
+ * pnpm guarda cada paquete aparte, en `.pnpm`. ESLint no encuentra ahí los
+ * plugins de otra configuración, ni Jest sabe que tiene que traducirlos.
+ */
+function isHiddenByPnpm(id: StepId, output: string, project: ProjectFolder): boolean {
+  if (!project.exists('node_modules/.pnpm')) return false;
+  if (id === 'lint') return hiddenPlugin(output) !== undefined;
+  return id === 'tests' && /\.pnpm[\\/]/.test(output) && /Cannot use import statement outside a module|Unexpected token|encountered an unexpected token/.test(output);
+}
+
 /** «146 errores», «2 tests fallan»; vacío si la herramienta no lo dice. */
-export function failureCount(id: StepId, output: string): string[] {
+export function failureCount(id: StepId, output: string, project: ProjectFolder): string[] {
+  if (isHiddenByPnpm(id, output, project)) return [t(id === 'lint' ? 'verify.pnpmLint' : 'verify.pnpmTests')];
+  const plugin = id === 'lint' ? hiddenPlugin(output) : undefined;
+  if (plugin) return [t('verify.missingPlugin', { p0: plugin })];
   if (id === 'lint' && BROKEN_CONFIG.test(output)) return [t('verify.brokenLinter')];
   const count = countOf(id, output);
+  const suites = id === 'tests' && count === 0 ? Number(BROKEN_SUITES.map((total) => total.exec(output)?.[1]).find(Boolean) ?? 0) : 0;
+  if (suites > 0) return [t('verify.brokenSuites', { p0: suites })];
   return count > 0 ? [t(id === 'tests' ? 'verify.failedTests' : 'verify.errorCount', { p0: count })] : [];
 }

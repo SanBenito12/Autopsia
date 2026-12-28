@@ -21,7 +21,7 @@
 - Your code is no longer blamed for what the computer lacks: a Prisma client nobody generated, packages not installed, a database that does not answer, another Node version or a missing package manager. It is reported as *Not checked*, with the command that solves it.
 - In `.astro` files, findings in the code block pointed one line too low.
 - Queries, CORS settings and commands written over several lines are no longer missed.
-- A linter that does not start because of its configuration says so.
+- A linter or a test file that does not even start says why: a missing plugin, or packages that pnpm keeps apart and ESLint and Jest cannot find.
 - Reading the user is no longer taken for checking the session, and verifying a captcha is no longer taken for validating the body.
 - With `node_modules` installed, a package that only another one brings along is reported: pnpm does not let you use it.
 - Fewer false alarms: promises whose error is already handled by whoever passes the function, through props or a context; `.sort()` on a list the function has just built; `src/core` with React components taken for the business layer; missing packages in standalone scripts; and intervals in Node programs.
