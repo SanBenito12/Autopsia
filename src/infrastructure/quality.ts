@@ -2,6 +2,7 @@ import { SourceFile } from 'ts-morph';
 import { DEFAULT_LIMITS } from '../domain/limits';
 import { QualityLimits } from '../domain/types';
 import { Fact } from './checks/ast';
+import { asyncClientComponents } from './checks/client-boundary';
 import { bugRiskFacts } from './checks/bug-risk';
 import { cleanCodeFacts } from './checks/clean-code';
 import { componentSizeFacts } from './checks/component-size';
@@ -18,12 +19,13 @@ import { responseDataFacts } from './checks/response-data';
 import { runtimeGlobalFacts } from './checks/runtime-globals';
 import { runtimeSafetyFacts } from './checks/runtime-safety';
 import { securityFacts } from './checks/security';
+import { openActionFacts } from './checks/server-actions';
 import { serverSecurityFacts } from './checks/server-security';
 import { RuntimeContext } from './platform';
 
 /** Comprobaciones que no tienen sentido fuera del móvil o de un navegador. */
 const NATIVE_ONLY = new Set<Fact['kind']>([
-  'missing-keyboard-avoiding', 'animated-js-driver', 'animation-leak', 'scrollview-map', 'flatlist-key', 'flatlist-render',
+  'missing-keyboard-avoiding', 'animated-js-driver', 'animation-leak', 'scrollview-map', 'flatlist-key', 'flatlist-render', 'nested-list',
   'raw-text',
 ]);
 const NOT_IN_NODE = new Set<Fact['kind']>([...NATIVE_ONLY, 'console-in-prod', 'cleartext-http']);
@@ -62,7 +64,7 @@ export function collectCodeFacts(sf: SourceFile, limits: QualityLimits = {}, con
     ...runtimeSafetyFacts(sf),
     ...cleanCodeFacts(sf, resolved),
     ...bugRiskFacts(sf, context.react),
-    ...(context.react ? [...reactHookFacts(sf), ...derivedStateFacts(sf), ...rawTextFacts(sf), ...deadControlFacts(sf)] : []),
+    ...(context.react ? [...reactHookFacts(sf), ...derivedStateFacts(sf), ...rawTextFacts(sf), ...deadControlFacts(sf), ...asyncClientComponents(sf), ...openActionFacts(sf)] : []),
     ...securityFacts(sf),
     ...serverSecurityFacts(sf),
     ...responseDataFacts(sf),

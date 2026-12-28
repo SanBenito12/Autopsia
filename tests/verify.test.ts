@@ -17,6 +17,7 @@ const OK = 'node -e "process.exit(0)"';
 beforeEach(() => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), 'autopsia-verify-'));
   write('src/domain/a.ts', 'export const a = 1;\n');
+  write('src/domain/a.test.ts', "it('vale uno', () => { expect(a).toBe(1); });\n");
   write('autopsia.config.json', JSON.stringify({
     layers: [{ name: 'domain', patterns: ['src/domain/*'], allowedDependencies: [] }], dataAccessModules: [], noDirectDataAccessIn: [],
   }));
@@ -31,11 +32,75 @@ describe('autopsia verify', () => {
     expect(report.verdict).toBe('passed');
   });
 
+  it('unos tests en verde no valen si no hay ningún test, esté donde esté', async () => {
+    scripts({ typecheck: OK, lint: OK, test: OK });
+    fs.rmSync(path.join(root, 'src/domain/a.test.ts'));
+    const report = await verifyProject(root);
+    expect(statuses(report).tests).toBe('missing');
+    expect(report.verdict).toBe('incomplete');
+    for (const file of ['__tests__/a.ts', 'test/app.e2e-spec.ts']) {
+      write(file, "it('vale uno', () => { expect(a).toBe(1); });\n");
+      expect(statuses(await verifyProject(root)).tests).toBe('passed');
+      fs.rmSync(path.join(root, file));
+    }
+  }, 30_000);
+
   it('falla y muestra la salida cuando un script falla', async () => {
     scripts({ typecheck: OK, lint: OK, test: 'node -e "console.log(\'1 test roto\');process.exit(1)"' });
     const report = await verifyProject(root);
     expect(report.verdict).toBe('failed');
     expect(report.steps.find((s) => s.id === 'tests')?.output).toContain('1 test roto');
+  });
+
+  it('sin dependencias instaladas no dice que el código falle, sino qué falta', async () => {
+    scripts({ typecheck: OK, lint: 'herramienta-que-no-esta .', test: OK });
+    const report = await verifyProject(root);
+    expect(statuses(report)).toMatchObject({ lint: 'missing', tests: 'passed' });
+    expect(report.steps.find((s) => s.id === 'lint')?.detail).toContain('npm run lint');
+  });
+
+  it('si lo único que falta es una variable de entorno, la nombra en vez de culpar al código', async () => {
+    const tests = async (...output: string[]) => {
+      scripts({ test: 'node test.js' });
+      write('test.js', `console.log(${JSON.stringify(output.join('\n'))}); process.exit(1);`);
+      const { status, detail } = (await verifyProject(root)).steps.find((s) => s.id === 'tests')!;
+      return [status, detail];
+    };
+    const absent = 'Error: TEST_DATABASE_URL es obligatoria (sin fallback a DATABASE_URL).';
+    expect(await tests(absent, ' Test Files  2 failed | 4 passed (6)', '      Tests  28 passed (28)')).toEqual(['missing', 'this computer lacks the variable TEST_DATABASE_URL']);
+    expect(await tests('Error: Missing API_TOKEN', 'Error: REDIS_URL is not defined')).toEqual(['missing', 'this computer lacks the variables API_TOKEN, REDIS_URL']);
+    // Con cualquier otro fallo de por medio, el proyecto falla.
+    expect((await tests(absent, 'AssertionError: expected 1 to be 2'))[0]).toBe('failed');
+    expect((await tests(absent, '      Tests  1 failed | 27 passed (28)'))[0]).toBe('failed');
+    expect((await tests(absent, 'TypeError: rows.map is not a function'))[0]).toBe('failed');
+    expect((await tests('Error: INVALID_STATE received'))[0]).toBe('failed');
+  });
+
+  it('si el linter solo se queja de los archivos de Autopsia, lo dice', async () => {
+    const lint = async (...files: string[]) => {
+      const output = files.map((file) => `${file} format ━━━\n\n  × File content differs\n   31 │ + "files": ["src/env.ts"]\n`).join('\n');
+      scripts({ lint: 'node lint.js', test: OK });
+      write('lint.js', `console.log(${JSON.stringify(output)}); process.exit(1);`);
+      const { status, detail } = (await verifyProject(root)).steps.find((s) => s.id === 'lint')!;
+      return [status, detail.includes('Autopsia')];
+    };
+    expect(await lint('autopsia.config.json', './autopsia-report.json')).toEqual(['failed', true]);
+    expect(await lint('autopsia.config.json', 'src/domain/a.ts:3:1')).toEqual(['failed', false]);
+    expect(await lint()).toEqual(['failed', false]);
+  });
+
+  it('enseña la salida sin colores y dice el archivo aunque quede lejos del final', async () => {
+    write('lint.js', "console.log('\\u001b[31msrc/a.ts format\\u001b[0m'); for (let i = 0; i < 40; i++) console.log('detalle ' + i + '\\n'); process.exit(1);");
+    scripts({ typecheck: OK, lint: 'node lint.js', test: OK });
+    const lines = (await verifyProject(root)).steps.find((s) => s.id === 'lint')?.output?.split('\n') ?? [];
+    expect(lines[0]).toBe('src/a.ts format');
+    expect(lines.join('')).not.toContain('\u001b');
+    expect(lines).toHaveLength(22);
+  });
+
+  it('comprobar no instala paquetes por su cuenta', async () => {
+    scripts({ typecheck: OK, lint: OK, test: 'node -e "process.exit(process.env.pnpm_config_verify_deps_before_run === \'false\' ? 0 : 1)"' });
+    expect(statuses(await verifyProject(root)).tests).toBe('passed');
   });
 
   it('la falta de evidencia no cuenta como aprobado y nunca ejecuta scripts que modifican archivos', async () => {
@@ -50,7 +115,7 @@ describe('autopsia verify', () => {
   it('comprueba cada proyecto cuando el tsconfig raíz solo tiene references', async () => {
     fs.symlinkSync(path.join(__dirname, '../node_modules'), path.join(root, 'node_modules'), 'junction');
     write('tsconfig.json', '{ "files": [], "references": [{ "path": "./tsconfig.app.json" }] }');
-    write('tsconfig.app.json', '{ "compilerOptions": { "strict": true, "types": [] }, "include": ["src"] }');
+    write('tsconfig.app.json', '{ "compilerOptions": { "strict": true, "types": [] }, "include": ["src"], "exclude": ["**/*.test.ts"] }');
     for (const typecheck of [undefined, 'tsc --noEmit']) {
       scripts({ lint: OK, test: OK, ...(typecheck && { typecheck }) });
       write('src/domain/a.ts', 'export const a: number = 1;\n');

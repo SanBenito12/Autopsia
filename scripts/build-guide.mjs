@@ -16,8 +16,10 @@ const RAW = 'https://raw.githubusercontent.com/SanBenito12/Autopsia/main/docs';
 /** Orden del menú. `source` es el nombre del Markdown, sin idioma ni extensión. */
 const PAGES = [
   { slug: 'index', source: 'getting-started', group: 'start', label: { en: 'Getting started', es: 'Primeros pasos' } },
+  { slug: 'publish', source: 'publish', group: 'start', label: { en: 'Ready for production?', es: '¿Listo para producción?' } },
   { slug: 'commands', source: 'commands', group: 'start', label: { en: 'Commands', es: 'Comandos' } },
   { slug: 'desktop', source: 'desktop', group: 'start', label: { en: 'Desktop app', es: 'App de escritorio' } },
+  { slug: 'stack', source: 'stack', group: 'reference', label: { en: 'Your stack', es: 'Tus tecnologías' } },
   { slug: 'configuration', source: 'configuration', group: 'reference', label: { en: 'Configuration', es: 'Configuración' } },
   { slug: 'rules', source: 'rules', group: 'reference', label: { en: 'Rules', es: 'Reglas' } },
   { slug: 'ci', source: 'ci', group: 'reference', label: { en: 'CI', es: 'CI' } },
@@ -190,12 +192,14 @@ function llmsText(pages) {
   const links = pages.map(({ source, title, intro }) => `- [${title}](${RAW}/${source}.md): ${intro}`).join('\n');
   return `# Autopsia
 
-> Static analyzer for React Native, React and TypeScript projects. It checks architecture rules between layers, import cycles, memory leaks, common bugs and security patterns. It runs locally with \`npx github:SanBenito12/Autopsia\` and never uploads code.
+> Tells whether a React Native, Next.js, Astro, NestJS, Hono or any TypeScript project is ready for production, what stops it and how to fix it. It checks bugs, security, architecture between layers, import cycles and memory leaks, and can run the project's own types, lint, tests and build. It runs locally with \`npx github:SanBenito12/Autopsia\` and never uploads code.
 
 Common commands, run from the project's folder:
 
 - \`npx github:SanBenito12/Autopsia\`: check the project; works without a configuration
-- \`npx github:SanBenito12/Autopsia view\`: open the dependency graph in the browser
+- \`npx github:SanBenito12/Autopsia ready\`: also run types, lint, tests and build; exits with 0 only when the project is ready
+- \`npx github:SanBenito12/Autopsia release\`: compare the working branch with the published one; read-only
+- \`npx github:SanBenito12/Autopsia view\`: open the web report with the map of the project
 - \`npx github:SanBenito12/Autopsia accept\`: accept current findings so only new ones fail
 - \`npx github:SanBenito12/Autopsia ci\`: exit with 1 when there are new errors
 - \`npx github:SanBenito12/Autopsia scan --format json\`: full report on stdout, for other programs

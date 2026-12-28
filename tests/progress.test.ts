@@ -3,6 +3,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { checkProgress, initPlan, ProgressReport, verifyProject } from '../src/api';
+import { runCli } from './setup/cli';
 
 let root: string;
 beforeEach(() => { root = fs.mkdtempSync(path.join(os.tmpdir(), 'autopsia-progress-')); });
@@ -73,6 +74,18 @@ describe('autopsia progress', () => {
     expect(goal.checks[1].reason).toEqual({ code: 'progress.markedMissing', params: { p0: 'src/services/auth.ts' } });
   });
 
+  it('entiende las rutas entre paréntesis y no pide lo que se genera ni lo que es de otro proyecto', () => {
+    const nested = path.join(root, 'app');
+    write({
+      'app/package.json': app['package.json'], 'app/src/lib/errors.ts': 'export const a = 1;\n', 'app/src/app/(tabs)/home.ts': 'export const b = 1;\n', 'web/src/a.ts': '',
+      'app/specs/001/tasks.md': [
+        '- [x] Errores (src/lib/errors.ts, src/app/(tabs)/home.ts)', '- [x] Compilar (dist/app.d.ts)', '- [x] Igual que en web/src/mocks/sessions.ts', '- [x] Falta (src/lib/none.ts)',
+      ].join('\n'),
+    });
+    const outcome = checkProgress(nested);
+    expect(outcome.ok && outcome.report.goals[0].checks.map(({ status, reason }) => reason?.params.p0 ?? status)).toEqual(['done', 'done', 'done', 'src/lib/none.ts']);
+  });
+
   it('las rutas de un backend en otra carpeta también se revisan', () => {
     write({
       'app/package.json': app['package.json'], 'app/src/infrastructure/a.ts': 'export const a = 1;\n',
@@ -117,15 +130,50 @@ describe('autopsia ready', () => {
     expect(await ready()).toEqual({ verdict: 'passed', scan: 'passed', types: 'not-applicable', lint: 'passed', tests: 'passed', finish: 'passed', plan: 'passed', build: 'passed', flows: 'not-applicable' });
   });
 
-  it('sin plan, o sin flujos que recorran una app con pantallas, falta evidencia', async () => {
+  it('el plan y las pruebas de pantalla son opcionales, pero dice qué dejó sin comprobar', async () => {
     write({ ...api, 'package.json': { ...api['package.json'], dependencies: { hono: '*', 'react-dom': '*' } } });
-    expect(await ready()).toMatchObject({ verdict: 'incomplete', build: 'passed', flows: 'missing' });
     fs.rmSync(path.join(root, 'autopsia.plan.json'));
-    expect(await ready()).toMatchObject({ verdict: 'incomplete', plan: 'missing' });
+    expect(await ready()).toMatchObject({ verdict: 'passed', build: 'passed', flows: 'not-applicable', plan: 'not-applicable' });
+    const { limits, judgement } = await verifyProject(root, { release: true });
+    expect(limits.map(({ code }) => code)).toEqual(['limit.logic', 'limit.flows']);
+    expect(judgement?.state).toBe('ready');
+  });
+
+  it('las tareas pendientes de SpecKit no frenan: pueden ser de una versión futura', async () => {
+    write({ ...api, 'specs/002-futuro/tasks.md': '- [ ] Pagos con tarjeta en src/pay.ts\n' });
+    fs.rmSync(path.join(root, 'autopsia.plan.json'));
+    expect(await ready()).toMatchObject({ verdict: 'passed', plan: 'not-applicable', build: 'passed' });
+  });
+
+  it('sin pruebas nunca dice que está listo', async () => {
+    write({ ...api, 'package.json': { ...api['package.json'], scripts: { lint: ok, build: ok } } });
+    expect(await ready()).toMatchObject({ verdict: 'incomplete', tests: 'missing' });
+    write({ ...api, 'autopsia.plan.json': {} });
+    fs.rmSync(path.join(root, 'autopsia.plan.json'));
+    write({ 'src/routes/health.test.ts': "it('está definido', () => { expect(1 + 1).toBeDefined(); });\n" });
+    expect(await ready()).toMatchObject({ verdict: 'incomplete', tests: 'missing' });
   });
 
   it('con el plan a medias o un control sin terminar no llega a compilar', async () => {
     write({ ...api, 'autopsia.plan.json': { goals: [{ name: 'Salud', routes: ['GET /health', 'GET /version'] }] } });
     expect(await ready()).toMatchObject({ verdict: 'failed', plan: 'failed', build: 'missing' });
+  });
+
+  it('la comprobación rápida no compila, así que nunca basta para decir «Listo»', async () => {
+    write(api);
+    const { verdict, judgement } = await verifyProject(root);
+    expect(verdict).toBe('passed');
+    expect(judgement).toMatchObject({ state: 'unchecked', missing: ['build'] });
+  });
+
+  it('un aviso de seguridad sin mirar impide decir «Listo», también en la terminal', { timeout: 60_000 }, async () => {
+    write({ ...api, 'src/services/invite.ts': "export const invite = () => ({ token: Math.random().toString(36) });\n", 'src/routes/invite.ts': "import { invite } from '../services/invite';\nconsole.info(invite());\n" });
+    fs.rmSync(path.join(root, 'autopsia.plan.json'));
+    const { judgement } = await verifyProject(root, { release: true });
+    expect(judgement).toMatchObject({ state: 'unchecked', counts: { blocks: 0, review: 1 } });
+    const { status, stdout } = runCli(['ready', root, '--lang', 'es']);
+    expect(status).toBe(1);
+    expect(stdout).toContain('SIN COMPROBAR');
+    expect(stdout).toContain('Un aviso de seguridad necesita que lo mires tú.');
   });
 });

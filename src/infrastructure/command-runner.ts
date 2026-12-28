@@ -3,8 +3,8 @@ import * as path from 'path';
 import { Command, CommandResult } from '../application/ports';
 
 const isWindows = process.platform === 'win32';
-/** Solo se enseñan las últimas líneas: no hace falta guardar toda la salida. */
-const MAX_OUTPUT = 20_000;
+/** Los colores ocupan mucho: con menos, se perdería el principio, que es donde se nombra el archivo. */
+const MAX_OUTPUT = 1_000_000;
 
 /** Detiene también lo que lanzó el script: su grupo de procesos o, en Windows, su árbol. */
 function stop(child: ChildProcess): void {
@@ -30,13 +30,26 @@ function stopWithParent(child: ChildProcess): () => void {
   return () => handlers.forEach(({ signal, handler }) => process.removeListener(signal, handler));
 }
 
+/** El ejecutable de un solo archivo y la app de escritorio no son Node: usan el que esté instalado. */
+const NODE = process.versions.bun || process.versions.electron ? 'node' : process.execPath;
+
+/** pnpm instala lo que cree que falta antes de correr un script: comprobar un proyecto no debe tocar sus paquetes. */
+const QUIET_ENV = {
+  CI: 'true', NO_COLOR: '1', FORCE_COLOR: '0',
+  npm_config_verify_deps_before_run: 'false', pnpm_config_verify_deps_before_run: 'false',
+};
+
+/** Colores y movimientos del cursor que algunas herramientas escriben aunque se les pida que no. */
+// eslint-disable-next-line no-control-regex
+const ESCAPES = /\u001b\[[0-9;?]*[A-Za-z]/g;
+
 /** Ejecuta sin shell (salvo Windows, donde los gestores son .cmd) y con tiempo límite. */
-export function runCommand({ program, args, folder = '' }: Command, root: string, timeoutSeconds: number): Promise<CommandResult> {
+export function runCommand({ program, args, folder = '' }: Command, root: string, timeoutSeconds: number, signal?: AbortSignal): Promise<CommandResult> {
   const isNode = program === 'node';
   return new Promise((resolve) => {
-    const child = spawn(isNode ? process.execPath : program, args, {
+    const child = spawn(isNode ? NODE : program, args, {
       cwd: path.join(root, folder),
-      env: { ...process.env, CI: 'true' },
+      env: { ...process.env, ...QUIET_ENV },
       stdio: ['ignore', 'pipe', 'pipe'],
       shell: isWindows && !isNode,
       detached: !isWindows,
@@ -51,10 +64,13 @@ export function runCommand({ program, args, folder = '' }: Command, root: string
       timedOut = true;
       stop(child);
     }, timeoutSeconds * 1000);
+    const cancel = () => stop(child);
+    signal?.addEventListener('abort', cancel);
     const finish = (code: number | null) => {
       clearTimeout(timer);
+      signal?.removeEventListener('abort', cancel);
       release();
-      resolve({ code, timedOut, output });
+      resolve({ code, timedOut, output: output.replace(ESCAPES, '') });
     };
     child.on('error', (error) => { output += error.message; finish(null); });
     child.on('close', finish);

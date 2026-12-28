@@ -156,7 +156,7 @@ function showTooltip(d) {
   const count = violationsByFile.get(d.path) ?? 0;
   const layer = el('span', '', d.layer ?? labels.unlayered);
   layer.style.color = colorOf(d);
-  const violations = el('span', count > 0 ? 'viol' : '', count === 1 ? labels.oneViolation : count + labels.violations);
+  const violations = el('span', count > 0 ? 'viol' : '', count === 1 ? labels.oneProblem : count + ' ' + labels.problems);
   tooltip.replaceChildren(el('div', 'path', d.path), el('div', 'sub', layer, violations));
   tooltip.style.opacity = '1';
 }

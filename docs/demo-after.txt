@@ -1,65 +1,31 @@
 
   Scanning fixtures/sample-app ...
 
-  AUTOPSIA — Architecture report
-  fixtures/sample-app · 8 files analyzed
+  NOT READY
+  4 problems block this release.
 
-  Evaluated file health
-  presentation     ███████████████░░░░░ 75% (4 files)
-  domain           ██████████░░░░░░░░░░ 50% (2 files)
-  data             ████████████████████ 100% (1 files)
-  infrastructure   ████████████████████ 100% (1 files)
+  Fix first
 
-  Analysis coverage
-  Architecture coverage        100% (8 / 8 files)
-  Internal dependencies           8 resolved · 0 unresolved
-  ✔ COMPLETE ANALYSIS — all included files and dependencies checked
+  ✖ Imports that skip your layers (2)
+      src/domain/usecases/GetEventsUseCase.ts:3
+      src/presentation/screens/HomeScreen.tsx:3
+      imports src/data/repositories/EventRepository.ts
 
-  Readiness phases & Clean Architecture
-  ✖ Clean Architecture: FAILING (active violations)
-  ✔ Clean Code: NO FINDINGS
-    ✔ Phase 1 · Layers & coverage    
-    ✖ Phase 2 · Clean Architecture   (4)
-    ✔ Phase 3 · Flows & UI quality   
-    ✖ Phase 4 · Production (static)  (4)
-  Static analysis reduces risk; it does not prove the absence of bugs. Use autopsia verify to add types, lint and tests.
+  ✖ Direct data/network access ("axios") in layer "presentation"
+      src/presentation/screens/HomeScreen.tsx:2
+      Route access through a repository or use case
 
-  Health by flow / feature
-  home             ░░░░░░░░░░ 0% (1 · presentation · 2 arch)
-  profile          ██████████ 100% (1 · presentation)
+  ✖ Layer "domain" imports forbidden module "axios"
+      src/domain/usecases/GetEventsUseCase.ts:1
+      Keep this layer independent of "axios"
 
-  Prioritized production action plan
-  Priority 3 · Decouple Clean Architecture (4 in 2 files) [home]
-
-  ✖ dependency-direction — 2 violation(s)
-    src/domain/usecases/GetEventsUseCase.ts:3
-      Layer "domain" cannot depend on "data"
-      ↳ imports src/data/repositories/EventRepository.ts
-    src/presentation/screens/HomeScreen.tsx:3
-      Layer "presentation" cannot depend on "data"
-      ↳ imports src/data/repositories/EventRepository.ts
-
-  ✖ direct-data-access — 1 violation(s)
-    src/presentation/screens/HomeScreen.tsx:2
-      Direct data/network access ("axios") in layer "presentation"
-      ↳ Route access through a repository or use case
-
-  ✖ forbidden-external — 1 violation(s)
-    src/domain/usecases/GetEventsUseCase.ts:1
-      Layer "domain" imports forbidden module "axios"
-      ↳ Keep this layer independent of "axios"
-
-  Files with the most violations
-     2  src/domain/usecases/GetEventsUseCase.ts
-     2  src/presentation/screens/HomeScreen.tsx
-
-  Total: 4 violations in 2 files
+  What’s next
+    See every finding     npx github:SanBenito12/Autopsia fixtures/sample-app --all
+    Open the web report   npx github:SanBenito12/Autopsia view fixtures/sample-app
 
   Comparison: 0 new · 1 resolved · 4 persistent
   Coverage: 100% → 100% · change 0 percentage points
     Resolved: src/presentation/screens/helperA.ts:1 · circular-deps · Circular dependency detected (2 files)
 
   JSON report saved to fixtures/sample-app/after.json
-
-  Open the interactive graph: npx github:SanBenito12/Autopsia view
 

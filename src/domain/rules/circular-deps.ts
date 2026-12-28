@@ -1,4 +1,4 @@
-import { FileNode, Violation } from '../types';
+import { Confidence, Dependency, FileNode, Violation } from '../types';
 import { toViolation } from '../violation';
 import { internalOccurrences } from './occurrences';
 
@@ -39,19 +39,39 @@ function isEdgeSuppressed(from: FileNode | undefined, to: string): boolean {
   return occurrences.length > 0 && occurrences.every(({ isSuppressed }) => isSuppressed(RULE));
 }
 
+const isModuleCycle = (cycle: string[]): boolean => cycle.every((file) => /\.module\.[cm]?[jt]s$/.test(file));
+
+const importFrom = (from: FileNode | undefined, to: string): Dependency | undefined =>
+  from?.dependencies?.find(({ resolvedPath, typeOnly }) => resolvedPath === to && !typeOnly);
+
+/**
+ * Un ciclo solo falla seguro cuando todos sus archivos se necesitan nada más cargarse:
+ * alguno se encuentra vacío al otro. Si se usan más tarde, funciona, aunque sea frágil.
+ * Dos módulos de NestJS con forwardRef son una forma admitida por el framework.
+ */
+function certaintyOf(cycle: string[], nodes: Map<string, FileNode>): Confidence {
+  if (isModuleCycle(cycle)) return cycle.some((file) => nodes.get(file)?.nest?.usesForwardRef) ? 'suggestion' : 'probable';
+  return cycle.slice(1).every((to, i) => importFrom(nodes.get(cycle[i]), to)?.usedAtLoad) ? 'confirmed' : 'probable';
+}
+
+const importsOf = (nodes: FileNode[], known: Map<string, FileNode>): Map<string, string[]> =>
+  new Map(nodes.map((node) => [node.path, node.internalImports.filter((target) => known.has(target))]));
+
+export const filesInCycles = (nodes: FileNode[]): Set<string> =>
+  new Set(findCycles(importsOf(nodes, new Map(nodes.map((node) => [node.path, node])))).flat());
+
 /** Regla 4 — Dependencias circulares. Reporta cada ciclo una sola vez. */
 export function checkCircularDeps(nodes: FileNode[]): Violation[] {
   const nodeByPath = new Map(nodes.map((n) => [n.path, n]));
-  const graph = new Map(nodes.map((n) => [n.path, n.internalImports.filter((i) => nodeByPath.has(i))]));
-
-  return findCycles(graph).map((cycle) => {
-    const evidence = nodeByPath.get(cycle[0])?.dependencies?.find((d) => d.resolvedPath === cycle[1] && !d.typeOnly);
+  return findCycles(importsOf(nodes, nodeByPath)).map((cycle) => {
+    const evidence = importFrom(nodeByPath.get(cycle[0]), cycle[1]);
     return toViolation({
       rule: RULE,
       file: cycle[0],
       line: evidence?.line,
       message: { code: 'rule.cycle', params: { p0: cycle.length - 1 } },
       detail: cycle.join(' → '),
+      confidence: certaintyOf(cycle, nodeByPath),
       // Basta con suprimir una de sus aristas.
       isSuppressed: cycle.slice(1).some((to, i) => isEdgeSuppressed(nodeByPath.get(cycle[i]), to)),
     });

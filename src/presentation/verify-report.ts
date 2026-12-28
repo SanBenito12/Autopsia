@@ -1,24 +1,39 @@
 import chalk from 'chalk';
 import { StepStatus, VerifyReport, VerifyStep } from '../application/verify';
+import { isWorthShowing } from '../domain/verdict';
 import { t } from '../shared/i18n';
 import { boldFor } from './report/style';
+import { headline, todoSection } from './report/summary';
+import { checkName } from './verdict-text';
 
 const ICONS: Record<StepStatus, string> = {
-  passed: chalk.green('✔'), failed: chalk.red('✖'), missing: chalk.yellow('⚠'), 'not-applicable': chalk.gray('–'),
+  passed: chalk.green('✔'), failed: chalk.red('✖'), missing: chalk.yellow('!'), 'not-applicable': chalk.gray('–'),
 };
 
 function stepLines({ id, status, detail, output }: VerifyStep): string[] {
-  const summary = `  ${ICONS[status]} ${t(`verify.step.${id}`).padEnd(24)} ${chalk.gray(detail)}`;
+  const summary = `  ${ICONS[status]} ${checkName(id).padEnd(16)} ${chalk.gray(detail)}`;
   return output ? [summary, chalk.gray(output.replace(/^/gm, '      '))] : [summary];
 }
 
-/** `verify` y `ready` cuentan lo mismo; cambia la pregunta que responden. */
-export function printVerify({ steps, verdict }: VerifyReport, question: 'verify' | 'ready' = 'verify'): void {
+/** Lo rápido, sin compilar: pasar aquí no basta para decir «Listo». */
+export function printVerify({ steps, verdict }: VerifyReport): void {
   console.log([
-    `\n${chalk.bold(t(`${question}.title`))}\n`,
-    ...steps.flatMap(stepLines),
-    `\n  ${boldFor(verdict === 'passed', verdict === 'failed')(t(`${question}.${verdict}`))}`,
-    chalk.gray(t('verify.scope')),
-    question === 'ready' ? `${chalk.gray(t('ready.scope'))}\n` : '',
+    `\n${chalk.bold(t('verify.title'))}\n`,
+    ...steps.filter(isWorthShowing).flatMap(stepLines),
+    `\n  ${boldFor(verdict === 'passed', verdict === 'failed')(t(`verify.${verdict}`))}`,
+    `${chalk.gray(`  ${t('verdict.promise')}`)}\n`,
+  ].join('\n'));
+}
+
+/** El veredicto completo: las mismas palabras y el mismo orden que la app. */
+export function printReady({ steps, limits, judgement, source, technologies, unread = [] }: VerifyReport): void {
+  const judged = judgement && { verdict: judgement, source, technologies, blindSpots: unread, isComplete: true };
+  console.log([
+    ...(judged ? headline(judged) : ['']),
+    ...steps.filter(isWorthShowing).flatMap(stepLines),
+    '',
+    ...(judged ? todoSection(judged, steps) : []),
+    ...(limits.length > 0 ? [chalk.bold(`  ${t('verdict.limits')}`), ...limits.map(({ code, params }) => `    ${t(code, params)}`), ''] : []),
+    `${chalk.gray(`  ${t('verdict.promise')}`)}\n`,
   ].join('\n'));
 }

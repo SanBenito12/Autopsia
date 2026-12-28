@@ -9,7 +9,6 @@ export const es: Record<string, Guide> = {
       'Haz que la capa importada implemente el contrato y conéctalos en la raíz de composición (App.tsx, src/app o src/di).',
       'Si el import es una decisión consciente, añade una excepción puntual con el motivo; no apagues la regla entera.',
     ],
-    ignoreReason: 'motivo y ticket',
     badCode: `// ❌ En presentation/screens/LoginScreen.tsx
 import { authService } from '../../data/sources/authService';`,
     goodCode: `// ✅ En presentation/screens/LoginScreen.tsx
@@ -23,7 +22,6 @@ import type { AuthRepository } from '../../domain/repositories/AuthRepository';
       'Expón un caso de uso o un hook que la pantalla consuma sin saber qué librería hay detrás.',
       'Para una pantalla interna de depuración, una excepción puntual con motivo es válida.',
     ],
-    ignoreReason: 'pantalla interna, no producción',
     badCode: `// ❌ En presentation: llamada directa a red o storage
 const res = await fetch('https://api.miapp.com/login');`,
     goodCode: `// ✅ En presentation: delega al caso de uso del dominio
@@ -35,7 +33,6 @@ const session = await loginUseCase.execute(email, password);`,
       'Define en esta capa una interfaz con lo que necesitas y deja la implementación con el paquete en una capa exterior.',
       'Si el paquete es puramente utilitario y la decisión es permanente, quítalo de forbiddenExternal en la configuración.',
     ],
-    ignoreReason: 'paquete puro, pendiente envolver',
   },
   'circular-deps': {
     why: 'Los ciclos provocan módulos que a veces llegan como undefined según el orden de carga, sobre todo con Metro, y hacen imposible probar o mover un archivo sin arrastrar al otro.',
@@ -44,7 +41,6 @@ const session = await loginUseCase.execute(email, password);`,
       'Si uno solo necesita tipos, usa import type. La relación sigue en el grafo de tipos y deja de formar parte del ciclo de ejecución.',
       'Si el ciclo es heredado y aún no puedes romperlo, marca una sola de sus aristas con una excepción.',
     ],
-    ignoreReason: 'ciclo heredado, ticket',
   },
   'feature-boundaries': {
     why: 'Importar archivos internos de otra feature acopla ambas a detalles que pueden cambiar sin aviso. La API pública (index.ts) es el contrato estable entre features.',
@@ -52,7 +48,6 @@ const session = await loginUseCase.execute(email, password);`,
       'Importa desde el index.ts de la feature y exporta allí lo que realmente deba ser público.',
       'Si dos features deben depender una de otra, decláralo en features.allowedCrossImports.',
     ],
-    ignoreReason: 'migración a API pública',
   },
   'scrollview-map': {
     why: 'Un <ScrollView> con .map() monta y mantiene en memoria todos los elementos de la lista al mismo tiempo. Cuando la lista crece (historial, catálogo, feed), bloquea el hilo JS/UI en React Native y dispara el consumo de RAM.',
@@ -61,7 +56,6 @@ const session = await loginUseCase.execute(email, password);`,
       'Si necesitas cabecera o formulario encima de la lista, pásalos en ListHeaderComponent y ListFooterComponent del FlatList en vez de envolverlo en un ScrollView.',
       'Si la lista tiene un número fijo y pequeño de elementos que proviene de una variable local, conviértela en constante en MAYÚSCULAS o añade una excepción puntual.',
     ],
-    ignoreReason: 'lista corta de tamaño acotado',
     badCode: `<ScrollView>
   {items.map((item) => <ItemRow key={item.id} item={item} />)}
 </ScrollView>`,
@@ -77,7 +71,6 @@ const session = await loginUseCase.execute(email, password);`,
       'Añade un keyExtractor estable basado en el identificador único del ítem: keyExtractor={(item) => String(item.id)}.',
       'Extrae la función renderItem fuera del componente o envuélvela en useCallback, y envuelve el componente de la fila con React.memo.',
     ],
-    ignoreReason: 'lista estática pequeña',
     badCode: `<FlatList
   data={items}
   renderItem={({ item }) => <Row item={item} />}
@@ -91,7 +84,6 @@ const session = await loginUseCase.execute(email, password);`,
       'Extrae la lógica de estado, efectos y validaciones a un hook dedicado (ej. useLoginForm) o caso de uso en domain/application.',
       'Divide la interfaz en subcomponentes cohesivos (cabecera, formulario, estados vacíos o modales) en archivos separados.',
     ],
-    ignoreReason: 'componente de presentación extenso pendiente de dividir',
   },
   'memory-leak': {
     why: 'Comprueba si el recurso sigue activo al cerrar la pantalla. Una tarea que permanece activa puede retener referencias y consumir batería.',
@@ -100,7 +92,6 @@ const session = await loginUseCase.execute(email, password);`,
       'En suscripciones (subscribe, addEventListener), devuelve la función de desuscripción: return () => sub.remove() o return () => unsubscribe().',
       'En Animated.loop(...), asigna la animación a una constante (const loop = Animated.loop(...)) y deténla en el cleanup: return () => loop.stop().',
     ],
-    ignoreReason: 'timer global controlado manualmente',
     badCode: `useEffect(() => {
   Animated.loop(Animated.timing(pulse, { toValue: 1, useNativeDriver: true })).start();
   const id = setTimeout(() => focusInput(), 200);
@@ -119,7 +110,6 @@ const session = await loginUseCase.execute(email, password);`,
       'Mueve las cadenas .filter().map() o .sort() del JSX a un useMemo.',
       'Elimina console.log / console.debug de producción o envuélvelos en un logger que solo imprima cuando __DEV__ sea true.',
     ],
-    ignoreReason: 'optimización no crítica en esta vista',
     badCode: `// ❌ Re-renderiza a todos los consumidores en cada cambio o tick de reloj
 return (
   <RentalContext.Provider value={{ activeRental, remainingSeconds, startRental }}>
@@ -141,7 +131,6 @@ return <RentalContext.Provider value={value}>{children}</RentalContext.Provider>
       'No mutes arreglos con lista.sort() o lista.reverse(); clona primero con [...lista].sort(...).',
       'Guarda tokens de acceso/refresco en expo-secure-store o react-native-keychain en lugar de AsyncStorage.',
     ],
-    ignoreReason: 'validado previamente o entorno controlado',
     badCode: `// ❌ Si falla la red, isQrLoading queda en true para siempre; JSON.parse puede crashear
 const data = JSON.parse(rawStorage);
 try {
@@ -167,7 +156,6 @@ try {
       'Define en domain una interfaz con lo que necesitas y los tipos propios del negocio.',
       'Implementa esa interfaz en data o infrastructure y traduce ahí los formatos externos.',
     ],
-    ignoreReason: 'migración en curso, ticket',
     badCode: `// domain/getUser.ts
 const user = await fetch('/api/user');`,
     goodCode: `// domain/UserRepository.ts
@@ -180,7 +168,6 @@ export interface UserRepository { get(): Promise<User>; }`,
       'Pon la condición dentro del hook, no alrededor.',
       'Añade siempre el arreglo de dependencias a los efectos que cambian estado.',
     ],
-    ignoreReason: 'la condición es constante durante toda la vida del componente',
     badCode: `if (!open) return null;
 const [name, setName] = useState('');`,
     goodCode: `const [name, setName] = useState('');
@@ -193,7 +180,6 @@ if (!open) return null;`,
       'Usa el id del dato como key, nunca la posición si la lista cambia.',
       'Crea copias del estado en vez de modificarlo.',
     ],
-    ignoreReason: 'comprobado: el caso no puede ocurrir',
     badCode: `{items.length && <List />}
 saveUser(user);`,
     goodCode: `{items.length > 0 && <List />}
@@ -206,7 +192,6 @@ try { await saveUser(user); } catch (e) { showError(e); }`,
       'Guarda la sesión en una cookie HttpOnly puesta por el servidor.',
       'Mantén los secretos en el servidor, sin prefijos públicos.',
     ],
-    ignoreReason: 'contenido propio, sin datos del usuario',
     badCode: `<div dangerouslySetInnerHTML={{ __html: comment }} />`,
     goodCode: `<div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(comment) }} />`,
   },
@@ -217,7 +202,6 @@ try { await saveUser(user); } catch (e) { showError(e); }`,
       'Usa returns tempranos en vez de anidar.',
       'Agrupa los parámetros en un objeto y sustituye any por el tipo real.',
     ],
-    ignoreReason: 'pendiente de dividir, ticket',
     badCode: `function price(a: any, b, c, d, e) { if (a) { if (b) { /* … */ } } }`,
     goodCode: `function price({ item, discount }: PriceInput): number {
   if (!item) return 0;
@@ -230,7 +214,6 @@ try { await saveUser(user); } catch (e) { showError(e); }`,
       'Quita la palabra export si solo se usa dentro del archivo.',
       'Bórralo si ya no se usa en ningún lado.',
     ],
-    ignoreReason: 'lo usa otro paquete del repositorio',
     badCode: `export const formatPrice = (n: number) => \`$\${n}\`; // nadie la importa`,
     goodCode: `const formatPrice = (n: number) => \`$\${n}\`;`,
   },
@@ -241,7 +224,6 @@ try { await saveUser(user); } catch (e) { showError(e); }`,
       'Registra el middleware con use() antes que la ruta: en Hono el orden importa.',
       'Si la ruta debe ser pública, añádela a except en el contrato.',
     ],
-    ignoreReason: 'webhook con firma comprobada',
     badCode: `app.post('/users', async (c) => {
   const user = await c.req.json();
   return c.json(await saveUser(user));
@@ -258,7 +240,6 @@ try { await saveUser(user); } catch (e) { showError(e); }`,
       'Simula solo las dependencias, nunca el código que quieres probar.',
       'Rompe el código a propósito: si el test sigue en verde, no sirve.',
     ],
-    ignoreReason: 'solo comprueba que no lanza un error',
     badCode: `it('crea el usuario', async () => {
   const user = await createUser({ name: 'Ana' });
   expect(user).toBeDefined();
@@ -275,7 +256,6 @@ try { await saveUser(user); } catch (e) { showError(e); }`,
       'Instala el paquete o declara el permiso que pide la librería.',
       'Pon las rutas concretas antes que las que llevan parámetros.',
     ],
-    ignoreReason: 'la pantalla la registra otro módulo al arrancar',
     badCode: `navigation.navigate('OrderDetail'); // nadie registra OrderDetail`,
     goodCode: `<Stack.Screen name="OrderDetail" component={OrderDetailScreen} />
 // …
@@ -287,7 +267,6 @@ navigation.navigate('OrderDetail');`,
       'Corrige la dirección o el método en la app.',
       'Crea la ruta en el backend si todavía no existe.',
     ],
-    ignoreReason: 'la ruta la publica otro servicio',
     badCode: `fetch(\`\${API}/api/order\`);      // el backend tiene /api/orders`,
     goodCode: `fetch(\`\${API}/api/orders\`);`,
   },
@@ -297,7 +276,6 @@ navigation.navigate('OrderDetail');`,
       'Conecta el botón con su acción real.',
       'Quítalo o desactívalo hasta que la función exista.',
     ],
-    ignoreReason: 'solo evita que el toque llegue al fondo',
     badCode: `<Pressable onPress={() => {}}><Text>Pagar</Text></Pressable>`,
     goodCode: `<Pressable onPress={() => pay(order)}><Text>Pagar</Text></Pressable>`,
   },
@@ -308,7 +286,6 @@ navigation.navigate('OrderDetail');`,
       'Firma la versión release con tu propia clave.',
       'Pide sesión en las rutas que cambian datos.',
     ],
-    ignoreReason: 'ruta pública a propósito',
     badCode: `const API = 'http://localhost:3000';`,
     goodCode: `const API = __DEV__ ? 'http://localhost:3000' : 'https://api.miapp.com';`,
   },

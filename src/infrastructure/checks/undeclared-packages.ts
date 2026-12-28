@@ -7,6 +7,7 @@ import { Fact } from './ast';
 
 const BUILT_IN = new Set(builtinModules);
 /** Un nombre que npm admitiría; `virtual:x`, `cloudflare:workers` o `$lib` los resuelve el empaquetador. */
+const DATA_FILE = /^[^/]+\.(json|ya?ml|css|scss|svg|txt)$/i;
 const NPM_NAME = /^(@[a-z0-9][\w.~-]*\/)?[a-z0-9][\w.~-]*$/;
 /** Dónde se declaran los alias que TypeScript no conoce. */
 const TOOL_CONFIG = /^(babel|vite|vitest|metro|webpack|rspack|rollup|next|astro|electron\.vite|jest|nuxt|svelte|rsbuild)\.config\.[cm]?[jt]s$|^\.babelrc(\.js)?$|^(import_map|[jt]sconfig(\.\w+)?|deno)\.jsonc?$/;
@@ -49,9 +50,11 @@ export function undeclaredPackageFacts(nodes: FileNode[], root: string, ambient:
   /** Un alias de las herramientas (`@components`) o un paquete que otro trae consigo. */
   const isExplained = (name: string, dir: string): boolean =>
     read(dir, TOOL_CONFIG).includes(name.split('/')[0]) || read(dir, LOCKFILE).includes(name);
+  /** Sin node_modules ni archivo de bloqueo no se sabe qué trae consigo cada paquete. */
+  const hasEvidence = (dir: string): boolean => fs.existsSync(path.join(dir, 'node_modules')) || read(dir, LOCKFILE) !== '';
   const isMissing = ({ specifier, external, typeOnly }: Dependency, manifests: PackageManifest[]): boolean => {
     const name = packageOf(specifier);
-    if (!external || typeOnly || !NPM_NAME.test(name) || BUILT_IN.has(name) || workspace.has(name)) return false;
+    if (!external || typeOnly || !NPM_NAME.test(name) || DATA_FILE.test(specifier) || BUILT_IN.has(name) || workspace.has(name)) return false;
     if (manifests.some(({ dependencies }) => dependencies.has(name) || dependencies.has(`@types/${name.replace('@', '').replace('/', '__')}`))) return false;
     if (isInstalled(name, manifests) || comesBundled(name, manifests)) return false;
     return !ambient.includes(`'${name}`) && !ambient.includes(`"${name}`) && !manifests.some(({ dir }) => isExplained(name, dir));
@@ -61,7 +64,9 @@ export function undeclaredPackageFacts(nodes: FileNode[], root: string, ambient:
     // Sin ninguna dependencia declarada no hay lista con la que comparar.
     if (!manifests.some((manifest) => manifest.dependencies.size > 0)) return [];
     const facts = dependencies.filter((dependency) => isMissing(dependency, manifests))
-      .map(({ specifier, line }): Fact => ({ kind: 'undeclared-package', line, params: { p0: packageOf(specifier) } }));
+      .map(({ specifier, line }): Fact => ({
+        kind: 'undeclared-package', line, params: { p0: packageOf(specifier) }, confidence: manifests.some(({ dir }) => hasEvidence(dir)) ? 'confirmed' : 'probable',
+      }));
     return facts.length > 0 ? [[file, facts]] : [];
   }));
 }

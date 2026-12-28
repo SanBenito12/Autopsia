@@ -3,7 +3,6 @@ import * as os from 'os';
 import * as path from 'path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { setupCi } from '../src/api';
-import { GITHUB_WORKFLOW_TEMPLATE } from '../src/application/setup-ci';
 
 describe('setup-ci command', () => {
   let tmpRoot: string;
@@ -17,14 +16,14 @@ describe('setup-ci command', () => {
   });
 
   it('crea .github/workflows/autopsia.yml con el workflow correcto', () => {
-    const { status } = setupCi(tmpRoot);
+    const { status, workflow } = setupCi(tmpRoot);
     expect(status).toBe('created');
 
     const workflowPath = path.join(tmpRoot, '.github', 'workflows', 'autopsia.yml');
     expect(fs.existsSync(workflowPath)).toBe(true);
 
     const content = fs.readFileSync(workflowPath, 'utf-8');
-    expect(content).toBe(GITHUB_WORKFLOW_TEMPLATE);
+    expect(content).toBe(workflow);
     expect(content).toContain('--format github');
     expect(content).toContain('upload-artifact');
   });
@@ -52,8 +51,8 @@ describe('setup-ci command', () => {
     fs.mkdirSync(path.dirname(workflowPath), { recursive: true });
     fs.writeFileSync(workflowPath, '# existing workflow', 'utf-8');
 
-    const { status } = setupCi(tmpRoot, { force: true });
+    const { status, workflow } = setupCi(tmpRoot, { force: true });
     expect(status).toBe('created');
-    expect(fs.readFileSync(workflowPath, 'utf-8')).toBe(GITHUB_WORKFLOW_TEMPLATE);
+    expect(fs.readFileSync(workflowPath, 'utf-8')).toBe(workflow);
   });
 });

@@ -6,7 +6,7 @@ import { confirm, isInteractive } from './prompt';
 
 /** Qué capas se usaron cuando el proyecto todavía no tiene configuración. */
 export function proposalNotice({ proposal, config }: ScanSuccess): string {
-  if (proposal === 'example') return chalk.yellow(t('cli.noLayersFound'));
+  if (proposal === 'no-layers') return chalk.yellow(t('cli.noLayersFound'));
   return chalk.cyan(t('cli.usedDetected', { p0: config.layers.map(({ name }) => name).join(', ') }));
 }
 
@@ -17,7 +17,7 @@ export async function offerToSave({ proposal, result }: ScanSuccess): Promise<vo
     console.error(chalk.gray(t('cli.saveHint')));
     return;
   }
-  const question = proposal === 'example' ? t('cli.askSaveExample') : t('cli.askSave');
+  const question = proposal === 'no-layers' ? t('cli.askSaveWithoutLayers') : t('cli.askSave');
   if (!await confirm(question)) return;
   const { configPath } = initProject(result.root);
   console.log(chalk.green(t('cli.savedConfig', { p0: configPath })));

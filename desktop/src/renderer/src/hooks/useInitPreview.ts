@@ -12,7 +12,7 @@ export interface Suggestion {
 /** Punto de partida que clasifica más archivos que "Detectar", si lo hay. */
 async function findBetterPreset(root: string): Promise<Suggestion | null> {
   const previews = await Promise.all(PRESETS.map(async (preset) => ({ preset, res: await api.initPreview(root, preset) })));
-  const valid = previews.flatMap(({ preset, res }) => res.ok && !res.value.example ? [{ preset, percent: res.value.coverage.percent }] : []);
+  const valid = previews.flatMap(({ preset, res }) => res.ok && !res.value.hasNoLayers ? [{ preset, percent: res.value.coverage.percent }] : []);
   const detected = valid.find(({ preset }) => preset === 'auto')?.percent ?? 0;
   const [best] = valid.sort((a, b) => b.percent - a.percent);
   return best && best.preset !== 'auto' && best.percent > detected + 1 ? best : null;

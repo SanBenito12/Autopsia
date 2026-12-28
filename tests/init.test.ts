@@ -3,7 +3,8 @@ import * as os from 'os';
 import * as path from 'path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openFolder } from '../src/infrastructure/project-folder';
-import { initProject, measureConfigCoverage } from '../src/api';
+import { initProject, measureConfigCoverage, scanProject } from '../src/api';
+import { formatJson } from '../src/application/json-format';
 import { detectLayers } from '../src/application/init/layer-detection';
 import { buildConfig } from '../src/application/init/layered-config';
 import { AutopsiaConfig } from '../src/domain/types';
@@ -131,17 +132,16 @@ describe('initProject', () => {
     expect(readConfig().layers.map((l) => l.name)).toEqual(['presentation', 'domain']);
   });
 
-  it('sin capas detectadas genera un config de ejemplo con las 4 capas', () => {
+  it('sin capas detectadas guarda una configuración que no exige arquitectura', () => {
     mkdirs('src/utils');
+    fs.writeFileSync(path.join(tmpRoot, 'src/utils/a.ts'), 'export const a = 1;\n');
     const result = initProject(tmpRoot);
 
-    expect(result.status).toBe('created-example');
-    expect(readConfig().layers.map((l) => l.name)).toEqual([
-      'presentation',
-      'domain',
-      'data',
-      'infrastructure',
-    ]);
+    expect(result.status).toBe('created-without-layers');
+    expect(readConfig().layers).toEqual([]);
+    const scan = scanProject(tmpRoot);
+    expect(scan.ok && scan.result.analysis?.complete).toBe(true);
+    expect(scan.ok && scan.result.readiness?.cleanArchVerdict).toBe('unverified');
   });
 
   it('nunca sobrescribe un config existente sin force', () => {
@@ -192,6 +192,13 @@ describe('proyectos web', () => {
     expect(config.layers.find((l) => l.name === 'presentation')?.allowedDependencies).toEqual(['domain']);
     expect(config.layers.find((l) => l.name === 'domain')?.forbiddenExternal).toContain('react');
     expect(measureConfigCoverage(tmpRoot, config).percent).toBe(100);
+  });
+
+  it('un servidor junto a la web también es donde se conecta todo', () => {
+    manifest({ hono: '4', react: '19', 'react-dom': '19', vite: '7' });
+    for (const file of ['domain/user.ts', 'infrastructure/repo.ts', 'presentation/App.tsx', 'main.tsx', 'server.ts']) write(`src/${file}`);
+    initProject(tmpRoot);
+    expect(readConfig().layers.find((l) => l.name === 'composition')?.files).toEqual(['src/main.tsx', 'src/server.ts']);
   });
 
   it('reconoce Next sin src/ y no toca los proyectos React Native', () => {
@@ -255,14 +262,14 @@ describe('reviewable React Native proposal', () => {
     const byName = Object.fromEntries(proposal.layers.map(l => [l.name, l]));
     expect(byName.composition.files).toEqual(['App.tsx']);
     expect(byName.composition.allowedDependencies).toContain('presentation');
-    expect(byName.presentation.allowedDependencies).toEqual(['application', 'domain']);
+    expect(byName.presentation.allowedDependencies).toEqual(['application', 'domain', 'shared']);
     expect(byName.presentation.patterns).toContain('src/shared/components/*');
     expect(byName.presentation.patterns).toContain('src/shared/theme/*');
     expect(byName.presentation.patterns).not.toContain('src/shared/hooks/*');
-    expect(byName.application.allowedDependencies).toEqual(['domain']);
-    expect(byName.domain.allowedDependencies).toEqual([]);
+    expect(byName.application.allowedDependencies).toEqual(['domain', 'shared']);
+    expect(byName.domain.allowedDependencies).toEqual(['shared']);
     expect(byName.domain.patterns).toContain('src/shared/domain/*');
-    expect(JSON.stringify(proposal)).not.toContain('shared/utils');
+    expect(byName.shared).toMatchObject({ patterns: ['src/shared/utils/*'], allowedDependencies: ['domain', 'data'] });
     const result = initProject(tmpRoot, false, { preset: 'react-native', dryRun: true });
     expect(result.status).toBe('preview'); expect(result.config).toEqual(proposal);
     expect(fs.existsSync(result.configPath)).toBe(false);
@@ -270,5 +277,57 @@ describe('reviewable React Native proposal', () => {
     initProject(tmpRoot, true, { preset: 'react-native', dryRun: true });
     expect(fs.readFileSync(result.configPath, 'utf8')).toBe('{"keep": true}');
     expect(initProject(tmpRoot, false, { preset: 'react-native' }).status).toBe('exists');
+  });
+});
+
+describe('app de React Native sin dominio', () => {
+  it('separa lo que comparten todas las capas y reconoce las pantallas sueltas de cada feature', () => {
+    const files = ['src/features/auth/LoginScreen.tsx', 'src/features/auth/hooks/useLogin.ts', 'src/shared/api/client.ts', 'src/shared/utils/date.ts', 'src/types/user.ts', 'src/store/session.ts', 'App.tsx'];
+    for (const file of files) {
+      mkdirs(path.dirname(file));
+      fs.writeFileSync(path.join(tmpRoot, file), 'export const a = 1;\n');
+    }
+    const { config } = initProject(tmpRoot, false, { preset: 'react-native', dryRun: true });
+    const byName = Object.fromEntries((config?.layers ?? []).map((layer) => [layer.name, layer]));
+    expect(Object.keys(byName).sort()).toEqual(['composition', 'infrastructure', 'presentation', 'shared']);
+    expect(byName.presentation.allowedDependencies).toEqual(['infrastructure', 'shared']);
+    expect(byName.shared.allowedDependencies).toEqual(['infrastructure']);
+    expect(config && measureConfigCoverage(tmpRoot, config).percent).toBe(100);
+  });
+});
+
+describe('capas que solo se detectaron', () => {
+  it('sugieren la dirección, pero no frenan hasta que alguien guarda la configuración', () => {
+    for (const [file, text] of Object.entries({
+      'src/domain/a.ts': "import { b } from '../presentation/b';\nexport const a = b;\n", 'src/presentation/b.ts': 'export const b = 1;\n',
+    })) {
+      mkdirs(path.dirname(file));
+      fs.writeFileSync(path.join(tmpRoot, file), text);
+    }
+    const direction = () => {
+      const scan = scanProject(tmpRoot, { detect: true });
+      return scan.ok ? scan.result.violations.find((v) => v.rule === 'dependency-direction') : undefined;
+    };
+    expect(direction()).toMatchObject({ severity: 'warning', confidence: 'suggestion' });
+    initProject(tmpRoot);
+    expect(direction()).toMatchObject({ severity: 'error', confidence: 'confirmed' });
+  });
+});
+
+describe('formato de lo que guarda', () => {
+  const LIST = Array.from({ length: 6 }, (_, index) => `carpeta${index}/*`);
+  const save = (files: Record<string, string>) => {
+    for (const [file, text] of Object.entries(files)) fs.writeFileSync(path.join(tmpRoot, file), text);
+    return formatJson(openFolder(tmpRoot), { layers: [{ files: ['a'], patterns: LIST }], vacio: [] });
+  };
+
+  it('sigue la sangría y el ancho del proyecto, para no romper su lint', () => {
+    const wide = `"patterns": ["${LIST.join('", "')}"]`;
+    expect(6 + wide.length).toBe(102);
+    expect(save({ 'package.json': '{\n  "name": "a"\n}\n' })).toBe(
+      `{\n  "layers": [\n    {\n      "files": ["a"],\n      "patterns": [\n${LIST.map((item) => `        "${item}"`).join(',\n')}\n      ]\n    }\n  ],\n  "vacio": []\n}\n`);
+    expect(save({ 'biome.json': '{ "formatter": { "lineWidth": 102 } }' })).toContain(`\n      ${wide}\n`);
+    expect(save({ 'biome.json': '{ "formatter": { "lineWidth": 101 } }' })).not.toContain(wide);
+    expect(save({ 'package.json': '{\n\t"name": "a"\n}\n' })).toContain('\n\t"layers": [\n\t\t{\n\t\t\t"files": ["a"],');
   });
 });

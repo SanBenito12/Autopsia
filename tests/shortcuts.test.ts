@@ -1,4 +1,3 @@
-import { spawnSync } from 'child_process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -6,11 +5,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { systemLanguage } from '../src/cli/language';
 import { closestCommand } from '../src/cli/suggestions';
 import { SAMPLE_APP } from './helpers';
+import { runCli } from './setup/cli';
 
-const CLI = path.resolve(__dirname, '../src/index.ts');
-const run = (args: string[], cwd = SAMPLE_APP) => spawnSync(process.execPath, ['--import', 'tsx', CLI, ...args], {
-  cwd, encoding: 'utf-8', env: { ...process.env, FORCE_COLOR: '0', GITHUB_ACTIONS: '' },
-});
+const run = (args: string[], cwd = SAMPLE_APP) => runCli(args, { cwd, env: { GITHUB_ACTIONS: '' } });
 
 /** El reporte cambia de fecha en cada ejecución. */
 const withoutDate = (text: string) => text.replace(/"scannedAt": "[^"]+"/, '');
@@ -34,7 +31,9 @@ describe('comandos cortos', { timeout: 60_000 }, () => {
     const short = run([root, '--lang', 'es']);
     const long = run(['scan', root]);
     expect(short.status).toBe(0);
-    expect(short.stdout).toContain('Total: 5 violaciones');
+    // Nadie declaró esas capas: lo que las contradice se sugiere, no impide publicar
+    expect(short.stdout).toContain('SIN COMPROBAR');
+    expect(short.stdout).toContain('5 avisos pueden esperar.');
     expect(short.stderr).toContain('se usaron las capas detectadas (presentation, domain, data, infrastructure)');
     expect(fs.existsSync(config)).toBe(false);
     expect(long.status).toBe(2);

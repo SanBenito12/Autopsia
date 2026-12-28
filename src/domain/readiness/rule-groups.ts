@@ -1,11 +1,7 @@
-export const ARCH_RULES = new Set([
-  'dependency-direction',
-  'direct-data-access',
-  'forbidden-external',
-  'circular-deps',
-  'feature-boundaries',
-  'domain-purity',
-]);
+/** Solo tienen sentido con las capas que declaró el proyecto. */
+export const LAYER_RULES = new Set(['dependency-direction', 'direct-data-access', 'forbidden-external', 'feature-boundaries', 'domain-purity']);
+
+export const ARCH_RULES = new Set([...LAYER_RULES, 'circular-deps']);
 
 export const UI_QUALITY_RULES = new Set([
   'scrollview-map',

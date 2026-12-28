@@ -2,6 +2,8 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { AutopsiaConfig, SourceInventory } from '../domain/types';
 import { classifyFile } from '../domain/classifier';
+import { isTestFile } from '../domain/test-files';
+import { ASTRO } from './astro';
 
 const DEFAULT_IGNORE = [
   'node_modules', 'dist', 'build', 'coverage', '__tests__', '__mocks__', 'e2e',
@@ -12,10 +14,8 @@ const DEFAULT_IGNORE = [
 const TYPESCRIPT = /\.tsx?$/i;
 const JAVASCRIPT = /\.([cm]?js|jsx|[cm]ts)$/i;
 /** Componentes que el motor no sabe leer: se avisan, nunca se callan. */
-const UNSUPPORTED = /\.(vue|svelte|astro)$/i;
+const UNSUPPORTED = /\.(vue|svelte)$/i;
 const DECLARATION = /\.d\.[cm]?ts$/i;
-/** Archivos de test: no son arquitectura, pero se juzga si comprueban algo. */
-const TEST_FILE = /\.(test|spec)\.[cm]?[jt]sx?$/i;
 const TEST_IGNORE = ['node_modules', '.*'];
 const JS_TEST = /\.(test|spec|stories)\.[cm]?[jt]sx?$/i;
 /** Configuración de herramientas y bundles: no forman parte de la arquitectura. */
@@ -45,6 +45,7 @@ export interface Inventory extends SourceInventory {
   typescript: string[];
   auxiliary: string[];
   reliable: boolean;
+  astro: string[];
 }
 
 const TEXT = /\.([cm]?[jt]sx?|vue|svelte|astro)$/i;
@@ -83,7 +84,7 @@ export function testFiles(root: string, config: AutopsiaConfig): string[] {
   const ignore = [...TEST_IGNORE, ...(config.ignore ?? [])];
   const files: string[] = [];
   walk(root, ignore, { reliable: true }, (rel, generated) => {
-    if (!generated && TEST_FILE.test(rel) && !isIgnored(rel, ignore)) files.push(rel);
+    if (!generated && isTestFile(rel) && !isIgnored(rel, ignore)) files.push(rel);
   });
   return files.sort();
 }
@@ -92,7 +93,7 @@ export function testFiles(root: string, config: AutopsiaConfig): string[] {
 export function inventorySources(root: string, config: AutopsiaConfig): Inventory {
   const ignore = [...DEFAULT_IGNORE, ...(config.ignore ?? [])];
   const inventory: Inventory = {
-    typescript: [], javascript: [], skippedJavascript: [], unsupported: [], auxiliary: [], reliable: true,
+    typescript: [], astro: [], javascript: [], skippedJavascript: [], unsupported: [], auxiliary: [], reliable: true,
   };
   let hasTypescript = false;
   walk(root, ignore, inventory, (rel, generated) => {
@@ -101,11 +102,13 @@ export function inventorySources(root: string, config: AutopsiaConfig): Inventor
       if (TYPESCRIPT.test(rel)) {
         inventory.typescript.push(rel);
         if (!generated && !JS_TOOLING.test(rel)) hasTypescript = true;
-      } else if (!generated && UNSUPPORTED.test(rel)) inventory.unsupported.push(rel);
+      } else if (!generated && ASTRO.test(rel)) inventory.astro.push(rel);
+      else if (!generated && UNSUPPORTED.test(rel)) inventory.unsupported.push(rel);
       else if (!generated && JAVASCRIPT.test(rel) && !JS_TEST.test(rel) && !JS_TOOLING.test(rel)) inventory.javascript.push(rel);
     }
   });
-  if (hasTypescript) {
+  // Sin capas no hay forma de saber qué JavaScript es de la app: se revisa todo.
+  if (hasTypescript && config.layers.length > 0) {
     inventory.javascript = inventory.javascript.filter(file => {
       if (classifyFile(file, config) !== null) return true;
       if (file.includes('/')) inventory.skippedJavascript.push(file);

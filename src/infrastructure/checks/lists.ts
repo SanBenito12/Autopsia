@@ -65,4 +65,16 @@ function listProps(element: Opening): Fact[] {
   return facts;
 }
 
-export const listFacts = (sf: SourceFile): Fact[] => [...scrollViewMaps(sf), ...openingsOf(sf).flatMap(listProps)];
+const isHorizontal = (element: Opening): boolean => /\bhorizontal(?!=\{false\})\b/.test(element.getAttributes().map((attribute) => attribute.getText()).join(' '));
+
+/** Una lista que va en la misma dirección que el ScrollView que la contiene no recicla nada. */
+function nestedList(element: Opening): Fact[] {
+  const tag = tagOf(element);
+  if (!LIST_TAGS.has(tag) || element.getAttributes().some((attribute) => /^scrollEnabled=\{false\}/.test(attribute.getText()))) return [];
+  const scroller = closestScroller(Node.isJsxOpeningElement(element) ? element.getParentOrThrow() : element);
+  const outer = Node.isJsxElement(scroller) ? scroller.getOpeningElement() : undefined;
+  const isNested = outer && SCROLL_TAGS.has(tagOf(outer)) && isHorizontal(outer) === isHorizontal(element);
+  return isNested ? [factAt('nested-list', element, tag)] : [];
+}
+
+export const listFacts = (sf: SourceFile): Fact[] => [...scrollViewMaps(sf), ...openingsOf(sf).flatMap((element) => [...listProps(element), ...nestedList(element)])];

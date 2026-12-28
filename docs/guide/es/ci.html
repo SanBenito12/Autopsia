@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CI con GitHub Actions — Autopsia</title>
-<meta name="description" content="En cada pull request, Autopsia compara tu proyecto con lo que ya aceptaste. Si aparece un error nuevo, la revisión falla y lo señala en su línea. Lo aceptado sigue a la vista, pero no molesta.">
+<meta name="description" content="En cada pull request, Autopsia compara tu rama con la de destino y solo cuenta lo que tú añades. Si aparece un error nuevo, la revisión falla y lo señala en su línea. Lo que ya estaba sigue a la vista">
 <meta name="theme-color" content="#0c0b0c">
 <meta property="og:title" content="CI con GitHub Actions — Autopsia">
 <meta property="og:image" content="https://sanbenito12.github.io/Autopsia/og.png">
@@ -36,12 +36,14 @@
 <nav id="pages" aria-label="Guía">
 <h2>Empezar</h2>
 <ul><li><a href="index.html">Primeros pasos</a></li>
+<li><a href="publish.html">¿Listo para producción?</a></li>
 <li><a href="commands.html">Comandos</a></li>
 <li><a href="desktop.html">App de escritorio</a></li></ul>
 <h2>Referencia</h2>
-<ul><li><a href="configuration.html">Configuración</a></li>
+<ul><li><a href="stack.html">Tus tecnologías</a></li>
+<li><a href="configuration.html">Configuración</a></li>
 <li><a href="rules.html">Reglas</a></li>
-<li><a href="ci.html" aria-current="page">CI</a><ul><li><a href="#lo-más-rápido">Lo más rápido</a></li><li><a href="#escribirlo-a-mano">Escribirlo a mano</a></li><li><a href="#proyectos-con-deuda">Proyectos con deuda</a></li><li><a href="#hallazgos-en-la-pestaña-security">Hallazgos en la pestaña Security</a></li><li><a href="#qué-hace-fallar-la-revisión">Qué hace fallar la revisión</a></li><li><a href="#validar-un-cambio-en-autopsia">Validar un cambio en Autopsia</a></li></ul></li></ul>
+<li><a href="ci.html" aria-current="page">CI</a><ul><li><a href="#lo-más-rápido">Lo más rápido</a></li><li><a href="#escribirlo-a-mano">Escribirlo a mano</a></li><li><a href="#proyectos-con-deuda">Proyectos con deuda</a></li><li><a href="#hallazgos-en-la-pestaña-security">Hallazgos en la pestaña Security</a></li><li><a href="#antes-de-publicar">Antes de publicar</a></li><li><a href="#qué-hace-fallar-la-revisión">Qué hace fallar la revisión</a></li><li><a href="#validar-un-cambio-en-autopsia">Validar un cambio en Autopsia</a></li></ul></li></ul>
 <h2>Recetas</h2>
 <ul><li><a href="hono.html">Hono y Express</a></li>
 <li><a href="feature-sliced.html">Feature-Sliced Design</a></li>
@@ -51,12 +53,12 @@
 </div>
 <main id="content">
 <h1>CI con GitHub Actions</h1>
-<p>En cada pull request, Autopsia compara tu proyecto con lo que ya aceptaste. Si aparece un error nuevo, la revisión falla y lo señala en su línea. Lo aceptado sigue a la vista, pero no molesta.</p>
+<p>En cada pull request, Autopsia compara tu rama con la de destino y solo cuenta lo que tú añades. Si aparece un error nuevo, la revisión falla y lo señala en su línea. Lo que ya estaba sigue a la vista, pero no molesta.</p>
 <h2 id="lo-más-rápido"><a href="#lo-más-rápido">Lo más rápido</a></h2>
 <div class="code"><button type="button">copiar</button><pre><code>npx github:SanBenito12/Autopsia setup-ci</code></pre></div>
-<p>Crea <code>.github/workflows/autopsia.yml</code>. Con <code>--dry-run</code> lo enseña sin escribirlo.</p>
+<p>Crea <code>.github/workflows/autopsia.yml</code> con tus ramas (<code>development</code>, <code>staging</code>, <code>main</code>…), tu instalador (npm, pnpm, yarn o Bun) y tu versión de Node. Con <code>--dry-run</code> lo enseña sin escribirlo.</p>
 <h2 id="escribirlo-a-mano"><a href="#escribirlo-a-mano">Escribirlo a mano</a></h2>
-<div class="code"><button type="button">copiar</button><pre><code>name: Arquitectura
+<div class="code"><button type="button">copiar</button><pre><code>name: Autopsia
 on:
   pull_request:
   push:
@@ -65,18 +67,21 @@ jobs:
   autopsia:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
         with:
-          node-version: 22
-      - name: Revisar arquitectura
-        run: npx --yes github:SanBenito12/Autopsia ci --lang es --html autopsia-report.html
-      - uses: actions/upload-artifact@v4
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Revisar el proyecto
+        run: npx --yes github:SanBenito12/Autopsia ci --format github --lang es --html autopsia-report.html
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: autopsia-report
           path: autopsia-report.html</code></pre></div>
-<p>Para que una actualización no cambie el resultado sin avisar, fija un commit: <code>github:SanBenito12/Autopsia#</code> seguido de su identificador. <code>if: always()</code> guarda el grafo también cuando la revisión falla, que es cuando más lo quieres ver. Si tu tsconfig hereda de un paquete, instala las dependencias antes.</p>
+<p><code>fetch-depth: 0</code> trae la historia completa: sin ella no se puede comparar con la rama de destino y se cuentan todos los problemas. Fuera de un pull request, indica la rama con <code>--base main</code>.</p>
+<p>Para que una actualización no cambie el resultado sin avisar, fija un commit: <code>github:SanBenito12/Autopsia#</code> seguido de su identificador. <code>if: always()</code> guarda el informe también cuando la revisión falla, que es cuando más lo quieres ver. Si tu tsconfig hereda de un paquete, instala las dependencias antes.</p>
 <h2 id="proyectos-con-deuda"><a href="#proyectos-con-deuda">Proyectos con deuda</a></h2>
 <ol>
 <li><p>En tu equipo, una sola vez, crea la configuración y acepta lo que hay:</p>
@@ -101,6 +106,11 @@ steps:
     if: always()
     with:
       sarif_file: autopsia.sarif</code></pre></div>
+<h2 id="antes-de-publicar"><a href="#antes-de-publicar">Antes de publicar</a></h2>
+<p><code>ci</code> responde si un cambio empeora el proyecto. Para saber si la versión está lista, con tus tests y tu compilación, usa <code>ready</code> en la rama que publicas:</p>
+<div class="code"><button type="button">copiar</button><pre><code>- run: npm ci
+- run: npx --yes github:SanBenito12/Autopsia ready --lang es</code></pre></div>
+<p>Y en tu equipo, <a href="publish.html#release"><code>autopsia release</code></a> te dice qué falta para pasar de una rama a otra.</p>
 <h2 id="qué-hace-fallar-la-revisión"><a href="#qué-hace-fallar-la-revisión">Qué hace fallar la revisión</a></h2>
 <ul>
 <li>Errores nuevos.</li>

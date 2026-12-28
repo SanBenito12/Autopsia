@@ -1,5 +1,6 @@
 import { CallExpression, Node, SourceFile, SyntaxKind } from 'ts-morph';
 import { enclosingFunction, Fact, forEachOwn, FunctionNode, isGuardedByCatch, nodesOf } from './ast';
+import { neverRejects } from './rejection';
 
 const LOADING_SETTER = /^set(?:[A-Z]\w*)?(Loading|Submitting|Fetching|Processing|Refreshing|Saving)$/;
 
@@ -28,12 +29,19 @@ const chainStep = (call: CallExpression): string => {
   return callee.getName() === 'then' && call.getArguments().length > 1 ? 'catch' : callee.getName();
 };
 
+/** `Promise.allSettled([…]).then(() => setLoading(false))`: lo que se espera no puede fallar. */
+function isSafeChain(reset: Node, fn: FunctionNode): boolean {
+  const then = reset.getAncestors().filter(Node.isCallExpression).find((call) => fn.containsRange(call.getPos(), call.getEnd()) && chainStep(call) === 'then');
+  const callee = then?.getExpression();
+  return Node.isPropertyAccessExpression(callee) && neverRejects(callee.getExpression());
+}
+
 /** `.then(() => setLoading(false))` sin catch ni finally en la cadena: solo se apaga si todo sale bien. */
 function endsOnlyOnSuccess(fn: FunctionNode, setter: string): boolean {
   const resets = fn.getDescendantsOfKind(SyntaxKind.CallExpression).filter((node) => isSetterCall(node, setter, 'false'));
   return resets.length > 0 && resets.every((reset) => {
     const chain = reset.getAncestors().filter(Node.isCallExpression).filter((call) => fn.containsRange(call.getPos(), call.getEnd())).map(chainStep);
-    return chain.includes('then') && !chain.some((name) => name === 'catch' || name === 'finally') && !reset.getFirstAncestorByKind(SyntaxKind.CatchClause);
+    return chain.includes('then') && !isSafeChain(reset, fn) && !chain.some((name) => name === 'catch' || name === 'finally') && !reset.getFirstAncestorByKind(SyntaxKind.CatchClause);
   });
 }
 
@@ -48,7 +56,7 @@ export function stuckLoadingFacts(sf: SourceFile): Fact[] {
     const awaits: Node[] = [];
     const resets: Node[] = [];
     forEachOwn(fn, (node) => {
-      if (Node.isAwaitExpression(node) && node.getStart() > call.getEnd()) awaits.push(node);
+      if (Node.isAwaitExpression(node) && node.getStart() > call.getEnd() && !neverRejects(node)) awaits.push(node);
       if (isSetterCall(node, setter, 'false')) resets.push(node);
     });
     if (awaits.length === 0 && resets.length === 0 && endsOnlyOnSuccess(fn, setter)) facts.push({ kind: 'stuck-loading', line: call.getStartLineNumber(), params: { p0: setter } });

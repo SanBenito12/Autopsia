@@ -1,8 +1,9 @@
+import * as path from 'path';
 import {
-  ArrowFunction, CallExpression, ConstructorDeclaration, FunctionDeclaration, FunctionExpression, GetAccessorDeclaration,
-  JsxOpeningElement, JsxSelfClosingElement, KindToNodeMappings, MethodDeclaration, Node, SetAccessorDeclaration, SourceFile, SyntaxKind,
+  ArrowFunction, CallExpression, ClassDeclaration, ConstructorDeclaration, FunctionDeclaration, FunctionExpression, GetAccessorDeclaration, Identifier,
+  JsxOpeningElement, JsxSelfClosingElement, KindToNodeMappings, MethodDeclaration, Node, SetAccessorDeclaration, SourceFile, Symbol as TsSymbol, SyntaxKind, Type,
 } from 'ts-morph';
-import { CodeFact } from '../../domain/types';
+import { CodeFact, Confidence } from '../../domain/types';
 
 export type Fact = Omit<CodeFact, 'suppressedRules'>;
 export type FunctionNode =
@@ -69,16 +70,22 @@ export function checkCalls(sf: SourceFile, checks: CallCheck[]): Fact[] {
   });
 }
 
-export const factAt = (kind: Fact['kind'], node: Node, name: string): Fact => ({ kind, line: node.getStartLineNumber(), params: { p0: name } });
+export const factAt = (kind: Fact['kind'], node: Node, name: string, confidence?: Confidence): Fact =>
+  ({ kind, line: node.getStartLineNumber(), params: { p0: name }, ...(confidence && { confidence }) });
 
-/** Dónde se define un identificador. El servicio de lenguaje puede fallar con código a medio escribir. */
-export function definitionsOf(node: Node): Node[] {
-  try {
-    return Node.isIdentifier(node) ? node.getDefinitionNodes() : [];
-  } catch {
-    return [];
-  }
+/** Lo que nombra un identificador, siguiendo los imports hasta su origen. */
+function symbolBehind(node: Identifier): TsSymbol | undefined {
+  const parent = node.getParent();
+  // En `{ total }` el identificador es a la vez la propiedad y la variable: interesa la variable.
+  const symbol = Node.isShorthandPropertyAssignment(parent) ? parent.getValueSymbol() : node.getSymbol();
+  return symbol?.getAliasedSymbol() ?? symbol;
 }
+
+/**
+ * Dónde se define un identificador. Se pregunta al mismo programa que ya resolvió los
+ * tipos: el servicio de lenguaje daría lo mismo, pero prepara otro desde cero.
+ */
+export const definitionsOf = (node: Node): Node[] => Node.isIdentifier(node) ? symbolBehind(node)?.getDeclarations() ?? [] : [];
 
 export function enclosingFunction(node: Node): FunctionNode | undefined {
   return node.getFirstAncestor((ancestor) => isFunctionNode(ancestor)) as FunctionNode | undefined;
@@ -131,6 +138,14 @@ export function isPromise(node: Node): boolean {
   const type = node.getType();
   return !type.isAny() && (type.getSymbol()?.getName() === 'Promise' || type.getUnionTypes().some((t) => t.getSymbol()?.getName() === 'Promise'));
 }
+
+/** Clase del proyecto a la que corresponde un tipo. */
+export const classBehind = (type: Type): ClassDeclaration | undefined =>
+  type.getNonNullableType().getSymbol()?.getDeclarations().find(Node.isClassDeclaration);
+
+/** Identifica una clase en todo el proyecto: `src/users/users.dto.ts#CreateUserDto`. */
+export const classId = (node: ClassDeclaration, root: string): string =>
+  `${path.relative(root, node.getSourceFile().getFilePath()).split(path.sep).join('/')}#${node.getName() ?? 'default'}`;
 
 export const isEffect = (callee: string): boolean => /^(React\.)?useEffect$/.test(callee);
 

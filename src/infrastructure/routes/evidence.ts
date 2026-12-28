@@ -6,6 +6,7 @@ import { FunctionNode, isFunctionNode, nodesOf, shorten } from '../checks/ast';
 import { fileRoutes } from './file-routes';
 import { inputsOf } from './inputs';
 import { middlewareNames, validatedBy } from './middleware';
+import { NestLinks, nestLinks } from './nest';
 import { definitionOf, Framework, functionFrom, literalOf, resolveRouter, Router, routerId, unwrap } from './router';
 
 const VERBS = new Set(['get', 'post', 'put', 'patch', 'delete', 'all', 'options', 'head']);
@@ -175,6 +176,14 @@ function habitsOf({ handlers, written }: RouteShape): Pick<RouteEvidence, 'isSel
   return { ...(isSelective && { isSelective }), ...(checksCaller && { checksCaller }) };
 }
 
+/** Cabeceras que debe llevar toda respuesta. La sesión no cuenta: registrar antes lo público es una forma válida de dejarlo abierto. */
+const COVERS_ALL = /^(cors|secureHeaders|helmet|csrf)$/;
+
+function missedBy({ call, router }: Registration, path: string, all: Registration[]): string[] {
+  const later = all.filter((other) => isMiddleware(other) && isSame(other.router, router) && other.call.getStart() > call.getEnd()).map(layerOf);
+  return [...new Set(later.filter((layer) => matchesPath(layer.path, path)).flatMap(({ names }) => names).filter((name) => COVERS_ALL.test(name)))];
+}
+
 function routeFrom(entry: Registration, all: Registration[], root: string): RouteEvidence[] {
   const shape = shapeOf(entry);
   if (!shape) return [];
@@ -183,6 +192,7 @@ function routeFrom(entry: Registration, all: Registration[], root: string): Rout
   const layers = layersBefore(entry, all);
   const nodes = [...layers.filter((layer) => matchesPath(layer.path, path)).flatMap((layer) => layer.nodes), ...shape.handlers];
   const callee = call.getExpression();
+  const missed = missedBy(entry, path, all);
   return [{
     router: routerId(router, root),
     method: shape.method,
@@ -191,6 +201,7 @@ function routeFrom(entry: Registration, all: Registration[], root: string): Rout
     middleware: [...layers.map(({ path: covers, names }) => ({ path: covers, names })), { path, names: shape.handlers.flatMap(middlewareNames) }],
     unvalidated: unvalidatedIn(shape.handlers, router.framework, [...shape.covered, ...nodes.flatMap(validatedBy)]),
     ...habitsOf(shape),
+    ...(missed.length > 0 && { missed }),
   }];
 }
 
@@ -206,8 +217,10 @@ function mountsFrom(entry: Registration, all: Registration[], root: string): Mou
   }));
 }
 
-/** Rutas de Hono, Express y las que Next.js o Expo Router deducen del nombre del archivo. */
-export function routeEvidence(sf: SourceFile, root: string): { routes: RouteEvidence[]; mounts: MountEvidence[] } {
+/** Rutas de NestJS, Hono, Express y las que Next.js o Expo Router deducen del nombre del archivo. */
+export function routeEvidence(sf: SourceFile, root: string): NestLinks {
+  const decorated = nestLinks(sf, root);
+  if (decorated.nest || decorated.routes.length > 0) return decorated;
   const named = fileRoutes(sf, root);
   if (named.length > 0 || !MENTIONS_ROUTER.test(sf.getFullText())) return { routes: named, mounts: [] };
   const all = registrationsIn(sf, nodesOf(sf, SyntaxKind.CallExpression));

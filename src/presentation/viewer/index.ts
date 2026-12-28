@@ -1,4 +1,3 @@
-import { analysisCoveragePercent } from '../../domain/coverage';
 import * as path from 'path';
 import { ScanResult } from '../../domain/types';
 import { getLocale, present, t } from '../../shared/i18n';
@@ -6,6 +5,7 @@ import { CLIENT_SCRIPT } from './client';
 import { violationEdges } from './edges';
 import { FONT_FACES } from './fonts';
 import { LOGO } from './logo';
+import { openingOf, sectionsOf } from './sections';
 import { STYLES } from './styles';
 
 export { violationEdges };
@@ -20,31 +20,21 @@ const escapeHtml = (text: string): string => text.replace(/&/g, '&amp;').replace
 
 /** Textos que pinta el script del navegador. */
 const clientLabels = () => ({
-  filesCoverage: t('viewer.filesCoverage'),
   unlayered: t('viewer.unlayered'),
   badImport: t('viewer.badImport'),
-  oneViolation: t('viewer.oneViolation'),
-  violations: t('viewer.violations'),
-  panel: t('viewer.panel'),
-  clean: t('viewer.clean'),
-  incomplete: t('viewer.incomplete'),
-  verdicts: {
-    verified: t('report.verdict.verified'),
-    partial: t('report.verdict.partial'),
-    failing: t('report.verdict.failing'),
-    unverified: t('report.verdict.unverified'),
-  },
-  phases: {
-    foundation: t('report.phase.foundation'),
-    architecture: t('report.phase.architecture'),
-    flows: t('report.phase.flows'),
-    production: t('report.phase.production'),
-  },
+  oneProblem: t('viewer.oneProblem'),
+  problems: t('viewer.problems'),
+  nothing: t('viewer.nothing'),
+  noMatches: t('viewer.noMatches'),
+  strengths: t('section.strengths'),
+  layers: t('github.layers'),
+  files: t('github.files'),
+  clean: t('github.clean'),
 });
 
 /** Datos del reporte en el idioma actual, listos para ir dentro de un <script>. */
 function payloadOf(result: ScanResult): string {
-  const { violations, tolerated, analysis } = result;
+  const { violations, tolerated, analysis, strengths = [] } = result;
   const payload = {
     result: {
       ...result,
@@ -52,54 +42,57 @@ function payloadOf(result: ScanResult): string {
       tolerated: tolerated?.map((v) => present(v)),
       analysis: analysis && { ...analysis, issues: analysis.issues.map((issue) => present(issue)) },
     },
-    coveragePercent: analysisCoveragePercent(result),
+    sections: sectionsOf(result),
+    strengths: strengths.map(({ code, params }) => t(code, params)),
     violationEdges: violationEdges(result),
     labels: clientLabels(),
-    language: getLocale(),
   };
   // Evita cerrar el <script> si alguna ruta contiene "</script>"
   return JSON.stringify(payload).replace(/</g, '\\u003c');
 }
 
-function markup(): string {
-  const text = (key: Parameters<typeof t>[0]) => escapeHtml(t(key));
+/** El veredicto va escrito en el HTML: se lee aunque el script no llegue a correr. */
+function opening(result: ScanResult): string {
+  const { state, verdict, reason, about } = openingOf(result);
+  const when = new Date(result.scannedAt);
+  const lines = [...about, Number.isNaN(when.getTime()) ? '' : when.toLocaleString(getLocale(), { dateStyle: 'long', timeStyle: 'short' })].filter(Boolean);
   return `<header>
-  <div class="title">
-    <h1>${LOGO}Autopsia</h1>
-    <div class="meta" id="meta"></div>
-  </div>
-  <div class="health" id="health"></div>
-  <div class="readiness-bar" id="readiness"></div>
-</header>
+  <p class="brand">${LOGO}Autopsia</p>
+  <h1 class="project">${escapeHtml(path.basename(result.root))}</h1>
+  <p class="verdict ${state}">${escapeHtml(verdict)}</p>
+  <p class="reason">${escapeHtml(reason)}</p>
+  <p class="about">${lines.map((line) => `<span>${escapeHtml(line)}</span>`).join('')}</p>
+</header>`;
+}
+
+function markup(result: ScanResult): string {
+  const text = (key: Parameters<typeof t>[0]) => escapeHtml(t(key));
+  return `${opening(result)}
 <main>
-  <div id="graph">
-    <div class="legend" id="legend"></div>
-    <div class="graph-controls">
-      <button type="button" class="btn-control" id="reset-zoom">${text('viewer.resetZoom')}</button>
-    </div>
-  </div>
-  <aside>
-    <h2 id="panel-title"></h2>
+  <section class="findings">
     <div class="filters">
       <input type="search" id="search-input" aria-label="${text('viewer.searchPlaceholder')}" placeholder="${text('viewer.searchPlaceholder')}" autocomplete="off">
       <select id="layer-filter" aria-label="${text('viewer.allLayers')}">
         <option value="">${text('viewer.allLayers')}</option>
       </select>
-      <label class="toggle-row">
-        <input type="checkbox" id="only-violations">
-        <span>${text('viewer.onlyViolations')}</span>
-      </label>
     </div>
-    <div id="violations"></div>
-  </aside>
+    <div id="sections"></div>
+    <p id="no-matches" role="status"></p>
+  </section>
+  <section id="graph" aria-label="${text('viewer.map')}">
+    <div class="graph-controls">
+      <label><input type="checkbox" id="only-violations"> ${text('viewer.onlyProblems')}</label>
+      <button type="button" id="reset-zoom">${text('viewer.resetZoom')}</button>
+    </div>
+    <div class="legend" id="legend"></div>
+  </section>
 </main>
 <div id="tooltip"></div>`;
 }
 
 /**
- * Visor HTML interactivo del grafo de dependencias: un archivo autocontenido
- * con el grafo coloreado por capa, las aristas que violan reglas en rojo,
- * tooltip por archivo, panel de violaciones y salud por capa.
+ * Informe web: un archivo autocontenido con el veredicto, los hallazgos en el
+ * orden de la app y el mapa de archivos.
  */
 export function renderHtml(result: ScanResult, d3: EmbeddedLibrary): string {
   return `<!DOCTYPE html>
@@ -114,7 +107,7 @@ ${STYLES}
 </style>
 </head>
 <body>
-${markup()}
+${markup(result)}
 <script id="autopsia-data" type="application/json">${payloadOf(result)}</script>
 <script>/*
 ${d3.license}

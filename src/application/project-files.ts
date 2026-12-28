@@ -3,6 +3,7 @@ import { BASELINE_FILE, Baseline, createBaseline } from '../domain/baseline';
 import { isScanReport } from '../domain/comparison';
 import { ScanResult, Violation } from '../domain/types';
 import { t } from '../shared/i18n';
+import { formatJson } from './json-format';
 import { ProjectFolder } from './ports';
 
 export const CONFIG_FILE = 'autopsia.config.json';
@@ -16,8 +17,6 @@ export function readJson(folder: ProjectFolder, file: string): unknown {
     throw new Error(t('file.invalidJson', { p0: file, p1: error instanceof Error ? error.message : String(error) }));
   }
 }
-
-export const toJson = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
 
 export function resolveConfigPath(folder: ProjectFolder, config = CONFIG_FILE): string {
   if (path.isAbsolute(config)) return config;
@@ -34,7 +33,7 @@ export function loadBaseline(folder: ProjectFolder): Baseline | null {
 
 /** Guarda las violaciones actuales como baseline tolerado y devuelve su ruta. */
 export function saveBaseline(folder: ProjectFolder, violations: Violation[]): string {
-  folder.writeText(BASELINE_FILE, toJson(createBaseline(violations, new Date().toISOString())));
+  folder.writeText(BASELINE_FILE, formatJson(folder, createBaseline(violations, new Date().toISOString())));
   return baselinePath(folder.root);
 }
 

@@ -2,7 +2,7 @@ import { ALL_RULES, defaultLevel } from '../../domain/rules/run';
 import { AutopsiaConfig, LayerConfig, RuleLevel } from '../../domain/types';
 import { ProjectFolder } from '../ports';
 import { detectPackageJsonDataAccess } from './data-access';
-import { DetectedLayer, detectFeatures, LAYER_CANDIDATES, sourceRoot } from './layer-detection';
+import { DetectedLayer, detectFeatures, sourceRoot } from './layer-detection';
 
 /**
  * Regla de dirección por defecto: las dependencias apuntan HACIA ADENTRO
@@ -62,10 +62,6 @@ export function buildConfig(detected: DetectedLayer[], project?: ProjectFolder):
     ...(features && { features }),
   };
 }
-
-/** Config de ejemplo cuando no se detecta ninguna capa. */
-export const exampleConfig = (project?: ProjectFolder): AutopsiaConfig =>
-  buildConfig(LAYER_CANDIDATES.map(({ name, folders }) => ({ name, folders: [folders[0]] })), project);
 
 /** Limita cada capa a las que existen; composición puede conectar todas. */
 export function withDirections(layers: LayerConfig[], directions: Record<string, string[]>): LayerConfig[] {

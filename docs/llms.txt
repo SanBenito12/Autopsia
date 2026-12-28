@@ -1,11 +1,13 @@
 # Autopsia
 
-> Static analyzer for React Native, React and TypeScript projects. It checks architecture rules between layers, import cycles, memory leaks, common bugs and security patterns. It runs locally with `npx github:SanBenito12/Autopsia` and never uploads code.
+> Tells whether a React Native, Next.js, Astro, NestJS, Hono or any TypeScript project is ready for production, what stops it and how to fix it. It checks bugs, security, architecture between layers, import cycles and memory leaks, and can run the project's own types, lint, tests and build. It runs locally with `npx github:SanBenito12/Autopsia` and never uploads code.
 
 Common commands, run from the project's folder:
 
 - `npx github:SanBenito12/Autopsia`: check the project; works without a configuration
-- `npx github:SanBenito12/Autopsia view`: open the dependency graph in the browser
+- `npx github:SanBenito12/Autopsia ready`: also run types, lint, tests and build; exits with 0 only when the project is ready
+- `npx github:SanBenito12/Autopsia release`: compare the working branch with the published one; read-only
+- `npx github:SanBenito12/Autopsia view`: open the web report with the map of the project
 - `npx github:SanBenito12/Autopsia accept`: accept current findings so only new ones fail
 - `npx github:SanBenito12/Autopsia ci`: exit with 1 when there are new errors
 - `npx github:SanBenito12/Autopsia scan --format json`: full report on stdout, for other programs
@@ -14,12 +16,14 @@ Findings are matched against `autopsia.config.json`. Do not run `accept` to sile
 
 ## Docs
 
-- [Getting started](https://raw.githubusercontent.com/SanBenito12/Autopsia/main/docs/getting-started.md): Autopsia reads your React Native, React or TypeScript project and tells you which dependencies break your architecture, where memory leaks and which patterns tend to become bugs. Everything runs on your machine: your code is never uploaded.
+- [Getting started](https://raw.githubusercontent.com/SanBenito12/Autopsia/main/docs/getting-started.md): Autopsia reads your project and tells you whether it is ready for production: what stops it, where it is and how to fix it. It understands React Native, Next.js, Astro, NestJS, Hono and any TypeScript or JavaScript project. Everything runs on your machine: your code is never uploaded.
+- [Ready for production?](https://raw.githubusercontent.com/SanBenito12/Autopsia/main/docs/publish.md): Autopsia answers one question: can you publish? There are three answers.
 - [Commands](https://raw.githubusercontent.com/SanBenito12/Autopsia/main/docs/commands.md): Run them all from your project's folder with npx github:SanBenito12/Autopsia. To check another folder, add it at the end: npx github:SanBenito12/Autopsia view apps/mobile.
 - [Desktop app](https://raw.githubusercontent.com/SanBenito12/Autopsia/main/docs/desktop.md): The same check as in the terminal, in a window. It comes in English and Spanish, and follows your system's light or dark theme.
+- [Your stack](https://raw.githubusercontent.com/SanBenito12/Autopsia/main/docs/stack.md): Autopsia recognizes what your project is built with from its package.json and folders, says so at the top ("NestJS 11, Prisma 6 and Redis 5") and checks each technology with its own rules. A website gets no React Native advice, and a backend gets none about React. It also tells you what you already do well, with the evidence.
 - [Configuration](https://raw.githubusercontent.com/SanBenito12/Autopsia/main/docs/configuration.md): autopsia.config.json lives in the scanned project root. npx github:SanBenito12/Autopsia init creates it with the layers it detects; this page explains each field for when you want to adjust it.
 - [Rules](https://raw.githubusercontent.com/SanBenito12/Autopsia/main/docs/rules.md): Autopsia checks architecture, bug, security and clean-code rules. Configure each as error, warning or off. Type-only imports are excluded from dependency rules, except in domain-purity, because types also create design coupling. Re-exports form graph edges and are checked too.
-- [CI with GitHub Actions](https://raw.githubusercontent.com/SanBenito12/Autopsia/main/docs/ci.md): On every pull request, Autopsia compares your project with what you already accepted. If a new error appears, the check fails and points at its line. Accepted findings stay visible without getting in the way.
+- [CI with GitHub Actions](https://raw.githubusercontent.com/SanBenito12/Autopsia/main/docs/ci.md): On every pull request, Autopsia compares your branch with the target one and only counts what you add. If a new error appears, the check fails and points at its line. What was already there stays visible without getting in the way.
 - [Hono and Express](https://raw.githubusercontent.com/SanBenito12/Autopsia/main/docs/recipes/hono.md): Autopsia recognizes your backend from its package.json and checks four things: the layers, the most common vulnerabilities, what you promise about your routes, and whether your tests prove anything.
 - [Feature-Sliced Design](https://raw.githubusercontent.com/SanBenito12/Autopsia/main/docs/recipes/feature-sliced.md): Feature-Sliced Design (FSD) organises a frontend into ordered layers. Each one may only use the layers below it:
 - [Modular Feature-Based Architecture with Autopsia](https://raw.githubusercontent.com/SanBenito12/Autopsia/main/docs/recipes/features-architecture.md): Feature-based architecture groups code by business domain (e.g., src/features/auth, src/features/checkout, src/features/profile). The biggest architectural challenge in growing teams is cross-feature leaks, where one feature imports private internals from another.

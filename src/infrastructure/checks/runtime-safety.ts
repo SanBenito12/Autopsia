@@ -1,5 +1,5 @@
 import { CallExpression, Node, SourceFile, SyntaxKind } from 'ts-morph';
-import { checkCalls, definitionsOf, Fact, factAt, inlineCallback, isEffect, isEmptyFunction, isGuardedByCatch, nodesOf, shorten } from './ast';
+import { checkCalls, definitionsOf, enclosingFunction, Fact, factAt, functionName, inlineCallback, isEffect, isEmptyFunction, isGuardedByCatch, nodesOf, shorten } from './ast';
 import { effectRaces } from './effect-race';
 import { fetchResponseFacts } from './fetch-response';
 import { isFixedList } from './fixed-list';
@@ -28,21 +28,43 @@ const HARDCODED_SECRET = new RegExp(`^(${SECRET_FORMATS.join('|')})$|^-----BEGIN
 const asyncEffects = (call: CallExpression, callee: string): Fact[] =>
   isEffect(callee) && inlineCallback(call)?.isAsync() ? [factAt('async-use-effect', call, 'useEffect(async () => …)')] : [];
 
+/** `parse(text)` dentro de un try, o `load().catch(…)`: el fallo lo atiende quien llama. */
+function isHandledHere(call: Node): boolean {
+  if (isGuardedByCatch(call)) return true;
+  return call.getAncestors().some((ancestor) => Node.isPropertyAccessExpression(ancestor) && ancestor.getName() === 'catch' && Node.isCallExpression(ancestor.getParent()));
+}
+
+/** Función interna de este archivo a la que solo se llama con el error atendido. */
+function isGuardedByCallers(call: CallExpression): boolean {
+  const fn = enclosingFunction(call);
+  const name = fn && functionName(fn);
+  if (!fn || !name || name === 'constructor') return false;
+  const holder = Node.isFunctionDeclaration(fn) || Node.isMethodDeclaration(fn) ? fn : fn.getParentIfKind(SyntaxKind.VariableDeclaration);
+  const isPrivate = Node.isMethodDeclaration(holder) ? holder.getScope() === 'private'
+    : !!holder && !(Node.isFunctionDeclaration(holder) ? holder : holder.getVariableStatement())?.isExported();
+  const callers = nodesOf(call.getSourceFile(), SyntaxKind.CallExpression).filter((other) => new RegExp(`(^|this\\.)${name.replace(/\W/g, '')}$`).test(other.getExpression().getText()));
+  return isPrivate && callers.length > 0 && callers.every(isHandledHere);
+}
+
 /** JSON.parse(JSON.stringify(x)) clona un valor propio: no hay texto externo que pueda venir corrupto. */
 function unguardedParses(call: CallExpression, callee: string): Fact[] {
   if (callee !== 'JSON.parse') return [];
   const isClone = /^JSON\.stringify\(/.test(call.getArguments()[0]?.getText() ?? '');
-  return isClone || isGuardedByCatch(call) ? [] : [factAt('unsafe-json-parse', call, 'JSON.parse()')];
+  return isClone || isHandledHere(call) || isGuardedByCallers(call) ? [] : [factAt('unsafe-json-parse', call, 'JSON.parse()')];
 }
 
-/** Copia propia: `const copy = [...items]`, `items.slice()`, `items.filter()`, `Array.from()`. */
-function isFreshArray(node: Node): boolean {
-  return definitionsOf(node).some((definition) => {
-    const value = Node.isVariableDeclaration(definition) ? definition.getInitializer() : undefined;
-    if (!Node.isCallExpression(value)) return Node.isArrayLiteralExpression(value);
-    return /\.(slice|filter|map|concat|flatMap)$|^Array\.from$|^Object\.(keys|values|entries)$/.test(value.getExpression().getText());
-  });
+/** Un arreglo recién creado: `[...items]`, `items.slice()`, `Array.from()`, o cualquiera de ellos ya ordenado. */
+function createsArray(value: Node | undefined): boolean {
+  // Lo que se acaba de pedir con await tampoco lo comparte nadie.
+  if (!Node.isCallExpression(value)) return Node.isArrayLiteralExpression(value) || Node.isAwaitExpression(value);
+  const callee = value.getExpression();
+  if (Node.isPropertyAccessExpression(callee) && ['sort', 'reverse'].includes(callee.getName())) return createsArray(callee.getExpression());
+  return /\.(slice|filter|map|concat|flatMap|toSorted|toReversed)$|^Array\.from$|^Object\.(keys|values|entries)$/.test(callee.getText());
 }
+
+/** Copia propia: `const copy = [...items]`. */
+const isFreshArray = (node: Node): boolean =>
+  definitionsOf(node).some((definition) => Node.isVariableDeclaration(definition) && createsArray(definition.getInitializer()));
 
 /** Mutación in-place con .sort() / .reverse() sobre estado o props. */
 function inPlaceMutations(call: CallExpression): Fact[] {
@@ -59,16 +81,33 @@ function plainTokens(call: CallExpression, callee: string): Fact[] {
   return SENSITIVE_KEY.test(key) ? [factAt('insecure-token-storage', call, shorten(key))] : [];
 }
 
+/** Cerrar, soltar o borrar algo que ya no se usa: si falla, no hay nada que contarle a nadie. */
+const TIDIES_UP = /(^|\.)\??\.?(cancel\w*|close|return|abort|unlink\w*|rm(Sync|dir\w*)?|remove\w*|delete\w*|del|destroy|release\w*|disconnect|unsubscribe|dispose|stop|clear\w*|hide\w*)$/;
+
+const isTidying = (node: Node | undefined): boolean => {
+  const value = Node.isAwaitExpression(node) ? node.getExpression() : node;
+  return Node.isCallExpression(value) && TIDIES_UP.test(value.getExpression().getText());
+};
+
 /** Bloques catch sin código ni explicación: el error desaparece. */
 function silentCatches(sf: SourceFile): Fact[] {
-  return nodesOf(sf, SyntaxKind.CatchClause)
-    .filter((clause) => /^\{\s*\}$/.test(clause.getBlock().getText()))
-    .map((clause) => factAt('silent-catch', clause, 'catch {}'));
+  return nodesOf(sf, SyntaxKind.CatchClause).filter((clause) => {
+    const isEmpty = /^\{\s*\}$/.test(clause.getBlock().getText());
+    const attempted = clause.getParentIfKind(SyntaxKind.TryStatement)?.getTryBlock().getStatements() ?? [];
+    return isEmpty && !attempted.every((statement) => Node.isExpressionStatement(statement) && isTidying(statement.getExpression()));
+  }).map((clause) => factAt('silent-catch', clause, 'catch {}'));
 }
 
 /** `.catch(() => {})`: lo mismo que un catch vacío, pero en una promesa. */
-const silentRejections = (call: CallExpression, callee: string): Fact[] =>
-  callee.endsWith('.catch') && isEmptyFunction(call.getArguments()[0]) ? [factAt('silent-catch', call, '.catch(() => {})')] : [];
+function silentRejections(call: CallExpression, callee: string): Fact[] {
+  const access = call.getExpression();
+  if (!callee.endsWith('.catch') || !isEmptyFunction(call.getArguments()[0]) || !Node.isPropertyAccessExpression(access)) return [];
+  return isTidying(access.getExpression()) ? [] : [factAt('silent-catch', call, '.catch(() => {})')];
+}
+
+/** `example: 'eyJ…'` en la documentación de una API enseña la forma del token; una clave de servicio ahí sí sería un descuido. */
+const isDocumentedToken = (literal: Node): boolean =>
+  /^['"`]eyJ/.test(literal.getText()) && /^examples?$/.test(literal.getParentIfKind(SyntaxKind.PropertyAssignment)?.getName() ?? '');
 
 /** URLs http:// sin SSL (bloqueadas por iOS ATS / Android 9+) y credenciales en duro. */
 function riskyLiterals(sf: SourceFile): Fact[] {
@@ -76,7 +115,7 @@ function riskyLiterals(sf: SourceFile): Fact[] {
   return literals.flatMap((literal) => {
     const value = literal.getLiteralValue();
     if (CLEARTEXT_URL.test(value)) return [factAt('cleartext-http', literal, shorten(value))];
-    return HARDCODED_SECRET.test(value) ? [factAt('hardcoded-secret', literal, `${value.slice(0, 12)}…`)] : [];
+    return HARDCODED_SECRET.test(value) && !isDocumentedToken(literal) ? [factAt('hardcoded-secret', literal, `${value.slice(0, 12)}…`)] : [];
   });
 }
 

@@ -36,10 +36,12 @@
 <nav id="pages" aria-label="Guía">
 <h2>Empezar</h2>
 <ul><li><a href="index.html">Primeros pasos</a></li>
+<li><a href="publish.html">¿Listo para producción?</a></li>
 <li><a href="commands.html">Comandos</a></li>
 <li><a href="desktop.html">App de escritorio</a></li></ul>
 <h2>Referencia</h2>
-<ul><li><a href="configuration.html" aria-current="page">Configuración</a><ul><li><a href="#strict">strict</a></li><li><a href="#layers">layers</a></li><li><a href="#dataaccessmodules">dataAccessModules</a></li><li><a href="#nodirectdataaccessin">noDirectDataAccessIn</a></li><li><a href="#ignore">ignore</a></li><li><a href="#rules">rules</a></li><li><a href="#plataforma-y-límites">Plataforma y límites</a></li><li><a href="#baseline-autopsia-baselinejson">Baseline (autopsia-baseline.json)</a></li><li><a href="#path-aliases-">Path aliases (@/*)</a></li><li><a href="#features">features</a></li><li><a href="#backend">backend</a></li><li><a href="#contracts">contracts</a></li><li><a href="#presets-y-rutas-exactas">Presets y rutas exactas</a></li><li><a href="#reporte-de-doctor-en-json">Reporte de doctor en JSON</a></li></ul></li>
+<ul><li><a href="stack.html">Tus tecnologías</a></li>
+<li><a href="configuration.html" aria-current="page">Configuración</a><ul><li><a href="#strict">strict</a></li><li><a href="#layers">layers</a></li><li><a href="#dataaccessmodules">dataAccessModules</a></li><li><a href="#nodirectdataaccessin">noDirectDataAccessIn</a></li><li><a href="#ignore">ignore</a></li><li><a href="#rules">rules</a></li><li><a href="#plataforma-y-límites">Plataforma y límites</a></li><li><a href="#baseline-autopsia-baselinejson">Baseline (autopsia-baseline.json)</a></li><li><a href="#path-aliases-">Path aliases (@/*)</a></li><li><a href="#features">features</a></li><li><a href="#backend">backend</a></li><li><a href="#release">release</a></li><li><a href="#contracts">contracts</a></li><li><a href="#presets-y-rutas-exactas">Presets y rutas exactas</a></li><li><a href="#reporte-de-doctor-en-json">Reporte de doctor en JSON</a></li></ul></li>
 <li><a href="rules.html">Reglas</a></li>
 <li><a href="ci.html">CI</a></li></ul>
 <h2>Recetas</h2>
@@ -128,7 +130,7 @@
 <div class="code"><button type="button">copiar</button><pre><code>&quot;ignore&quot;: [&quot;src/legacy&quot;, &quot;scripts&quot;]</code></pre></div>
 <h2 id="rules"><a href="#rules"><code>rules</code></a></h2>
 <p>Severidad por regla. La sección es opcional. Por defecto son <code>&quot;error&quot;</code> <code>dependency-direction</code>, <code>direct-data-access</code>, <code>forbidden-external</code>, <code>circular-deps</code>, <code>feature-boundaries</code>, <code>domain-purity</code>, <code>react-hooks</code>, <code>security</code>, <code>contracts</code>, <code>broken-flow</code> y <code>api-calls</code>; las demás son <code>&quot;warning&quot;</code>:</p>
-<div class="table"><table><thead><tr><th>Nivel</th><th>Efecto</th></tr></thead><tbody><tr><td><code>&quot;error&quot;</code></td><td>Se reporta en rojo y falla en CI</td></tr><tr><td><code>&quot;warning&quot;</code></td><td>Se reporta en amarillo; no falla en CI</td></tr><tr><td><code>&quot;off&quot;</code></td><td>La regla no corre</td></tr></tbody></table></div>
+<div class="table"><table><thead><tr><th>Nivel</th><th>Efecto</th></tr></thead><tbody><tr><td><code>&quot;error&quot;</code></td><td>Falla en CI con lo que está <a href="rules.html#cuánta-certeza-tiene-cada-hallazgo">confirmado</a>; lo dudoso queda como aviso</td></tr><tr><td><code>&quot;warning&quot;</code></td><td>Avisa; no falla en CI</td></tr><tr><td><code>&quot;off&quot;</code></td><td>La regla no corre</td></tr></tbody></table></div>
 <p><code>&quot;warning&quot;</code> es el punto medio ideal al adoptar una regla nueva: la ves en cada scan sin romper el build de nadie.</p>
 <h2 id="plataforma-y-límites"><a href="#plataforma-y-límites">Plataforma y límites</a></h2>
 <p>Ambos son opcionales. Estos son los límites por defecto:</p>
@@ -162,6 +164,9 @@
 <p>Carpeta de tu API cuando vive en otro proyecto. Con ella, la regla <a href="rules.html#api-calls"><code>api-calls</code></a> comprueba que la app solo llama a rutas que existen, y <code>autopsia progress</code> revisa también ese código:</p>
 <div class="code"><button type="button">copiar</button><pre><code>&quot;backend&quot;: &quot;../mi-api&quot;</code></pre></div>
 <p>La ruta es relativa a la carpeta que revisas. En un monorepo que se revisa entero no hace falta.</p>
+<h2 id="release"><a href="#release"><code>release</code></a></h2>
+<p>Ramas que compara <a href="publish.html#release"><code>autopsia release</code></a>. Solo hace falta si no las adivina por su nombre:</p>
+<div class="code"><button type="button">copiar</button><pre><code>&quot;release&quot;: { &quot;from&quot;: &quot;development&quot;, &quot;to&quot;: &quot;staging&quot; }</code></pre></div>
 <h2 id="contracts"><a href="#contracts"><code>contracts</code></a></h2>
 <p>Frases que todas tus rutas de Hono o Express deben cumplir. Las comprueba la regla <a href="rules.html#contracts"><code>contracts</code></a>:</p>
 <div class="code"><button type="button">copiar</button><pre><code>&quot;contracts&quot;: [
@@ -186,7 +191,7 @@
 <p><code>npx github:SanBenito12/Autopsia doctor -o doctor.json</code> guarda <code>schemaVersion</code>, <code>status</code> (<code>ready</code>, <code>incomplete</code> o <code>error</code>), las rutas de configuración, <code>coverage</code>, <code>detected</code> e <code>issues</code>. Cada problema trae su código, un mensaje, una recomendación y su ubicación. Las capas ambiguas incluyen qué patrones coinciden.</p>
 
 <p class="edit"><a href="https://github.com/SanBenito12/Autopsia/edit/main/docs/configuration.es.md">Proponer un cambio en esta página</a></p>
-<nav class="next"><a rel="prev" href="desktop.html">App de escritorio</a><a rel="next" href="rules.html">Reglas</a></nav>
+<nav class="next"><a rel="prev" href="stack.html">Tus tecnologías</a><a rel="next" href="rules.html">Reglas</a></nav>
 </main>
 </div>
 </body>

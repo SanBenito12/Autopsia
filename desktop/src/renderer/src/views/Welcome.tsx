@@ -1,4 +1,5 @@
-import type { T } from '../lib/i18n';
+import { Icon } from '../components/Icon';
+import { useApp } from '../lib/app-context';
 
 function Anatomy() {
   return (
@@ -15,7 +16,8 @@ function Anatomy() {
   );
 }
 
-export function Welcome({ t, onPick, dragging }: { t: T; onPick: () => void; dragging: boolean }) {
+export function Welcome({ onPick, dragging }: { onPick: () => void; dragging: boolean }) {
+  const { t } = useApp();
   return (
     <div className="welcome">
       <div className="welcome-inner">
@@ -24,15 +26,12 @@ export function Welcome({ t, onPick, dragging }: { t: T; onPick: () => void; dra
           <h2>{t('welcomeTitle')}</h2>
           <p>{t('welcomeBody')}</p>
           <div data-tour="dropzone" className={dragging ? 'dropzone over' : 'dropzone'}>
-            <button className="btn primary" onClick={onPick}>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 18V5h8l2 3h10v3M2 19l3-8h17l-3 8Z" /></svg>
-              {t('openProject')}
-            </button>
+            <button className="btn large primary" onClick={onPick}><Icon name="folder" />{t('openProject')}</button>
             <span>{dragging ? t('dropHere') : t('dropHint')}</span>
           </div>
         </div>
         <Anatomy />
-        <footer>{t('localScan')}<span>React Native · Expo · React · TypeScript</span></footer>
+        <footer>{t('localScan')}<span>React Native, Next.js, Astro, NestJS, Hono</span></footer>
       </div>
     </div>
   );

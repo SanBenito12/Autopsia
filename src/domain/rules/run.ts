@@ -1,3 +1,4 @@
+import { confidenceOf, severityFor } from '../confidence';
 import { AutopsiaConfig, FileNode, RuleLevel, Violation } from '../types';
 import { checkDependencyDirection } from './dependency-direction';
 import { checkDirectDataAccess } from './direct-data-access';
@@ -8,7 +9,8 @@ import { checkCodeFacts } from './code-facts';
 import { checkContracts } from './contracts';
 import { checkDomainPurity } from './domain-purity';
 import { checkApiCalls } from './api-calls';
-import { checkOpenRoutes } from './open-routes';
+import { checkLateMiddleware, checkOpenRoutes, checkUnvalidatedBodies } from './open-routes';
+import { checkUnregisteredControllers } from './nest-modules';
 import { checkScreens } from './screens';
 import { checkShadowedRoutes } from './shadowed-routes';
 
@@ -18,7 +20,7 @@ import { checkShadowedRoutes } from './shadowed-routes';
  * Default: "error" para las reglas de arquitectura y "warning" para las de
  * calidad. react-hooks, security, broken-flow y api-calls son errores: sus
  * patrones rompen la app o la exponen. "warning" se reporta pero no falla --ci; "off" ni
- * siquiera corre la regla.
+ * siquiera corre la regla. "error" frena lo confirmado: lo probable se avisa sin romper el CI.
  */
 
 export const ALL_RULES = [
@@ -88,16 +90,16 @@ export function runRules(graph: FileNode[], config: AutopsiaConfig, { outside = 
     'domain-purity': () => checkDomainPurity(graph, config),
     contracts: () => checkContracts(graph, config),
     'test-quality': () => checkCodeFacts(outside, 'test-quality'),
-    'broken-flow': () => [...checkCodeFacts(graph, 'broken-flow'), ...checkScreens(graph), ...checkShadowedRoutes(graph)],
+    'broken-flow': () => [...checkCodeFacts(graph, 'broken-flow'), ...checkScreens(graph), ...checkShadowedRoutes(graph), ...checkUnregisteredControllers(graph)],
     'api-calls': () => checkApiCalls(graph, backend),
-    'release-ready': () => [...checkCodeFacts([...graph, ...outside], 'release-ready'), ...checkOpenRoutes(graph)],
+    'release-ready': () => [...checkCodeFacts([...graph, ...outside], 'release-ready'), ...checkOpenRoutes(graph), ...checkUnvalidatedBodies(graph, config), ...checkLateMiddleware(graph)],
   };
 
   return ALL_RULES.flatMap((rule) => {
-    const severity = ruleLevel(config, rule);
-    if (severity === 'off') return [];
+    const level = ruleLevel(config, rule);
+    if (level === 'off') return [];
     // El resto de reglas se alimenta de los patrones que el escáner dejó en cada archivo.
     const check = specific[rule] ?? (() => checkCodeFacts(graph, rule));
-    return check().map((violation) => ({ ...violation, severity }));
+    return check().map((violation) => ({ ...violation, severity: severityFor(rule, level, confidenceOf(violation)) }));
   });
 }

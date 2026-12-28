@@ -11,6 +11,7 @@ import * as init from './application/init';
 import { Ports } from './application/ports';
 import * as progress from './application/progress';
 import * as files from './application/project-files';
+import * as release from './application/release';
 import * as scan from './application/scan';
 import * as ci from './application/setup-ci';
 import * as strength from './application/test-strength';
@@ -19,12 +20,15 @@ import { AutopsiaConfig, ScanResult, Violation } from './domain/types';
 import { analyzer } from './infrastructure/analyzer';
 import { runCommand } from './infrastructure/command-runner';
 import { loadD3 } from './infrastructure/d3-assets';
-import { changedFiles } from './infrastructure/git';
+import { fingerprintOf } from './infrastructure/fingerprint';
+import { changedFiles, sourceVersion } from './infrastructure/git';
+import { technologiesOf } from './infrastructure/stack';
 import { openFolder } from './infrastructure/project-folder';
+import { openRepository } from './infrastructure/repository';
 import { openSandbox } from './infrastructure/sandbox';
 import { renderHtml } from './presentation/viewer';
 
-const ports: Ports = { openFolder, analyzer, runCommand, openSandbox, changedFiles };
+const ports: Ports = { openFolder, analyzer, runCommand, openSandbox, changedFiles, sourceVersion, technologiesOf, openRepository };
 
 export const scanProject = (scanPath: string, options?: scan.ScanProjectOptions): scan.ScanOutcome =>
   scan.scanProject(ports, scanPath, options);
@@ -43,7 +47,11 @@ export const initPlan = (root: string, options?: scan.ScanProjectOptions): progr
 export const checkTests = (root: string, options?: strength.TestStrengthOptions): Promise<strength.TestStrengthOutcome> =>
   strength.checkTests(ports, root, process.env, options);
 export const setupCi = (root: string, options?: { force?: boolean; dryRun?: boolean }): ci.SetupCiResult =>
-  ci.setupCi(openFolder(root), options);
+  ci.setupCi(ports, root, options);
+export const checkRelease = (root: string, options?: release.ReleaseOptions): release.ReleaseOutcome =>
+  release.checkRelease(ports, root, options);
+export const problemsIn = (root: string, branch: string, config?: string): Violation[] | undefined =>
+  release.problemsIn(ports, root, branch, config);
 export const loadBaseline = (root: string) => files.loadBaseline(openFolder(root));
 export const saveBaseline = (root: string, violations: Violation[]): string => files.saveBaseline(openFolder(root), violations);
 /** La ruta es relativa a la carpeta actual, como cualquier argumento de la CLI. */
@@ -55,6 +63,7 @@ export type { DoctorIssue, DoctorReport } from './application/doctor';
 export type { InitCoverage, InitOptions, InitPreset, InitResult } from './application/init';
 export type { DetectedLayer } from './application/init/layer-detection';
 export type { ScanError, ScanErrorCode, ScanOutcome, ScanProjectOptions, ScanSuccess } from './application/scan';
+export type { ReleaseOptions, ReleaseOutcome } from './application/release';
 export type { InitPlanResult, ProgressOutcome } from './application/progress';
 export type { TestStrengthOptions, TestStrengthOutcome, TestStrengthReport } from './application/test-strength';
 export type { VerifyOptions, VerifyReport, VerifyStep, VerifyVerdict } from './application/verify';
@@ -66,11 +75,17 @@ export { ARCH_RULES, CLEAN_CODE_RULES, computeFeatureHealth, computeReadiness, i
 export type { ProgressReport } from './domain/progress';
 export { ALL_RULES } from './domain/rules/run';
 export * from './domain/types';
+export { blocks, confidenceOf, needsReview } from './domain/confidence';
+export type { ReleaseReport, ReleaseState, ReleaseStep } from './domain/release';
+export { blindSpotsOf, groupFindings, isWorthShowing, judge, weightOf } from './domain/verdict';
+export type { FindingGroup, Limit, Proof, ProofId, ProofStatus, Verdict, VerdictState, Weight } from './domain/verdict';
 export { openInBrowser } from './infrastructure/browser';
 export { startWatcher } from './infrastructure/watcher';
 export { violationEdges } from './presentation/viewer';
 export { format, getLocale, present, setLocale } from './shared/i18n';
 export type { Locale } from './shared/i18n';
+export { titleOf } from './shared/i18n';
+export { fingerprintOf, sourceVersion };
 export { affectedByLayer } from './domain/health';
 
 function comparable(outcome: scan.ScanOutcome) {

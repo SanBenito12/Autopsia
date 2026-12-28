@@ -1,5 +1,5 @@
 import { CallExpression, Node, PropertyAccessExpression, SourceFile, SyntaxKind } from 'ts-morph';
-import { checkCalls, enclosingFunction, Fact, factAt, isLocalName, nodesOf, shorten } from './ast';
+import { checkCalls, definitionsOf, enclosingFunction, Fact, factAt, FunctionNode, isLocalName, nodesOf, shorten } from './ast';
 import { assignedHandle, cleanupCalls, listHandle, ownerEffect, returnsOf, sameHandle } from './effect-cleanup';
 
 const SUBSCRIPTIONS = new Set(['addEventListener', 'addListener', 'subscribe', 'watchPositionAsync', 'onAuthStateChange']);
@@ -25,7 +25,9 @@ function timerLeaks(sf: SourceFile) {
     const clear = timer.replace('set', 'clear');
     const cleaned = candidates.some(c => timerName(c) === clear && sameHandle(handle, c.getArguments()[0]))
       || (!!effect && candidates.some(c => clearsEach(c, listHandle(call), clear)));
-    return cleaned ? [] : [factAt('timer-leak', call, timer)];
+    if (cleaned) return [];
+    // Un intervalo en un efecto se acumula en cada montaje; un setTimeout corre una vez y termina.
+    return [factAt('timer-leak', call, timer, timer === 'setTimeout' ? 'suggestion' : effect && 'confirmed')];
   };
 }
 
@@ -69,6 +71,15 @@ function abortsListener(add: CallExpression, cleanup: CallExpression): boolean {
     && Node.isPropertyAccessExpression(stop) && stop.getName() === 'abort';
 }
 
+/** El efecto crea el elemento y la limpieza lo quita entero: sus listeners se van con él. */
+function discardsEmitter(add: CallExpression, effect: FunctionNode, cleanup: CallExpression): boolean {
+  const target = add.getExpression();
+  const emitter = Node.isPropertyAccessExpression(target) ? target.getExpression() : undefined;
+  if (callsMethod(cleanup, emitter, ['removeAllListeners'])) return true;
+  const isOwn = !!emitter && definitionsOf(emitter).some((definition) => definition.getAncestors().includes(effect));
+  return isOwn && callsMethod(cleanup, emitter, ['remove', 'destroy', 'dispose', 'close', 'disconnect']);
+}
+
 /** Lo que devuelve ya es la función de limpieza, como `navigation.addListener` de React Navigation. */
 function returnsCleanup(call: CallExpression, target: PropertyAccessExpression): boolean {
   return target.getName() === 'subscribe'
@@ -85,7 +96,8 @@ function listenerLeaks(call: CallExpression, callee: string): Fact[] {
   const direct = returnsOf(effect).some(value => value === call || sameHandle(handle, value));
   if (direct && returnsCleanup(call, target)) return [];
   const cleaned = cleanupCalls(effect).some(c => sameHandle(handle, c.getExpression())
-    || callsMethod(c, handle, ['remove', 'unsubscribe', 'dispose']) || removesListener(call, c) || abortsListener(call, c));
+    || callsMethod(c, handle, ['remove', 'unsubscribe', 'dispose']) || removesListener(call, c)
+    || abortsListener(call, c) || discardsEmitter(call, effect, c));
   return cleaned ? [] : [factAt('listener-leak', call, shorten(callee))];
 }
 

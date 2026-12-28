@@ -1,12 +1,12 @@
 <p align="center"><img src="https://raw.githubusercontent.com/SanBenito12/Autopsia/main/docs/logo.png" alt="" width="96" height="96"></p>
 <h1 align="center">Autopsia</h1>
-<p align="center">Detecta lo que está matando tu código React Native y TypeScript.</p>
+<p align="center">Dice si tu proyecto está listo para producción, qué lo impide y cómo se arregla.</p>
 <p align="center"><a href="README.md">English</a> · Español · <a href="https://sanbenito12.github.io/Autopsia/index.es.html">Web</a> · <a href="https://sanbenito12.github.io/Autopsia/guide/es/">Documentación</a> · <a href="https://sanbenito12.github.io/Autopsia/report.es.html">Informe de ejemplo</a></p>
 
 [![CI](https://github.com/SanBenito12/Autopsia/actions/workflows/ci.yml/badge.svg)](https://github.com/SanBenito12/Autopsia/actions/workflows/ci.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-Autopsia lee tu proyecto y te enseña qué imports rompen tu arquitectura, dónde se fuga memoria y qué patrones suelen acabar en un bug. Acepta los hallazgos de hoy y, desde ese momento, solo falla lo nuevo. Corre en tu equipo y nunca sube código.
+Autopsia lee tu proyecto y responde **listo**, **no está listo** o **sin comprobar**, siempre con el motivo y la línea exacta. «Listo» solo sale si pasaron el análisis, los tipos, el lint, los tests y la compilación de ese commit. Entiende React Native, Next.js, Astro, NestJS, Hono y cualquier proyecto de TypeScript, uses o no Clean Architecture. Corre en tu equipo y nunca sube código.
 
 ```bash
 npx github:SanBenito12/Autopsia
@@ -20,22 +20,25 @@ Necesitas Node 18 o superior. Por ahora se ejecuta desde GitHub: la primera vez 
 
 | Comando | Qué hace |
 |---|---|
-| `npx github:SanBenito12/Autopsia` | Revisa la carpeta actual |
-| `npx github:SanBenito12/Autopsia view` | Abre el grafo interactivo en el navegador |
+| `npx github:SanBenito12/Autopsia` | Revisa la carpeta actual y dice qué arreglar primero |
+| `npx github:SanBenito12/Autopsia ready` | Ejecuta también tus tipos, lint, tests y compilación, y dice si está listo |
+| `npx github:SanBenito12/Autopsia release` | Compara tu rama con la de producción y te da los pasos en orden |
+| `npx github:SanBenito12/Autopsia view` | Abre el informe web con el mapa de tu proyecto |
 | `npx github:SanBenito12/Autopsia watch` | Revisa de nuevo cada vez que guardas |
 | `npx github:SanBenito12/Autopsia accept` | Acepta los hallazgos de hoy, para que solo falle lo nuevo |
 | `npx github:SanBenito12/Autopsia compare antes.json` | Enseña qué mejoró y qué empeoró |
-| `npx github:SanBenito12/Autopsia ci` | Para CI: falla si hay errores nuevos |
+| `npx github:SanBenito12/Autopsia ci` | Para CI: falla si un cambio añade errores |
 | `npx github:SanBenito12/Autopsia setup-ci` | Crea el workflow de GitHub Actions |
 | `npx github:SanBenito12/Autopsia doctor` | Explica qué falta para un análisis completo |
-| `npx github:SanBenito12/Autopsia verify` | Ejecuta también tus tipos, lint y pruebas, y da un solo veredicto |
+| `npx github:SanBenito12/Autopsia verify` | Como `ready`, pero sin compilar |
 | `npx github:SanBenito12/Autopsia progress` | Mide cuánto está hecho de verdad, pieza por pieza |
-| `npx github:SanBenito12/Autopsia ready` | Dice si está todo listo para publicar |
 | `npx github:SanBenito12/Autopsia tests` | Rompe tu código en una copia y mira si tus tests se enteran |
 
 Todas las opciones están en la [guía de comandos](https://sanbenito12.github.io/Autopsia/guide/es/commands.html). Los anteriores `scan --ci`, `scan --watch` y `scan --update-baseline` siguen funcionando. La terminal usa el idioma de tu sistema; `--lang en` o `--lang es` lo cambia.
 
 ## Qué revisa
+
+Cada hallazgo dice si está confirmado, es probable o es una sugerencia. Solo lo confirmado, y las capas que tú declaraste, impiden publicar. [Qué mira en cada tecnología](https://sanbenito12.github.io/Autopsia/guide/es/stack.html).
 
 | Regla | Ejemplo |
 |---|---|
@@ -63,36 +66,37 @@ Todas las opciones están en la [guía de comandos](https://sanbenito12.github.i
 
 Cada regla puede ser `error`, `warning` u `off`. [Qué detecta cada una y cómo arreglarlo](https://sanbenito12.github.io/Autopsia/guide/es/rules.html).
 
-Las reglas se adaptan al `package.json` más cercano: un paquete web no recibe consejos de React Native. Se analizan TypeScript y JavaScript; los archivos `.vue`, `.svelte` y `.astro` aparecen como no analizados. Funciona con tus propias capas, con [Feature-Sliced Design](https://sanbenito12.github.io/Autopsia/guide/es/feature-sliced.html), con [features aisladas](https://sanbenito12.github.io/Autopsia/guide/es/features.html), con [Expo Router](https://sanbenito12.github.io/Autopsia/guide/es/expo-router.html) y con [backends de Hono o Express](https://sanbenito12.github.io/Autopsia/guide/es/hono.html).
+Las reglas se adaptan al `package.json` más cercano: un paquete web no recibe consejos de React Native. Se analizan TypeScript, JavaScript y Astro; los archivos `.vue` y `.svelte` no se leen y dejan el resultado en «sin comprobar». Funciona con tus propias capas, con [Feature-Sliced Design](https://sanbenito12.github.io/Autopsia/guide/es/feature-sliced.html), con [features aisladas](https://sanbenito12.github.io/Autopsia/guide/es/features.html), con [Expo Router](https://sanbenito12.github.io/Autopsia/guide/es/expo-router.html) y con [backends de Hono o Express](https://sanbenito12.github.io/Autopsia/guide/es/hono.html).
 
-![El grafo de dependencias de la app de ejemplo](https://raw.githubusercontent.com/SanBenito12/Autopsia/main/docs/graph.png)
+![El mapa de dependencias de la app de ejemplo](https://raw.githubusercontent.com/SanBenito12/Autopsia/main/docs/graph.png)
 
 ## App de escritorio
 
-La misma revisión en una ventana, con cada hallazgo junto a su código.
+La misma revisión en una ventana: un resumen de lo que importa, cada hallazgo junto a su código y los pasos para pasar de tu rama a producción.
 
 | Tu equipo | Archivo |
 |---|---|
-| Mac con chip Apple (M1 o posterior) | [`Autopsia-0.8.0-arm64.dmg`](https://github.com/SanBenito12/Autopsia/releases/download/v0.8.0/Autopsia-0.8.0-arm64.dmg) |
-| Mac con Intel | [`Autopsia-0.8.0.dmg`](https://github.com/SanBenito12/Autopsia/releases/download/v0.8.0/Autopsia-0.8.0.dmg) |
-| Linux de 64 bits | [`Autopsia-0.8.0.AppImage`](https://github.com/SanBenito12/Autopsia/releases/download/v0.8.0/Autopsia-0.8.0.AppImage) |
+| Mac con chip Apple (M1 o posterior) | [`Autopsia-0.9.0-arm64.dmg`](https://github.com/SanBenito12/Autopsia/releases/download/v0.9.0/Autopsia-0.9.0-arm64.dmg) |
+| Mac con Intel | [`Autopsia-0.9.0.dmg`](https://github.com/SanBenito12/Autopsia/releases/download/v0.9.0/Autopsia-0.9.0.dmg) |
+| Linux de 64 bits | [`Autopsia-0.9.0.AppImage`](https://github.com/SanBenito12/Autopsia/releases/download/v0.9.0/Autopsia-0.9.0.AppImage) |
 
 macOS pide un paso más la primera vez, porque la app todavía no está firmada por Apple. [Cómo instalarla](https://sanbenito12.github.io/Autopsia/guide/es/desktop.html).
 
 ## En CI
 
 ```yaml
-- uses: actions/checkout@v4
-- uses: actions/setup-node@v4
-  with: { node-version: 22 }
+- uses: actions/checkout@v7
+  with: { fetch-depth: 0 }
+- uses: actions/setup-node@v7
+  with: { node-version: 24 }
 - run: npx --yes github:SanBenito12/Autopsia ci --lang es
 ```
 
-Antes, sube `autopsia.config.json` y `autopsia-baseline.json`. La [guía de CI](https://sanbenito12.github.io/Autopsia/guide/es/ci.html) explica también el informe HTML y la pestaña Security de GitHub.
+En un pull request solo cuenta lo que añade ese cambio. `setup-ci` escribe el archivo con tus ramas y tu instalador. La [guía de CI](https://sanbenito12.github.io/Autopsia/guide/es/ci.html) explica también el informe HTML y la pestaña Security de GitHub.
 
 ## Hasta dónde llega
 
-Autopsia es análisis estático: encuentra patrones conocidos y reglas de arquitectura rotas, pero no puede demostrar que una app no tenga bugs. ESLint, TypeScript y tus pruebas siguen haciendo falta.
+«Listo» significa que todo lo de la lista pasó, no que la app no tenga bugs: eso no lo puede prometer ninguna herramienta. Autopsia no prueba la app en un teléfono real ni sabe si un test espera el valor correcto. [Qué comprueba y qué no](https://sanbenito12.github.io/Autopsia/guide/es/publish.html).
 
 La app de ejemplo tiene ocho archivos y cinco hallazgos puestos a propósito. Puedes [reproducir el arreglo](https://github.com/SanBenito12/Autopsia/blob/main/docs/before-after.md) que la lleva de cinco a cuatro.
 

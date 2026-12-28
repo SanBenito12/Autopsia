@@ -1,4 +1,5 @@
 import { MessageKey } from '../../shared/i18n';
+import { confidenceOfFact } from '../confidence';
 import { factSuppressed } from '../ignores';
 import { CodeFactKind, FileNode, Violation } from '../types';
 import { toViolation } from '../violation';
@@ -69,6 +70,17 @@ const MESSAGES: Partial<Record<CodeFactKind, { rule: string; message: MessageKey
   'path-traversal': { rule: 'security', message: 'rule.pathTraversal', detail: 'rule.pathTraversalHint' },
   'unchecked-response': { rule: 'runtime-safety', message: 'rule.uncheckedResponse', detail: 'rule.uncheckedResponseHint' },
   'leaked-password': { rule: 'security', message: 'rule.leakedPassword', detail: 'rule.leakedPasswordHint' },
+  'server-code-in-client': { rule: 'broken-flow', message: 'rule.serverCodeInClient', detail: 'rule.serverCodeInClientHint' },
+  'server-env-in-client': { rule: 'broken-flow', message: 'rule.serverEnvInClient', detail: 'rule.serverEnvInClientHint' },
+  'dead-island': { rule: 'broken-flow', message: 'rule.deadIsland', detail: 'rule.deadIslandHint' },
+  'eager-islands': { rule: 'render-bottleneck', message: 'rule.eagerIslands', detail: 'rule.eagerIslandsHint' },
+  'async-client-component': { rule: 'broken-flow', message: 'rule.asyncClientComponent', detail: 'rule.asyncClientComponentHint' },
+  'open-action': { rule: 'release-ready', message: 'rule.openAction', detail: 'rule.openActionHint' },
+  'nested-list': { rule: 'flatlist-performance', message: 'rule.nestedList', detail: 'rule.nestedListHint' },
+  'debuggable-release': { rule: 'release-ready', message: 'rule.debuggableRelease', detail: 'rule.debuggableReleaseHint' },
+  'missing-privacy': { rule: 'release-ready', message: 'rule.missingPrivacy', detail: 'rule.missingPrivacyHint' },
+  'unchecked-field': { rule: 'broken-flow', message: 'rule.uncheckedField', detail: 'rule.uncheckedFieldHint' },
+  'unchecked-nested': { rule: 'broken-flow', message: 'rule.uncheckedNested', detail: 'rule.uncheckedNestedHint' },
   'raw-text': { rule: 'broken-flow', message: 'rule.rawText', detail: 'rule.rawTextHint' },
   'undeclared-package': { rule: 'broken-flow', message: 'rule.undeclaredPackage', detail: 'rule.undeclaredPackageHint' },
   'missing-permission': { rule: 'broken-flow', message: 'rule.missingPermission', detail: 'rule.missingPermissionHint' },
@@ -78,6 +90,7 @@ const MESSAGES: Partial<Record<CodeFactKind, { rule: string; message: MessageKey
   'promise-response': { rule: 'broken-flow', message: 'rule.promiseResponse', detail: 'rule.promiseResponseHint' },
   'empty-handler': { rule: 'unfinished', message: 'rule.emptyHandler', detail: 'rule.emptyHandlerHint' },
   'placeholder-handler': { rule: 'unfinished', message: 'rule.placeholderHandler', detail: 'rule.placeholderHandlerHint' },
+  'coming-soon': { rule: 'unfinished', message: 'rule.comingSoon', detail: 'rule.comingSoonHint' },
   'inert-control': { rule: 'unfinished', message: 'rule.inertControl', detail: 'rule.inertControlHint' },
   'dev-url': { rule: 'release-ready', message: 'rule.devUrl', detail: 'rule.devUrlHint' },
   'debug-signing': { rule: 'release-ready', message: 'rule.debugSigning', detail: 'rule.debugSigningHint' },
@@ -99,6 +112,7 @@ export function checkCodeFacts(nodes: FileNode[], rule: string): Violation[] {
     return [toViolation({
       rule,
       severity: 'warning',
+      confidence: confidenceOfFact(fact),
       file: node.path,
       line: fact.line,
       message: { code: spec.message, params: fact.params },

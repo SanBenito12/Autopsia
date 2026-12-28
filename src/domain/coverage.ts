@@ -3,9 +3,12 @@ import { validateConfig } from './config-validation';
 import { AnalysisCoverage, AnalysisIssue, AutopsiaConfig, Dependency, FileNode, ScanResult } from './types';
 import { toIssue } from './violation';
 
+/** `vite.config.ts` prepara una herramienta: se revisa, pero no pertenece a ninguna capa. */
+const TOOL_CONFIG = /\.config\.[cm]?ts$/i;
+
 function layerIssues(node: FileNode, matches: string[]): AnalysisIssue[] {
   const issues: AnalysisIssue[] = [];
-  if (!node.layer) issues.push(toIssue({ kind: 'unclassified-file', file: node.path, message: { code: 'analysis.unclassified', params: {} } }));
+  if (!node.layer && !TOOL_CONFIG.test(node.path)) issues.push(toIssue({ kind: 'unclassified-file', file: node.path, message: { code: 'analysis.unclassified', params: {} } }));
   if (matches.length > 1) {
     issues.push(toIssue({
       kind: 'ambiguous-layer',
@@ -37,12 +40,13 @@ export function computeAnalysisCoverage(
 ): AnalysisCoverage {
   const matches = graph.map((node) => matchingLayers(node.path, config));
   const dependencies = graph.flatMap((node) => node.dependencies ?? []);
+  const hasLayers = (config.layers ?? []).length > 0;
   const issues = [
     ...configIssues,
     ...(graph.length === 0 ? [toIssue({ kind: 'empty-project', message: { code: 'analysis.empty', params: {} } })] : []),
-    ...graph.flatMap((node, i) => [...layerIssues(node, matches[i]), ...dependencyIssues(node)]),
+    ...graph.flatMap((node, i) => [...(hasLayers ? layerIssues(node, matches[i]) : []), ...dependencyIssues(node)]),
   ];
-  const classifiedFiles = graph.filter((node) => node.layer).length;
+  const classifiedFiles = graph.filter((node) => node.layer || TOOL_CONFIG.test(node.path)).length;
   return {
     classifiedFiles,
     unclassifiedFiles: graph.length - classifiedFiles,

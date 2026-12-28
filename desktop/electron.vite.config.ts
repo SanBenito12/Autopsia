@@ -12,7 +12,7 @@ export default defineConfig({
       rollupOptions: {
         input: {
           index: resolve(__dirname, 'src/main/index.ts'),
-          engine: resolve(__dirname, 'src/main/engine.ts'),
+          engine: resolve(__dirname, 'src/main/engine/index.ts'),
         },
         // El código compartido va a su propio chunk: engine.js no debe cargar index.js
         output: { manualChunks: (id: string) => (id.includes('/desktop/') ? undefined : 'core') },
@@ -24,7 +24,7 @@ export default defineConfig({
   },
   renderer: {
     root: resolve(__dirname, 'src/renderer'),
-    resolve: { alias: { '@shared': resolve(__dirname, 'src/shared') } },
+    resolve: { alias: { '@core': core, '@shared': resolve(__dirname, 'src/shared') } },
     plugins: [react()],
     build: {
       rollupOptions: { input: resolve(__dirname, 'src/renderer/index.html') },

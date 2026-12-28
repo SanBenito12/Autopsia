@@ -1,23 +1,31 @@
+import { blocks } from '../../domain/confidence';
+import { Limit } from '../../domain/verdict';
 import { t } from '../../shared/i18n';
 import { Ports } from '../ports';
-import { progressOf } from '../progress';
+import { PLAN_FILE, progressOf } from '../progress';
 import { ScanOutcome, ScanSuccess } from '../scan';
-import { findReleaseTools } from './commands';
+import { findReleaseTools, ReleaseTools } from './commands';
 import type { RunStep, StepId, VerifyStep } from './index';
 
 const UNFINISHED = new Set(['unfinished', 'release-ready']);
 /** El equipo no tiene con qué compilar: no dice nada malo del proyecto. */
 const NO_TOOLS = /SDK location not found|ANDROID_HOME|JAVA_HOME|Unable to locate a Java|ENOENT|EACCES/;
+const NO_DEVICE = /ENOENT|no devices|not enough devices|0 devices/i;
 
 /** Los avisos que se toleran mientras se desarrolla dejan de valer al publicar, también los aceptados. */
 function finishStep({ allViolations }: ScanSuccess): VerifyStep {
-  const pending = allViolations.filter((violation) => UNFINISHED.has(violation.rule)).length;
+  const pending = allViolations.filter((violation) => UNFINISHED.has(violation.rule) && blocks(violation)).length;
   return { id: 'finish', status: pending > 0 ? 'failed' : 'passed', detail: t('verify.finishDetail', { p0: pending }) };
 }
 
+/**
+ * El plan es opcional: sirve a quien quiere que Autopsia compruebe también que
+ * no falta nada. Las tareas de SpecKit no frenan: pueden ser de versiones futuras.
+ */
 function planStep(ports: Ports, scan: ScanSuccess): VerifyStep {
+  if (!ports.openFolder(scan.result.root).exists(PLAN_FILE)) return { id: 'plan', status: 'not-applicable', detail: t('verify.optionalPlan') };
   const progress = progressOf(ports, scan);
-  if (!progress || progress.total === 0) return { id: 'plan', status: 'missing', detail: t('verify.missingPlan') };
+  if (!progress || progress.total === 0) return { id: 'plan', status: 'not-applicable', detail: t('verify.optionalPlan') };
   const { done, total, percent } = progress;
   return { id: 'plan', status: done === total ? 'passed' : 'failed', detail: t('verify.planDetail', { p0: percent, p1: done, p2: total }) };
 }
@@ -32,18 +40,48 @@ interface ReleaseContext {
   run: RunStep;
 }
 
+export interface ReleaseEvidence {
+  steps: VerifyStep[];
+  limits: Limit[];
+}
+
+async function buildStep({ build, needsBuild }: ReleaseTools, run: RunStep): Promise<VerifyStep> {
+  const step = await run('build', build, needsBuild ? 'verify.missingBuild' : 'verify.notNeeded', needsBuild ? 'missing' : 'not-applicable');
+  if (step.status !== 'failed' || !NO_TOOLS.test(step.output ?? '')) return step;
+  return { ...step, status: 'missing', detail: t('verify.missingBuildTools', { p0: build[0].label }) };
+}
+
+/** Sin nadie que recorra la app no se afirma que falle: se dice que esa parte no está comprobada. */
+async function flowsStep({ flows, hasScreens }: ReleaseTools, run: RunStep): Promise<VerifyStep> {
+  if (!hasScreens) return { id: 'flows', status: 'not-applicable', detail: t('verify.notNeeded') };
+  const step = await run('flows', flows, 'verify.missingFlows', 'not-applicable');
+  const lacksDevice = step.status === 'failed' && flows[0].program === 'maestro' && NO_DEVICE.test(step.output ?? '');
+  return lacksDevice ? { id: 'flows', status: 'not-applicable', detail: t('verify.missingMaestro', { p0: flows[0].args[1] }) } : step;
+}
+
+/** Lo que conviene saber aunque salga «Listo». */
+function limitsOf({ hasIos, hasScreens }: ReleaseTools, steps: VerifyStep[], scan: ScanOutcome): Limit[] {
+  const passed = (id: VerifyStep['id']): boolean => steps.some((step) => step.id === id && step.status === 'passed');
+  const tolerated = scan.ok ? scan.result.tolerated?.length ?? 0 : 0;
+  const unread = scan.ok ? scan.result.configWarnings?.find(({ diagnostic }) => diagnostic?.message.code === 'smell.skippedJs')?.diagnostic?.message.params.p0 : undefined;
+  return [
+    ...(passed('tests') ? [{ code: 'limit.logic' as const, params: {} }] : []),
+    ...(hasIos ? [{ code: 'limit.ios' as const, params: {} }] : []),
+    ...(hasScreens && !passed('flows') ? [{ code: 'limit.flows' as const, params: {} }] : []),
+    ...(scan.ok && scan.result.source?.isDirty ? [{ code: 'limit.dirty' as const, params: {} }] : []),
+    ...(unread !== undefined ? [{ code: 'limit.unread' as const, params: { p0: unread } }] : []),
+    ...(tolerated > 0 ? [{ code: 'limit.tolerated' as const, params: { p0: tolerated } }] : []),
+  ];
+}
+
 /** Compilar y recorrer la app tarda: solo se hace cuando lo demás ya no falla. */
-export async function releaseSteps(ports: Ports, { root, scan, basic, run }: ReleaseContext): Promise<VerifyStep[]> {
+export async function releaseSteps(ports: Ports, { root, scan, basic, run }: ReleaseContext): Promise<ReleaseEvidence> {
+  const tools = findReleaseTools(ports.openFolder(root));
   const known = scan.ok ? [finishStep(scan), planStep(ports, scan)] : [skipped('finish'), skipped('plan')];
-  if ([...basic, ...known].some((step) => step.status === 'failed')) return [...known, skipped('build'), skipped('flows')];
-  const { build, flows, hasScreens } = findReleaseTools(ports.openFolder(root));
-  const built = await run('build', build, hasScreens ? 'verify.missingBuild' : 'verify.notNeeded', hasScreens ? 'missing' : 'not-applicable');
-  if (built.status === 'failed' && NO_TOOLS.test(built.output ?? '')) {
-    return [...known, { ...built, status: 'missing', detail: t('verify.missingBuildTools', { p0: build[0].label }) }, skipped('flows')];
-  }
-  if (built.status === 'failed') return [...known, built, skipped('flows')];
-  if (!hasScreens) return [...known, built, { id: 'flows', status: 'not-applicable', detail: t('verify.notNeeded') }];
-  const walked = await run('flows', flows, 'verify.missingFlows');
-  const lacksMaestro = walked.status === 'failed' && flows[0].program === 'maestro' && /ENOENT|no devices|not enough devices|0 devices/i.test(walked.output ?? '');
-  return [...known, built, lacksMaestro ? { id: 'flows', status: 'missing', detail: t('verify.missingMaestro', { p0: flows[0].args[1] }) } : walked];
+  const limits = limitsOf(tools, basic, scan);
+  if ([...basic, ...known].some((step) => step.status === 'failed')) return { steps: [...known, skipped('build')], limits };
+  const built = await buildStep(tools, run);
+  if (built.status !== 'passed' && built.status !== 'not-applicable') return { steps: [...known, built], limits };
+  const flows = await flowsStep(tools, run);
+  return { steps: [...known, built, flows], limits: limitsOf(tools, [...basic, flows], scan) };
 }

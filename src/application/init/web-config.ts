@@ -3,7 +3,7 @@ import { ProjectFolder } from '../ports';
 import { detectPackageJsonDataAccess } from './data-access';
 import { compositionOf, directionsOf, extendPresentation, FolderLayer, layersFrom, patternsOf, SHARED_FOLDERS } from './folder-layers';
 import { detectLayers } from './layer-detection';
-import { buildConfig, exampleConfig, LAYERED_DIRECTIONS, withDirections } from './layered-config';
+import { buildConfig, LAYERED_DIRECTIONS, withDirections } from './layered-config';
 import { buildReactNativeConfig } from './react-native-config';
 
 /** Carpetas habituales de React/Vite, Next y Remix. Las que no figuran aquí quedan pendientes. */
@@ -23,7 +23,7 @@ const FOLDER_LAYERS: FolderLayer[] = [
 ];
 const COMPOSITION = {
   folders: ['app', 'routes', 'router', 'providers', 'di'],
-  entry: /^(app|main|index|root|router|routes|entry([.-](client|server))?|middleware|proxy|instrumentation|setupTests)\.[cm]?[jt]sx?$/i,
+  entry: /^(app|main|index|server|root|router|routes|entry([.-](client|server))?|middleware|proxy|instrumentation|setupTests)\.[cm]?[jt]sx?$/i,
 };
 /** En un proyecto con capas reales, la interfaz completa es una sola capa. */
 const PRESENTATION_FOLDERS = ['pages', 'layouts', 'templates', 'widgets', 'styles', 'store', 'stores', 'state'];
@@ -57,7 +57,7 @@ function addWebFolders(project: ProjectFolder, config: AutopsiaConfig): Autopsia
 export function buildWebConfig(project: ProjectFolder): AutopsiaConfig {
   if (detectLayers(project).some((layer) => layer.name === 'domain')) return addWebFolders(project, buildReactNativeConfig(project));
   const layers = detectWebLayers(project);
-  if (layers.length === 0) return exampleConfig(project);
+  if (layers.length === 0) return buildConfig([], project);
   const { domainForbidden } = detectPackageJsonDataAccess(project);
   return {
     ...buildConfig([], project),

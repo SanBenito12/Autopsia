@@ -1,4 +1,4 @@
-import type { Diagnostic } from '../shared/i18n';
+import type { Diagnostic, DiagnosticMessage } from '../shared/i18n';
 export interface LayerConfig {
   /** Nombre de la capa, p. ej. "presentation" */
   name: string;
@@ -67,6 +67,8 @@ export interface AutopsiaConfig {
   contracts?: ContractConfig[];
   /** Carpeta del backend, si está en otro proyecto: sirve para comprobar a qué rutas llama la app. */
   backend?: string;
+  /** Rama en la que se trabaja y rama que se publica, para `autopsia release`. */
+  release?: { from?: string; to?: string };
   /** Severidad por regla. Si se omite, todas corren como "error". */
   rules?: Record<string, RuleLevel>;
   /** Fuerza la plataforma. Si se omite, se deduce del package.json más cercano a cada archivo. */
@@ -109,6 +111,10 @@ export interface Dependency {
   line: number;
   column: number;
   typeOnly: boolean;
+  /** En un ciclo: el archivo lo usa nada más cargarse, no dentro de una función. */
+  usedAtLoad?: boolean;
+  /** De un paquete de datos solo trae enumeraciones, tipos o errores: no pide nada. */
+  describesOnly?: boolean;
   external: boolean;
   /** Ruta relativa al proyecto para dependencias internas resueltas. */
   resolvedPath?: string;
@@ -149,6 +155,29 @@ export interface RouteEvidence {
   isSelective?: boolean;
   /** Quien atiende la ruta comprueba dentro quién llama. */
   checksCaller?: boolean;
+  /** Protecciones del mismo router que se registran después y, por eso, no la cubren. */
+  missed?: string[];
+  /** El código la declara pública a propósito: `@Public()`. */
+  isPublic?: boolean;
+  /** Entradas descritas con un DTO: solo se comprueban si la app tiene un ValidationPipe. */
+  described?: InputSource[];
+}
+
+/** Lo que un archivo de NestJS aporta a toda la aplicación. */
+export interface NestEvidence {
+  controllers: { id: string; name: string; line: number; suppressedRules?: string[] }[];
+  /** Controladores que registra algún módulo de este archivo. */
+  registered: string[];
+  /** DTOs que reciben sus rutas. */
+  inputs: string[];
+  isModule?: boolean;
+  /** Registra controladores que no se pueden seguir en el código. */
+  isOpen?: boolean;
+  usesForwardRef?: boolean;
+  /** Guards que se aplican a todas las rutas. */
+  guards?: string[];
+  /** Instala un ValidationPipe para toda la app. */
+  validates?: boolean;
 }
 
 /** Un router que cuelga de otro: `app.route('/users', users)`. */
@@ -166,6 +195,8 @@ export interface ApiCall {
   /** Sin query; cada valor interpolado queda como `:param` */
   path: string;
   line: number;
+  /** `https://api.example.com`, si la dirección lo dice: puede ser este backend u otro servicio. */
+  origin?: string;
   suppressedRules?: string[];
 }
 
@@ -196,6 +227,8 @@ export interface FileNode {
   typeOnlyImports: string[];
   /** Dependencias completas con evidencia y estado de resolución. */
   dependencies?: Dependency[];
+  /** Casos de prueba que contiene, si es un archivo de tests */
+  testCount?: number;
   /** Solo presente si el archivo tiene comentarios autopsia-ignore */
   suppressions?: FileSuppressions;
   /** Solo presente si el AST tiene hallazgos de calidad de React Native */
@@ -203,11 +236,23 @@ export interface FileNode {
   /** Rutas HTTP que publica el archivo */
   routes?: RouteEvidence[];
   mounts?: MountEvidence[];
+  nest?: NestEvidence;
   apiCalls?: ApiCall[];
   screens?: ScreenLinks;
 }
 
 export type CodeFactKind =
+  | 'unchecked-field'
+  | 'server-code-in-client'
+  | 'server-env-in-client'
+  | 'dead-island'
+  | 'eager-islands'
+  | 'async-client-component'
+  | 'open-action'
+  | 'nested-list'
+  | 'debuggable-release'
+  | 'missing-privacy'
+  | 'unchecked-nested'
   | 'scrollview-map'
   | 'flatlist-key'
   | 'flatlist-render'
@@ -290,6 +335,7 @@ export type CodeFactKind =
   | 'promise-response'
   | 'empty-handler'
   | 'placeholder-handler'
+  | 'coming-soon'
   | 'inert-control'
   | 'dev-url'
   | 'debug-signing';
@@ -365,6 +411,8 @@ export interface CodeFact {
   kind: CodeFactKind;
   line: number;
   params: Record<string, string | number>;
+  /** Solo cuando este caso concreto es más o menos seguro que los demás de su tipo. */
+  confidence?: Confidence;
   /** Reglas suprimidas en esa línea por comentarios autopsia-ignore */
   suppressedRules?: string[];
 }
@@ -408,11 +456,17 @@ export interface SourceInventory {
   javascript: string[];
   /** JavaScript fuera de toda capa: no se evalúa y se avisa. */
   skippedJavascript: string[];
-  /** Componentes .vue, .svelte o .astro: el motor no los interpreta. */
+  /** Componentes .vue o .svelte: el motor no los interpreta. */
   unsupported: string[];
 }
 
 export type Severity = 'error' | 'warning';
+
+/**
+ * Cuánta certeza hay. `confirmed`: falla seguro e impide publicar. `probable`:
+ * suele ser un fallo, alguien debe mirarlo. `suggestion`: funciona, pero puede mejorar.
+ */
+export type Confidence = 'confirmed' | 'probable' | 'suggestion';
 
 export interface Violation {
   diagnostic?: Diagnostic;
@@ -424,10 +478,35 @@ export interface Violation {
   detail?: string;
   /** true si un comentario autopsia-ignore la suprime (se cuenta, no se reporta) */
   suppressed?: boolean;
+  /** Ausente en reportes anteriores a la 0.9. */
+  confidence?: Confidence;
+}
+
+/** De qué versión exacta del código habla un reporte. */
+export interface SourceVersion {
+  /** Ausente si no hay una rama activa, como en algunos trabajos de CI */
+  branch?: string;
+  commit: string;
+  /** Hay cambios que todavía no están en ningún commit */
+  isDirty: boolean;
+}
+
+export type TechnologyGroup = 'framework' | 'data' | 'tool';
+/** Tecnología reconocida: «NestJS 11», «React Native 0.81 (iOS, Android)». */
+export interface Technology {
+  name: string;
+  group: TechnologyGroup;
+  version?: string;
+  platforms?: string[];
 }
 
 export interface ScanResult {
   comparison?: ReportComparison;
+  /** Ausente si la carpeta no usa Git. */
+  source?: SourceVersion;
+  technologies?: Technology[];
+  /** Lo que el proyecto hace bien, con evidencia */
+  strengths?: DiagnosticMessage[];
   scannedAt: string;
   root: string;
   totalFiles: number;

@@ -29,16 +29,25 @@ function setterInThen(body: Node): string[] {
   });
 }
 
-/** Con `[]` el efecto corre una sola vez: no hay dos respuestas que compitan. */
-function runsOnce(call: CallExpression): boolean {
+/** Un id, un filtro o un texto cambian; un repositorio inyectado o una función memorizada, casi nunca. */
+function isChangingValue(dependency: Node): boolean {
+  const type = dependency.getType();
+  const parts = type.isUnion() ? type.getUnionTypes() : [type];
+  return parts.some((part) => part.isAny() || part.isUnknown() || part.isString() || part.isNumber() || part.isStringLiteral() || part.isNumberLiteral());
+}
+
+/** Lo que se pide cambia con las dependencias: solo así una respuesta vieja puede pisar a la nueva. */
+function asksForChangingData(call: CallExpression, body: Node): boolean {
   const dependencies = call.getArguments()[1];
-  return Node.isArrayLiteralExpression(dependencies) && dependencies.getElements().length === 0;
+  if (!Node.isArrayLiteralExpression(dependencies)) return true;
+  const sent = body.getDescendantsOfKind(SyntaxKind.CallExpression).flatMap((inner) => inner.getArguments()).map((argument) => argument.getText());
+  return dependencies.getElements().some((dependency) => isChangingValue(dependency) && sent.some((text) => text.includes(dependency.getText())));
 }
 
 /** useEffect que espera datos y luego hace setState sin cancelar: la respuesta lenta pisa a la nueva. */
 export function effectRaces(call: CallExpression, callee: string): Fact[] {
   const body = isEffect(callee) ? bodyWithoutCleanup(call) : undefined;
-  if (!body || runsOnce(call) || CANCELS.test(body.getText())) return [];
+  if (!body || CANCELS.test(body.getText()) || !asksForChangingData(call, body)) return [];
   const setters = [SyntaxKind.ArrowFunction, SyntaxKind.FunctionExpression, SyntaxKind.FunctionDeclaration]
     .flatMap((kind): Node[] => body.getDescendantsOfKind(kind))
     .filter((fn) => 'isAsync' in fn && typeof fn.isAsync === 'function' && fn.isAsync())

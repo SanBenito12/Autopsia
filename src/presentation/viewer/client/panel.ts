@@ -1,41 +1,44 @@
-/** Panel lateral: violaciones agrupadas por regla y filtros. */
+/** Hallazgos agrupados como en la app, con su buscador. */
 export const PANEL_SCRIPT = `
-const panel = byId('violations');
-
 function deselect() {
-  document.querySelectorAll('.violation-item.active').forEach((item) => item.classList.remove('active'));
+  document.querySelectorAll('.place.active').forEach((item) => item.classList.remove('active'));
 }
 
-function violationItem(violation) {
-  const item = el('button', 'violation-item', el('div', 'file', violation.file), el('div', 'msg', violation.message));
+function placeItem({ file, line, message, advice }) {
+  const item = el('button', 'place', el('span', 'file', file + (line ? ':' + line : '')), el('span', 'message', message));
   item.type = 'button';
-  if (violation.detail) item.append(el('div', 'detail', '↳ ' + violation.detail));
-  item.dataset.file = violation.file;
+  if (advice) item.append(el('span', 'advice', advice));
+  item.dataset.file = file;
+  item.dataset.text = (file + ' ' + message).toLowerCase();
   item.addEventListener('click', () => {
     deselect();
     item.classList.add('active');
-    highlightNode(violation.file);
+    highlightNode(file);
   });
   return item;
 }
 
-function ruleGroup(rule) {
-  const violations = result.violations.filter((violation) => violation.rule === rule);
-  const name = el('div', 'rule-name', el('span', '', rule), el('span', 'count', String(violations.length)));
-  return el('div', 'rule-group', name, ...violations.map(violationItem));
+function groupItem({ title, rule, advice, places }) {
+  const summary = el('summary', '', el('span', '', title), el('span', 'count', String(places.length)));
+  const details = el('details', 'group', summary);
+  if (advice) details.append(el('p', 'advice', advice));
+  details.append(...places.map(placeItem));
+  details.dataset.text = (title + ' ' + rule).toLowerCase();
+  return details;
 }
 
-const rules = new Set(result.violations.map((violation) => violation.rule));
-panel.append(...[...rules].map(ruleGroup));
-if (rules.size === 0) {
-  const isComplete = result.analysis?.complete !== false;
-  panel.append(el('div', isComplete ? 'clean' : 'incomplete', isComplete ? labels.clean : labels.incomplete));
+function findingsSection({ id, title, groups }) {
+  const total = groups.reduce((sum, { places }) => sum + places.length, 0);
+  const section = foldedSection('found ' + id, title, String(total), ...groups.map(groupItem));
+  section.open = id === 'blocks' || id === 'review';
 }
 
 const NO_LAYER = '__unlayered__';
 const layerFilter = byId('layer-filter');
 const searchInput = byId('search-input');
-const onlyViolations = byId('only-violations');
+const onlyProblems = byId('only-violations');
+const layerByFile = new Map(result.graph.map((node) => [node.path, node.layer ?? NO_LAYER]));
+const isInLayer = (file) => !layerFilter.value || layerByFile.get(file) === layerFilter.value;
 
 function layerOption(value, text) {
   const option = el('option', '', text);
@@ -45,43 +48,52 @@ function layerOption(value, text) {
 layerFilter.append(...layers.map((layer) => layerOption(layer, layer)));
 if (hasUnlayered) layerFilter.append(layerOption(NO_LAYER, labels.unlayered));
 
-function matchesFilter(file) {
-  const layer = file.layer ?? NO_LAYER;
-  return file.path.toLowerCase().includes(searchInput.value.trim().toLowerCase()) &&
-    (!layerFilter.value || layerFilter.value === layer) &&
-    (!onlyViolations.checked || violationsByFile.has(file.path));
+// Oculta lo que no coincide y devuelve cuántos sitios quedan a la vista.
+function filterGroup(group, text) {
+  const isWhole = group.dataset.text.includes(text);
+  const places = [...group.querySelectorAll('.place')];
+  for (const place of places) place.hidden = !isInLayer(place.dataset.file) || !(isWhole || place.dataset.text.includes(text));
+  const visible = places.filter((place) => !place.hidden).length;
+  group.querySelector('.count').textContent = String(visible);
+  group.hidden = visible === 0;
+  return visible;
 }
 
-// Oculta lo que no coincide y devuelve cuántas violaciones quedan a la vista.
-function filterGroup(group, paths) {
-  const items = [...group.querySelectorAll('.violation-item')];
-  const visible = items.filter((item) => paths.has(item.dataset.file));
-  for (const item of items) item.style.display = paths.has(item.dataset.file) ? '' : 'none';
-  group.querySelector('.count').textContent = String(visible.length);
-  group.style.display = visible.length > 0 ? '' : 'none';
-  return visible.length;
+function filterSection(section, text) {
+  const visible = [...section.querySelectorAll('.group')].reduce((total, group) => total + filterGroup(group, text), 0);
+  section.querySelector('.count').textContent = String(visible);
+  section.hidden = visible === 0;
+  if (text && visible > 0) section.open = true;
+  return visible;
 }
+
+const matchesMap = (text) => (file) => isInLayer(file.path) && (!onlyProblems.checked || violationsByFile.has(file.path)) &&
+  (!text || file.path.toLowerCase().includes(text));
 
 function applyFilters() {
-  const isFiltering = searchInput.value.trim() !== '' || layerFilter.value !== '' || onlyViolations.checked;
-  const paths = new Set(nodes.filter(matchesFilter).map((file) => file.path));
-  if (isFiltering) focusNodes(paths);
+  const text = searchInput.value.trim().toLowerCase();
+  const isFiltering = text !== '' || layerFilter.value !== '';
+  if (isFiltering || onlyProblems.checked) focusNodes(new Set(nodes.filter(matchesMap(text)).map((file) => file.path)));
   else clearHighlight();
-  const visible = [...document.querySelectorAll('.rule-group')].reduce((total, group) => total + filterGroup(group, paths), 0);
-  byId('panel-title').textContent = labels.panel + (isFiltering ? visible : result.violations.length) + ')';
+  const visible = [...document.querySelectorAll('.found')].reduce((total, section) => total + filterSection(section, text), 0);
+  const empty = isFiltering ? labels.noMatches : labels.nothing;
+  byId('no-matches').textContent = visible === 0 ? empty : '';
 }
 
+sections.forEach(findingsSection);
+byId('sections').append(...document.querySelectorAll('.section:not(.found)'));
 searchInput.addEventListener('input', applyFilters);
 layerFilter.addEventListener('change', applyFilters);
-onlyViolations.addEventListener('change', applyFilters);
+onlyProblems.addEventListener('change', applyFilters);
 
-// Elegir un punto lleva a su primer hallazgo en el panel.
+// Elegir un punto lleva a su primer hallazgo.
 node.style('cursor', 'pointer').on('click', (event, file) => {
   event.stopPropagation();
   deselect();
   highlightNode(file.path);
-  const items = [...document.querySelectorAll('.violation-item')].filter((item) => item.dataset.file === file.path);
+  const items = [...document.querySelectorAll('.place')].filter((item) => item.dataset.file === file.path && !item.hidden);
   for (const item of items) item.classList.add('active');
+  for (const parent of [items[0]?.closest('.section'), items[0]?.closest('.group')]) if (parent) parent.open = true;
   items[0]?.scrollIntoView({ block: 'nearest' });
 });
 svg.on('click', () => {

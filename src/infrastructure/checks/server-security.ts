@@ -1,5 +1,5 @@
 import { CallExpression, Node, SourceFile, SyntaxKind } from 'ts-morph';
-import { definitionsOf, Fact, factAt, nodesOf, shorten } from './ast';
+import { definitionsOf, enclosingFunction, Fact, factAt, nodesOf, shorten } from './ast';
 
 const SQL_START = /^[`'"]?\s*(select\s[\s\S]+\sfrom\s|insert\s+into\s|update\s+\S+\s+set\s|delete\s+from\s|with\s+\S+\s+as\s)/i;
 /** Resolver definiciones y tipos es caro: solo se hace en archivos donde aparece alguna consulta. */
@@ -56,17 +56,26 @@ function comesFromRequest(node: Node | undefined): boolean {
 const mentionsRequest = (node: Node | undefined): boolean =>
   !!node && (comesFromRequest(node) || [...node.getDescendantsOfKind(SyntaxKind.Identifier)].some(comesFromRequest));
 
+/** El código compara, limpia o valida algo antes: hay que leerlo para saber si basta. */
+const CHECKS_VALUE = /\b(includes|has|startsWith|test|match|basename|safeParse|parse|allow\w*|whitelist|valid\w*|sanitiz\w*|escape\w*)\b/i;
+
+/** Un dato de la petición que llega tal cual, sin nada en la función que lo revise. */
+const certaintyOf = (call: CallExpression, isDirect: boolean): 'confirmed' | 'probable' =>
+  isDirect && !CHECKS_VALUE.test((enclosingFunction(call) ?? call).getText()) ? 'confirmed' : 'probable';
+
+const requestReaches = (text: Node): boolean => variableParts(text).some((part) => !isHarmless(part) && comesFromRequest(part));
+
 type Check = (call: CallExpression, callee: string) => Fact[];
 
 const sqlInjection: Check = (call) => {
   const text = builtText(call.getArguments()[0]);
-  return text && SQL_START.test(text.getText()) && hasRiskyParts(text) ? [factAt('sql-injection', call, shorten(text.getText()))] : [];
+  return text && SQL_START.test(text.getText()) && hasRiskyParts(text) ? [factAt('sql-injection', call, shorten(text.getText()), certaintyOf(call, requestReaches(text)))] : [];
 };
 
 const commandInjection: Check = (call, callee) => {
   if (!/^((cp|child_process|childProcess)\.)?exec(Sync|Async)?$/.test(callee)) return [];
   const text = builtText(call.getArguments()[0]);
-  return text && hasRiskyParts(text) ? [factAt('command-injection', call, shorten(call.getText()))] : [];
+  return text && hasRiskyParts(text) ? [factAt('command-injection', call, shorten(call.getText()), certaintyOf(call, requestReaches(text)))] : [];
 };
 
 const TAINTED: { kind: Fact['kind']; callee: RegExp; isTainted: (node: Node | undefined) => boolean }[] = [
@@ -77,7 +86,7 @@ const TAINTED: { kind: Fact['kind']; callee: RegExp; isTainted: (node: Node | un
 
 const taintedArgument: Check = (call, callee) => TAINTED
   .filter(({ callee: pattern, isTainted }) => pattern.test(callee) && isTainted(call.getArguments()[0]))
-  .map(({ kind }) => factAt(kind, call, shorten(call.getText())));
+  .map(({ kind }) => factAt(kind, call, shorten(call.getText()), certaintyOf(call, true)));
 
 /** `cors({ origin: '*', credentials: true })` o devolver el mismo origen que llega. */
 const openCors: Check = (call, callee) => {

@@ -30,7 +30,11 @@ try {
   fs.writeFileSync(path.join(root, 'docs/report.es.html'), generateHtml(report));
   fs.writeFileSync(path.join(root, 'docs/demo-output.txt'), output);
   const escape = text => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const transcript = '$ autopsia --version\n' + require('../package.json').version + '\n\n$ autopsia doctor fixtures/sample-app\n' + diagnostic.stdout.split(temp).join('fixtures/sample-app') + '\n$ autopsia fixtures/sample-app\n' + output.split('\n').slice(0, 18).join('\n') + '\n  …\n' + output.split('\n').find(line => line.includes('Total:'));
+  const transcript = [
+    '$ autopsia --version', require('../package.json').version, '',
+    '$ autopsia doctor fixtures/sample-app', diagnostic.stdout.split(temp).join('fixtures/sample-app'),
+    '$ autopsia fixtures/sample-app', output,
+  ].join('\n');
   fs.writeFileSync(path.join(root, 'docs/cli-preview.html'), `<!doctype html>
 <html lang="en">
 <head>
@@ -45,7 +49,7 @@ try {
 <main class="wrap">
 <p><a href="index.html">Autopsia</a></p>
 <div class="code"><pre>${escape(transcript)}</pre></div>
-<p><a href="demo-output.txt">Full check</a> · <a href="demo-doctor.txt">Full doctor</a></p>
+<p><a href="demo-output.txt">Check</a> · <a href="demo-doctor.txt">Doctor</a> · <a href="demo-after.txt">After the fix</a></p>
 </main>
 </body>
 </html>

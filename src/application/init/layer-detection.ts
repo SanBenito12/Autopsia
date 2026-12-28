@@ -9,7 +9,7 @@ export interface DetectedLayer {
   folders: string[];
 }
 
-export const LAYER_CANDIDATES: DetectedLayer[] = [
+const LAYER_CANDIDATES: DetectedLayer[] = [
   { name: 'presentation', folders: ['presentation', 'ui', 'screens', 'views', 'view'] },
   { name: 'domain', folders: ['domain', 'core'] },
   { name: 'data', folders: ['data', 'repositories'] },

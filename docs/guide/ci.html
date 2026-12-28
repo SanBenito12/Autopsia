@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CI with GitHub Actions — Autopsia</title>
-<meta name="description" content="On every pull request, Autopsia compares your project with what you already accepted. If a new error appears, the check fails and points at its line. Accepted findings stay visible without getting in ">
+<meta name="description" content="On every pull request, Autopsia compares your branch with the target one and only counts what you add. If a new error appears, the check fails and points at its line. What was already there stays visi">
 <meta name="theme-color" content="#0c0b0c">
 <meta property="og:title" content="CI with GitHub Actions — Autopsia">
 <meta property="og:image" content="https://sanbenito12.github.io/Autopsia/og.png">
@@ -36,12 +36,14 @@
 <nav id="pages" aria-label="Guide">
 <h2>Start</h2>
 <ul><li><a href="index.html">Getting started</a></li>
+<li><a href="publish.html">Ready for production?</a></li>
 <li><a href="commands.html">Commands</a></li>
 <li><a href="desktop.html">Desktop app</a></li></ul>
 <h2>Reference</h2>
-<ul><li><a href="configuration.html">Configuration</a></li>
+<ul><li><a href="stack.html">Your stack</a></li>
+<li><a href="configuration.html">Configuration</a></li>
 <li><a href="rules.html">Rules</a></li>
-<li><a href="ci.html" aria-current="page">CI</a><ul><li><a href="#the-quick-way">The quick way</a></li><li><a href="#writing-it-by-hand">Writing it by hand</a></li><li><a href="#projects-with-debt">Projects with debt</a></li><li><a href="#findings-in-the-security-tab">Findings in the Security tab</a></li><li><a href="#what-makes-the-check-fail">What makes the check fail</a></li><li><a href="#validating-a-change-to-autopsia">Validating a change to Autopsia</a></li></ul></li></ul>
+<li><a href="ci.html" aria-current="page">CI</a><ul><li><a href="#the-quick-way">The quick way</a></li><li><a href="#writing-it-by-hand">Writing it by hand</a></li><li><a href="#projects-with-debt">Projects with debt</a></li><li><a href="#findings-in-the-security-tab">Findings in the Security tab</a></li><li><a href="#before-publishing">Before publishing</a></li><li><a href="#what-makes-the-check-fail">What makes the check fail</a></li><li><a href="#validating-a-change-to-autopsia">Validating a change to Autopsia</a></li></ul></li></ul>
 <h2>Recipes</h2>
 <ul><li><a href="hono.html">Hono and Express</a></li>
 <li><a href="feature-sliced.html">Feature-Sliced Design</a></li>
@@ -51,12 +53,12 @@
 </div>
 <main id="content">
 <h1>CI with GitHub Actions</h1>
-<p>On every pull request, Autopsia compares your project with what you already accepted. If a new error appears, the check fails and points at its line. Accepted findings stay visible without getting in the way.</p>
+<p>On every pull request, Autopsia compares your branch with the target one and only counts what you add. If a new error appears, the check fails and points at its line. What was already there stays visible without getting in the way.</p>
 <h2 id="the-quick-way"><a href="#the-quick-way">The quick way</a></h2>
 <div class="code"><button type="button">copy</button><pre><code>npx github:SanBenito12/Autopsia setup-ci</code></pre></div>
-<p>Creates <code>.github/workflows/autopsia.yml</code>. With <code>--dry-run</code> it shows the file without writing it.</p>
+<p>Creates <code>.github/workflows/autopsia.yml</code> with your branches (<code>development</code>, <code>staging</code>, <code>main</code>…), your package manager (npm, pnpm, yarn or Bun) and your Node version. With <code>--dry-run</code> it shows the file without writing it.</p>
 <h2 id="writing-it-by-hand"><a href="#writing-it-by-hand">Writing it by hand</a></h2>
-<div class="code"><button type="button">copy</button><pre><code>name: Architecture
+<div class="code"><button type="button">copy</button><pre><code>name: Autopsia
 on:
   pull_request:
   push:
@@ -65,18 +67,21 @@ jobs:
   autopsia:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
         with:
-          node-version: 22
-      - name: Check architecture
-        run: npx --yes github:SanBenito12/Autopsia ci --html autopsia-report.html
-      - uses: actions/upload-artifact@v4
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Check the project
+        run: npx --yes github:SanBenito12/Autopsia ci --format github --html autopsia-report.html
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: autopsia-report
           path: autopsia-report.html</code></pre></div>
-<p>To keep an update from changing the result without notice, pin a commit: <code>github:SanBenito12/Autopsia#</code> followed by its identifier. <code>if: always()</code> keeps the graph when the check fails, which is when you want it most. If your tsconfig extends a package, install dependencies first.</p>
+<p><code>fetch-depth: 0</code> brings the whole history: without it there is nothing to compare with and every problem counts. Outside a pull request, name the branch with <code>--base main</code>.</p>
+<p>To keep an update from changing the result without notice, pin a commit: <code>github:SanBenito12/Autopsia#</code> followed by its identifier. <code>if: always()</code> keeps the report when the check fails, which is when you want it most. If your tsconfig extends a package, install dependencies first.</p>
 <h2 id="projects-with-debt"><a href="#projects-with-debt">Projects with debt</a></h2>
 <ol>
 <li><p>On your machine, once, create the configuration and accept what is there:</p>
@@ -101,6 +106,11 @@ steps:
     if: always()
     with:
       sarif_file: autopsia.sarif</code></pre></div>
+<h2 id="before-publishing"><a href="#before-publishing">Before publishing</a></h2>
+<p><code>ci</code> tells whether a change makes the project worse. To know whether the version is ready, with your tests and your build, use <code>ready</code> on the branch you publish:</p>
+<div class="code"><button type="button">copy</button><pre><code>- run: npm ci
+- run: npx --yes github:SanBenito12/Autopsia ready</code></pre></div>
+<p>On your computer, <a href="publish.html#release"><code>autopsia release</code></a> tells you what is missing to get from one branch to another.</p>
 <h2 id="what-makes-the-check-fail"><a href="#what-makes-the-check-fail">What makes the check fail</a></h2>
 <ul>
 <li>New errors.</li>

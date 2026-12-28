@@ -1,6 +1,6 @@
 {
   "strict": true,
-  "ignore": ["fixtures", "tests", "demo", "desktop/release", "docs/assets", "docs/autopsia.js", "docs/clinic.js", "docs/guide", "docs/guide.js", "docs/monitor.js", "docs/xray.js"],
+  "ignore": ["fixtures", "tests", "demo", "desktop/release", "desktop/e2e", "docs/assets", "docs/autopsia.js", "docs/clinic.js", "docs/guide", "docs/guide.js", "docs/monitor.js", "docs/xray.js"],
   "layers": [
     {
       "name": "desktop-shared",
@@ -22,7 +22,7 @@
       "name": "desktop-ui",
       "patterns": ["renderer/src/views/*", "renderer/src/components/*", "renderer/src/graph/*", "renderer/src/hooks/*", "renderer/src/lib/*"],
       "files": ["desktop/src/renderer/src/App.tsx", "desktop/src/renderer/src/main.tsx"],
-      "allowedDependencies": ["desktop-platform", "desktop-shared"],
+      "allowedDependencies": ["desktop-platform", "desktop-shared", "domain"],
       "forbiddenExternal": ["electron", "fs", "child_process"]
     },
     {
@@ -70,7 +70,7 @@
     {
       "name": "tooling",
       "patterns": ["scripts/*"],
-      "files": ["desktop/electron.vite.config.ts", "docs/benchmark.cjs"],
+      "files": ["desktop/electron.vite.config.ts", "docs/benchmark.cjs", "vitest.config.mts"],
       "allowedDependencies": ["composition"]
     }
   ],

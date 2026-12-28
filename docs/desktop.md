@@ -8,9 +8,9 @@ The same check as in the terminal, in a window. It comes in English and Spanish,
 
 | Your computer | File |
 |---|---|
-| Mac with Apple silicon (M1 or later) | `Autopsia-0.8.0-arm64.dmg` |
-| Mac with an Intel processor | `Autopsia-0.8.0.dmg` |
-| 64-bit Linux | `Autopsia-0.8.0.AppImage` |
+| Mac with Apple silicon (M1 or later) | `Autopsia-0.9.0-arm64.dmg` |
+| Mac with an Intel processor | `Autopsia-0.9.0.dmg` |
+| 64-bit Linux | `Autopsia-0.9.0.AppImage` |
 
 They are in the [latest GitHub release](https://github.com/SanBenito12/Autopsia/releases/latest). There is no Windows version yet; use [the terminal](commands.md) there.
 
@@ -30,8 +30,8 @@ xattr -cr /Applications/Autopsia.app
 ## Install on Linux
 
 ```bash
-chmod +x Autopsia-0.8.0.AppImage
-./Autopsia-0.8.0.AppImage
+chmod +x Autopsia-0.9.0.AppImage
+./Autopsia-0.9.0.AppImage
 ```
 
 If your distribution has no FUSE, add `--appimage-extract-and-run` at the end.
@@ -39,9 +39,12 @@ If your distribution has no FUSE, add `--appimage-extract-and-run` at the end.
 ## Using it
 
 1. Choose **Open project** or drop the folder on the window.
-2. If the project has no configuration, the app proposes one for you to review before saving.
-3. **Diagnosis** lists the findings with the code that causes them. From there you can open the file in your editor or copy the context to ask an AI for help.
-4. **X-ray** draws the graph by layer.
-5. **Watch changes** checks again every time you save.
+2. **Summary** answers whether you can publish and what to fix first. **Check everything** also runs your types, lint, tests and build, and is the only thing that can say "Ready for production".
+3. **Findings** puts what blocks the release at the top. Each one says what happens, where and how to fix it. From there you can open the file in your editor or copy the context to ask an AI for help; if the code contains a secret, it is not copied.
+4. **Release** compares your branch with production and gives you [the steps in order](publish.md#release). It only reads.
+5. **Map** draws your files by layer and the imports that should not be there.
+6. In **Settings** you choose your layers. The **⋯** menu has the web report, comparing with an earlier report and **Analyze on save**.
+
+The list on the left remembers your projects and how each one ended up. Everything works with the keyboard, and the text gets larger with Ctrl and + (⌘ and + on Mac).
 
 The app reads your project on your computer. It only writes when you save a configuration, accept findings or export a report.

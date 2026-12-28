@@ -3,7 +3,7 @@ import * as path from 'path';
 import { Project, SourceFile } from 'ts-morph';
 import { parseIgnoreDirectives, rulesAtLine } from '../domain/ignores';
 import { AutopsiaConfig, FileNode } from '../domain/types';
-import { testQualityFacts } from './checks/test-quality';
+import { countTests, testQualityFacts } from './checks/test-quality';
 import { testFiles } from './source-files';
 
 const EXTENSIONS = ['', '.ts', '.tsx', '.js', '.jsx', '.mts', '.mjs', '/index.ts', '/index.js'];
@@ -42,6 +42,6 @@ export function analyzeTests(root: string, config: AutopsiaConfig): FileNode[] {
     const facts = testQualityFacts(source, assertingImports(source));
     const ignores = parseIgnoreDirectives(source.getFullText());
     const codeFacts = facts.map((fact) => ({ ...fact, suppressedRules: rulesAtLine(ignores, fact.line) }));
-    return [{ path: path.normalize(file), layer: null, internalImports: importedFiles(source, root), externalImports: [], typeOnlyImports: [], codeFacts }];
+    return [{ path: path.normalize(file), layer: null, internalImports: importedFiles(source, root), externalImports: [], typeOnlyImports: [], codeFacts, testCount: countTests(source) }];
   });
 }

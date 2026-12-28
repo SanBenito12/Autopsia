@@ -7,8 +7,12 @@ import { roleOf } from '../domain/layer-role';
 import { AutopsiaConfig, CodeFact, FileNode } from '../domain/types';
 import { Fact } from './checks/ast';
 import { duplicateFunctionFacts } from './checks/duplicates';
+import { astroFacts, clientBoundaryFacts } from './checks/client-boundary';
+import { nestDtoFacts } from './checks/nest-dto';
 import { undeclaredPackageFacts } from './checks/undeclared-packages';
 import { unusedExportFacts } from './checks/unused-exports';
+import { markLoadTimeUses } from './imports/load-time';
+import { AstroPage, parseAstro, virtualPath, writtenPath } from './astro';
 import { resolveImports } from './imports/dependencies';
 import { apiCalls } from './links/api-calls';
 import { screenLinks } from './links/screens';
@@ -16,6 +20,7 @@ import { missingPermissionFacts, nativeSettings } from './native-settings';
 import { createPlatformResolver, RuntimeContext } from './platform';
 import { collectCodeFacts } from './quality';
 import { routeEvidence } from './routes/evidence';
+import { NestLinks } from './routes/nest';
 import { Inventory, inventorySources } from './source-files';
 import { analyzeTests } from './tests';
 import { loadTsconfig } from './tsconfig';
@@ -24,6 +29,7 @@ interface Source {
   path: string;
   source: SourceFile;
   local?: FileNode;
+  astro?: AstroPage;
 }
 
 function withSuppressions(facts: Fact[], sf: SourceFile): CodeFact[] {
@@ -34,18 +40,19 @@ function withSuppressions(facts: Fact[], sf: SourceFile): CodeFact[] {
   });
 }
 
-type Links = Pick<FileNode, 'routes' | 'mounts' | 'apiCalls' | 'screens'>;
+type Links = Pick<FileNode, 'routes' | 'mounts' | 'nest' | 'apiCalls' | 'screens'>;
 
 /** Lo que el archivo ofrece a otros o pide de ellos: rutas, peticiones y pantallas. */
 function linksOf(sf: SourceFile, root: string, { platform, serves }: RuntimeContext): Links {
-  const { routes, mounts } = serves ? routeEvidence(sf, root) : { routes: [], mounts: [] };
+  const { routes, mounts, nest }: NestLinks = serves ? routeEvidence(sf, root) : { routes: [], mounts: [] };
   const calls = platform === 'node' ? [] : apiCalls(sf);
   const screens = platform === 'react-native' ? screenLinks(sf, root) : undefined;
-  if (routes.length + mounts.length + calls.length === 0 && !screens) return {};
+  if (routes.length + mounts.length + calls.length === 0 && !screens && !nest) return {};
   const ignores = parseIgnoreDirectives(sf.getFullText());
   const suppressible = <T extends { line: number }>(entry: T) => ({ ...entry, suppressedRules: rulesAtLine(ignores, entry.line) });
   return {
     ...(routes.length + mounts.length > 0 && { routes: routes.map(suppressible), mounts }),
+    ...(nest && { nest: { ...nest, controllers: nest.controllers.map(suppressible) } }),
     ...(calls.length > 0 && { apiCalls: calls.map(suppressible) }),
     ...(screens && { screens: { ...screens, visited: screens.visited.map(suppressible) } }),
   };
@@ -71,11 +78,12 @@ function assemble(sources: Source[], root: string, config: AutopsiaConfig, decla
   const duplicates = duplicateFunctionFacts(sources);
   const runtimeOf = createPlatformResolver(root, config);
   const examined = sources.map((entry) => ({
-    path: entry.path, source: entry.source, node: entry.local ??= examine(entry, config, root, runtimeOf(entry.path)),
+    path: entry.path, source: entry.source, astro: entry.astro, node: entry.local ??= examine(entry, config, root, runtimeOf(entry.path)),
   }));
   const unused = config.rules?.['unused-export'] === 'off' ? new Map<string, Fact[]>() : unusedExportFacts(examined, root);
   const nodes = examined.map(({ node }) => node);
-  const shared = [duplicates, unused, undeclaredPackageFacts(nodes, root, ambientModules(root, declarations)), missingPermissionFacts(nodes, root)];
+  markLoadTimeUses(examined);
+  const shared = [duplicates, unused, undeclaredPackageFacts(nodes, root, ambientModules(root, declarations)), missingPermissionFacts(nodes, root), nestDtoFacts(examined, root), clientBoundaryFacts(examined, root), astroFacts(examined)];
   return examined.map(({ path: file, source, node }) => {
     const extra = shared.flatMap((facts) => facts.get(file) ?? []);
     if (extra.length === 0) return node;
@@ -85,6 +93,11 @@ function assemble(sources: Source[], root: string, config: AutopsiaConfig, decla
 
 function loadSources(project: Project, root: string, inventory: Inventory): Source[] {
   const sources: Source[] = [];
+  for (const file of inventory.astro) {
+    const astro = parseAstro(fs.readFileSync(path.join(root, file), 'utf8'));
+    const source = project.createSourceFile(virtualPath(path.join(root, file)), astro.code, { overwrite: true });
+    sources.push({ path: path.normalize(file), source, astro });
+  }
   for (const file of [...inventory.typescript, ...inventory.javascript]) {
     const source = project.addSourceFileAtPathIfExists(path.join(root, file));
     if (!source) inventory.reliable = false;
@@ -129,6 +142,10 @@ export function buildGraph(root: string, config: AutopsiaConfig, tsconfig?: stri
   return assemble(load(input), root, config, input.inventory.auxiliary);
 }
 
+/** Quien usa una interfaz no importa la clase que la cumple, pero su resultado depende de ella. */
+const contractsOf = ({ local, source }: Source): string[] =>
+  local && /\bimplements\b/.test(source.getFullText()) ? [...local.internalImports, ...local.typeOnlyImports] : [];
+
 /** Una importación de tipos también puede cambiar los hechos semánticos de sus consumidores. */
 function invalidate(sources: Source[], changed: Set<string>): void {
   const incoming = new Map<string, string[]>();
@@ -140,8 +157,9 @@ function invalidate(sources: Source[], changed: Set<string>): void {
       incoming.set(target, users);
     }
   }
+  const contracts = new Map(sources.map((source) => [source.path, contractsOf(source)]));
   for (const file of changed) {
-    for (const user of incoming.get(file) ?? []) changed.add(user);
+    for (const related of [...(incoming.get(file) ?? []), ...(contracts.get(file) ?? [])]) changed.add(related);
   }
   for (const entry of sources) if (changed.has(entry.path)) entry.local = undefined;
 }
@@ -155,8 +173,11 @@ function affectsGlobals(source: SourceFile): boolean {
 /** Comprobar los contenidos evita depender de marcas de tiempo o de que fs.watch entregue cada evento. */
 function refresh(sources: Source[]): boolean {
   const changed = new Set<string>();
-  for (const { source, path: file } of sources) {
-    const text = fs.readFileSync(source.getFilePath(), 'utf8').replace(/^\uFEFF/, '');
+  for (const entry of sources) {
+    const { source, path: file } = entry;
+    const written = fs.readFileSync(writtenPath(source.getFilePath()), 'utf8').replace(/^\uFEFF/, '');
+    if (entry.astro) entry.astro = parseAstro(written);
+    const text = entry.astro?.code ?? written;
     if (source.getFullText() === text) continue;
     if (affectsGlobals(source)) return false;
     source.replaceWithText(text);

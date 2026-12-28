@@ -1,0 +1,53 @@
+.shell { display: grid; grid-template-columns: 224px minmax(0, 1fr); height: 100%; }
+
+.sidebar { display: flex; flex-direction: column; min-height: 0; padding: 46px var(--space-2) var(--space-3); background: var(--raised); border-right: 1px solid var(--rule); }
+:root:not([data-platform=darwin]) .sidebar { padding-top: 18px; }
+.wordmark { display: flex; align-items: center; gap: 9px; margin: 0 var(--space-2) var(--space-5); text-transform: uppercase; font: 26px var(--display); }
+.wordmark:enabled:hover { color: var(--brand); }
+.wordmark .logo { width: 34px; }
+.sidebar h2 { padding: 0 var(--space-2) var(--space-1); font-size: var(--small); color: var(--muted); }
+.sidebar .empty { padding: var(--space-1) var(--space-2); color: var(--muted); font-size: var(--small); }
+.recents { flex: 1; overflow-y: auto; }
+.recent { display: flex; align-items: center; border-radius: var(--radius); }
+.recent:hover { background: var(--rule); }
+.recent[aria-current] { background: var(--selection); box-shadow: inset 2px 0 var(--brand); }
+.recent-open { display: flex; align-items: center; gap: var(--space-2); flex: 1; min-width: 0; min-height: 36px; padding: 0 var(--space-2); }
+.recent .name { font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.recent-forget { display: grid; place-items: center; width: 28px; height: 28px; color: var(--muted); opacity: 0; }
+.recent-forget:hover { color: var(--ink); }
+.recent-forget .icon { width: 12px; }
+.recent:hover .recent-forget, .recent-forget:focus-visible { opacity: 1; }
+.mark { display: grid; color: var(--muted); }
+.mark.good { color: var(--success); }
+.mark.bad { color: var(--error); }
+.sidebar-foot { display: grid; gap: 2px; padding-top: var(--space-2); border-top: 1px solid var(--rule); }
+.sidebar-foot .btn { justify-content: flex-start; padding: 0 var(--space-2); }
+.lang { display: flex; gap: var(--space-1); padding: var(--space-1) 0 0; }
+.lang button { padding: var(--space-1) var(--space-2); border-radius: var(--radius); font-size: var(--small); color: var(--muted); }
+.lang button[aria-pressed=true] { background: var(--rule); color: var(--ink); }
+
+.main { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--surface); }
+.titlebar { flex: none; height: 34px; }
+:root:not([data-platform=darwin]) .titlebar { height: var(--space-4); }
+
+.project { display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--gutter) var(--space-2); flex: none; }
+.project-title { flex: 1; min-width: 0; }
+.project h1 { font-size: var(--title); line-height: 1.3; font-weight: 650; letter-spacing: -.015em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.about { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); color: var(--muted); font-size: var(--small); max-width: none; }
+.rename-input { width: 100%; min-width: 0; height: 28px; padding: 0 var(--space-1); border: 0; border-radius: var(--radius); background: var(--surface); box-shadow: inset 0 0 0 1px var(--brand); outline: none; user-select: text; font-weight: inherit; }
+
+.tabs { display: flex; align-items: center; justify-content: space-between; flex: none; padding: 0 var(--gutter) 0 calc(var(--gutter) - var(--space-3)); border-bottom: 1px solid var(--rule); }
+.tabs > div { display: flex; }
+.tab { display: flex; gap: var(--space-2); align-items: center; position: relative; min-height: 42px; padding: 0 var(--space-3); color: var(--muted); font-weight: 550; }
+.tab:hover { color: var(--ink); }
+.tab[aria-selected=true] { color: var(--ink); }
+.tab[aria-selected=true]::after { content: ''; position: absolute; left: var(--space-3); right: var(--space-3); bottom: -1px; height: 2px; background: var(--brand); }
+.tab:focus-visible { outline-offset: -3px; }
+
+.view { flex: 1; min-height: 0; display: flex; }
+.page { flex: 1; overflow-y: auto; padding: var(--space-6) var(--gutter) var(--space-7); }
+.drop-overlay { position: absolute; inset: var(--space-2); z-index: 50; display: grid; place-items: center; border: 2px dashed var(--brand); border-radius: 10px; background: color-mix(in oklab, var(--surface) 88%, transparent); font-size: var(--title); font-weight: 650; pointer-events: none; }
+
+@media (max-width: 1130px) {
+  .shell { grid-template-columns: 188px minmax(0, 1fr); }
+}

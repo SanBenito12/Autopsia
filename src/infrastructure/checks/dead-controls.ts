@@ -34,7 +34,10 @@ function labelOf(element: Opening): string | undefined {
   return text ?? (translated && textOf(translated)) ?? written;
 }
 
-type Emptiness = 'empty-handler' | 'placeholder-handler' | undefined;
+type Emptiness = 'empty-handler' | 'placeholder-handler' | 'coming-soon' | undefined;
+
+/** `toast('Próximamente')`: no hace nada, pero se lo dice a la persona. */
+const announces = (action: string): boolean => /^(\w+\.)?(alert|show|toast)\w*\(/i.test(action) && PROMISES.test(action);
 
 /** ¿La función no hace nada, o solo escribe en consola o anuncia que falta hacerla? */
 function emptinessOf(handler: Node | undefined): Emptiness {
@@ -46,8 +49,8 @@ function emptinessOf(handler: Node | undefined): Emptiness {
     return note === '' || PROMISES.test(note) ? 'empty-handler' : undefined;
   }
   const actions = Node.isBlock(body) ? statements.map((statement) => statement.getText()) : [body?.getText() ?? ''];
-  const isPlaceholder = actions.every((action) => /^console\.\w+\(/.test(action) || (/^(\w+\.)?(alert|show|toast)\w*\(/i.test(action) && PROMISES.test(action)));
-  return isPlaceholder ? 'placeholder-handler' : undefined;
+  if (!actions.every((action) => /^console\.\w+\(/.test(action) || announces(action))) return undefined;
+  return actions.some(announces) ? 'coming-soon' : 'placeholder-handler';
 }
 
 function deadHandlers(element: Opening): Fact[] {
@@ -72,14 +75,20 @@ function isWrapped(element: Opening): boolean {
 /** El formulario puede estar en otro componente del mismo archivo: `<form><SubmitButton /></form>`. */
 const hasForm = (sf: SourceFile): boolean => openingsOf(sf).some((element) => /form$/i.test(tagOf(element)));
 
+/** `type="button"` renuncia a enviar el formulario: sin onClick no hace nada, esté donde esté. */
+const isPlainButton = (attribute: JsxAttribute): boolean =>
+  nameOf(attribute) === 'type' && /^\{?['"`]button['"`]\}?$/.test(attribute.getInitializer()?.getText() ?? '');
+
 /** Botón que se ve, pero no tiene nada que hacer al tocarlo. */
 function inertControl(element: Opening, native: Set<string>): Fact[] {
   const isWebButton = tagOf(element) === 'button';
   if (!isWebButton && !native.has(tagOf(element))) return [];
   if (element.getAttributes().some((attribute) => Node.isJsxSpreadAttribute(attribute))) return [];
-  if (attributesOf(element).some((attribute) => DELEGATED.test(nameOf(attribute)))) return [];
+  const attributes = attributesOf(element);
+  if (attributes.some((attribute) => DELEGATED.test(nameOf(attribute)) && !isPlainButton(attribute))) return [];
+  const submits = isWebButton && !attributes.some(isPlainButton) && hasForm(element.getSourceFile());
   const label = labelOf(element);
-  return !label || isWrapped(element) || (isWebButton && hasForm(element.getSourceFile())) ? [] : [factAt('inert-control', element, shorten(label))];
+  return !label || submits || isWrapped(element) ? [] : [factAt('inert-control', element, shorten(label))];
 }
 
 function nativeControls(sf: SourceFile): Set<string> {

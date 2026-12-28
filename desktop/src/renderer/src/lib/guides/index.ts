@@ -3,6 +3,8 @@ import { en } from './en';
 import { es } from './es';
 import type { Guide } from './types';
 
+export type { Guide };
+
 const guides: Record<Lang, Record<string, Guide>> = { es, en };
 
 const crossCutting: Record<Lang, string> = {
@@ -52,9 +54,7 @@ export function guideFor(lang: Lang, violation: Violation): Guide | null {
   };
 }
 
-export function ignoreComment(lang: Lang, { rule }: Violation): string {
-  return `// autopsia-ignore-next-line ${rule} -- ${guides[lang][rule]?.ignoreReason ?? ''}`;
-}
+export const ignoreComment = ({ rule }: Violation, reason: string): string => `// autopsia-ignore-next-line ${rule} -- ${reason}`;
 
 export const rulesDocUrl = (lang: Lang, rule: string) =>
   `https://github.com/SanBenito12/Autopsia/blob/main/docs/${lang === 'es' ? 'rules.es.md' : 'rules.md'}#${rule}`;

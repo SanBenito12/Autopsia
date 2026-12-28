@@ -4,7 +4,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { diagnose, initProject, loadTsconfigIssues, measureConfigCoverage, setupCi, verifyProject } from '../api';
 import { INIT_PRESETS } from '../application/init';
-import { GITHUB_WORKFLOW_TEMPLATE, WORKFLOW_FILE } from '../application/setup-ci';
+import { WORKFLOW_FILE } from '../application/setup-ci';
 import { printDoctor } from '../presentation/doctor-report';
 import { printInit } from '../presentation/init-report';
 import { printVerify } from '../presentation/verify-report';
@@ -36,10 +36,10 @@ function reject(message: string): number {
 }
 
 function runSetupCi(root: string, opts: WriteOptions): number {
-  const { status, file } = setupCi(root, opts);
+  const { status, file, workflow } = setupCi(root, opts);
   if (status === 'preview') {
     console.log(chalk.bold(`\n--- ${WORKFLOW_FILE} (Dry Run) ---`));
-    console.log(GITHUB_WORKFLOW_TEMPLATE);
+    console.log(workflow);
     return 0;
   }
   if (status === 'exists') {
@@ -57,7 +57,7 @@ function runInit(root: string, opts: WriteOptions & { preset?: string }): number
   if (opts.preset !== undefined && !preset) return reject(t('init.invalidPreset'));
 
   console.log(chalk.gray(t('init.inspect', { p0: root })));
-  const { status, configPath, config, example } = initProject(root, opts.force, { preset, dryRun: opts.dryRun });
+  const { status, configPath, config, hasNoLayers } = initProject(root, opts.force, { preset, dryRun: opts.dryRun });
   if (!config) {
     console.error(chalk.red(t('init.exists', { p0: configPath })));
     console.error(chalk.gray(t('init.forceHint')));
@@ -68,7 +68,7 @@ function runInit(root: string, opts: WriteOptions & { preset?: string }): number
     root,
     configPath,
     config,
-    isExample: example === true,
+    hasNoLayers: hasNoLayers === true,
     isDryRun,
     hasPrevious: isDryRun && fs.existsSync(configPath),
     showsPolicy: isDryRun || preset !== undefined,

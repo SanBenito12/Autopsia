@@ -43,6 +43,37 @@ jobs:
             npm publish
           done
 
+  # La terminal en un solo archivo, para usarla sin instalar Node.js ni npm.
+  binary:
+    strategy:
+      matrix:
+        include:
+          - os: macos-latest
+            file: autopsia-mac-arm64
+          - os: ubuntu-latest
+            file: autopsia-linux-x64
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@v2
+      - run: npm ci
+      - run: npm run build:binary -- release/${{ matrix.file }}
+      # Fuera del repositorio: así se nota si algo quedó sin incluir.
+      - run: |
+          cp -r fixtures/sample-app "$RUNNER_TEMP/app"
+          mv node_modules dist "$RUNNER_TEMP/"
+          release/${{ matrix.file }} scan "$RUNNER_TEMP/app" --html "$RUNNER_TEMP/report.html"
+          test -s "$RUNNER_TEMP/report.html"
+      - run: gzip -9 release/${{ matrix.file }}
+      - run: gh release upload "$GITHUB_REF_NAME" release/${{ matrix.file }}.gz
+        env:
+          GH_TOKEN: ${{ github.token }}
+
   desktop:
     strategy:
       matrix:

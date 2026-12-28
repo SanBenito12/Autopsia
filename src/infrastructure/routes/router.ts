@@ -46,7 +46,7 @@ function ownerOf(node: Node): { owner: Node; name: string } {
 }
 
 /** Lo que devuelve una función: el cuerpo conciso o sus return propios. */
-function returnedBy(fn: FunctionNode): Node[] {
+export function returnedBy(fn: FunctionNode): Node[] {
   const body = fn.getBody();
   if (body && !Node.isBlock(body)) return [body];
   return fn.getDescendantsOfKind(SyntaxKind.ReturnStatement)

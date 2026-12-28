@@ -25,7 +25,7 @@ export function checkDirectDataAccess(nodes: FileNode[], config: AutopsiaConfig)
       detail: { code: 'rule.repository', params: {} },
       isSuppressed,
     });
-    const imports = externalOccurrences(node).filter(({ target }) => isDataModule(target));
+    const imports = externalOccurrences(node).filter(({ target, describesOnly }) => !describesOnly && isDataModule(target));
     const globals = (node.codeFacts ?? []).filter((fact) => fact.kind === 'direct-fetch' || fact.kind === 'data-global');
     return [
       ...imports.map(({ target, line, isSuppressed }) => report(target, line, isSuppressed(RULE))),

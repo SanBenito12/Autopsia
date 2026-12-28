@@ -1,6 +1,6 @@
 {
   "name": "autopsia",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "Find out what is killing your React Native and TypeScript code: architecture rules, import cycles, memory leaks and an offline dependency graph.",
   "bin": {
     "autopsia": "dist/index.js"
@@ -26,9 +26,10 @@
   "scripts": {
     "dev": "tsx src/index.ts",
     "build": "tsc && node scripts/build.cjs",
+    "build:binary": "npm run build && node scripts/build-binary.cjs",
     "prepare": "npm run build",
     "test:package": "node scripts/test-package.cjs",
-    "test": "vitest run --testTimeout=30000",
+    "test": "vitest run",
     "prepublishOnly": "npm run build && npm test && npm run test:package",
     "scan:self": "tsx src/index.ts scan . --ci --max-warnings 0",
     "scan:fixture": "tsx src/index.ts scan fixtures/sample-app --config fixtures/sample-app/autopsia.config.json",

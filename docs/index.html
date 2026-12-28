@@ -3,12 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Autopsia — Static analysis for React Native, web and backend</title>
-    <meta name="description" content="Find forbidden imports, memory leaks, unvalidated routes and tests that check nothing in apps, websites and Hono or Express backends." />
+    <title>Autopsia — Is your project ready for production?</title>
+    <meta name="description" content="Tells you whether your project is ready for production, what stops it and how to fix it. For React Native, Next.js, Astro, NestJS, Hono and TypeScript." />
     <meta name="theme-color" content="#0c0b0c" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Autopsia — Static analysis for React Native, web and backend" />
-    <meta property="og:description" content="Find forbidden imports, memory leaks, unvalidated routes and tests that check nothing in apps, websites and Hono or Express backends." />
+    <meta property="og:title" content="Autopsia — Is your project ready for production?" />
+    <meta property="og:description" content="Tells you whether your project is ready for production, what stops it and how to fix it. For React Native, Next.js, Astro, NestJS, Hono and TypeScript." />
     <meta property="og:url" content="https://sanbenito12.github.io/Autopsia/" />
     <meta property="og:image" content="https://sanbenito12.github.io/Autopsia/og.png" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -46,10 +46,10 @@
     <main class="wrap">
       <section class="hero">
         <div class="intro">
-          <div class="release"><a href="https://github.com/SanBenito12/Autopsia/releases/tag/v0.8.0">v0.8.0</a> / Local static analysis</div>
+          <div class="release"><a href="https://github.com/SanBenito12/Autopsia/releases/tag/v0.9.0">v0.9.0</a> / Local static analysis</div>
           <h1>Autopsia</h1>
           <p class="motto">Find what’s killing your code.</p>
-          <p class="lead">React Native <span>·</span> Web <span>·</span> Hono <span>·</span> Express</p>
+          <p class="lead">React Native <span>·</span> Next.js <span>·</span> Astro <span>·</span> NestJS <span>·</span> Hono</p>
           <div id="start" class="options">
             <button aria-pressed="true" data-cmd="">Terminal</button
             ><button data-cmd="agent" aria-pressed="false">Agent</button
@@ -69,7 +69,7 @@
           <details class="quick">
             <summary>Quick start · Node.js 18+</summary>
             <p>Run the command in your project. With npm 12, use <code>npx --allow-git=all</code> instead of <code>npx</code>.</p>
-            <p><code>accept</code> saves current findings and <code>setup-ci</code> sets up GitHub Actions.</p>
+            <p><code>ready</code> also runs your tests and your build. <code>release</code> compares your branch with production.</p>
           </details>
         </div>
         <div class="art">
@@ -322,21 +322,21 @@
       <section id="download">
         <aside>
           <h2>Autopsia Desktop</h2>
-          <p>Explore the graph and review changes in real time.</p>
+          <p>See whether you can publish, what to fix first and how to get to production.</p>
         </aside>
         <div>
           <div class="desktop">
-            <img class="shot" src="app.webp" alt="The app showing a finding next to its code" width="1280" height="800" loading="lazy" />
+            <img class="shot" src="app.webp" alt="The app summary: the project is not ready, and what to fix first" width="1280" height="800" loading="lazy" />
             <div class="platform">
               <label for="system">Choose your device</label>
               <select id="system">
-                <option value="https://github.com/SanBenito12/Autopsia/releases/download/v0.8.0/Autopsia-0.8.0-arm64.dmg">macOS · Apple Silicon</option>
-                <option value="https://github.com/SanBenito12/Autopsia/releases/download/v0.8.0/Autopsia-0.8.0.dmg">macOS · Intel</option>
-                <option value="https://github.com/SanBenito12/Autopsia/releases/download/v0.8.0/Autopsia-0.8.0.AppImage">Linux · x86_64</option>
+                <option value="https://github.com/SanBenito12/Autopsia/releases/download/v0.9.0/Autopsia-0.9.0-arm64.dmg">macOS · Apple Silicon</option>
+                <option value="https://github.com/SanBenito12/Autopsia/releases/download/v0.9.0/Autopsia-0.9.0.dmg">macOS · Intel</option>
+                <option value="https://github.com/SanBenito12/Autopsia/releases/download/v0.9.0/Autopsia-0.9.0.AppImage">Linux · x86_64</option>
               </select>
-              <a id="installer" href="https://github.com/SanBenito12/Autopsia/releases/tag/v0.8.0">Download ↓</a>
+              <a id="installer" href="https://github.com/SanBenito12/Autopsia/releases/tag/v0.9.0">Download ↓</a>
               <a href="guide/desktop.html">Installation guide ↗</a>
-              <a href="https://github.com/SanBenito12/Autopsia/releases/tag/v0.8.0">All downloads ↗</a>
+              <a href="https://github.com/SanBenito12/Autopsia/releases/tag/v0.9.0">All downloads ↗</a>
               <p>Windows · <a href="#start">Use the CLI</a></p>
             </div>
           </div>
@@ -345,7 +345,7 @@
       <section id="ci" class="case">
         <aside>
           <h2>CI checks</h2>
-          <p>Only new findings block the pull request.</p>
+          <p>Only what that change adds blocks the pull request.</p>
           <a href="guide/ci.html">Set up CI ↗</a>
         </aside>
         <div>
@@ -461,7 +461,9 @@
         </aside>
         <ul class="rows">
           <li><a href="guide/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3l14 9-14 9z"/></svg><b>Getting started</b></a></li>
+          <li><a href="guide/publish.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 13l5 5L20 6"/></svg><b>Ready for production?</b></a></li>
           <li><a href="guide/commands.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6l6 6-6 6m9 0h9"/></svg><b>Commands</b></a></li>
+          <li><a href="guide/stack.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg><b>Your stack</b></a></li>
           <li><a href="guide/configuration.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h7m4 0h7M3 17h12m4 0h2M10 4v6h4V4zM15 14v6h4v-6z"/></svg><b>Configuration</b></a></li>
           <li><a href="guide/rules.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8 12l3 3 5-6"/></svg><b>Rules</b></a></li>
           <li><a href="guide/ci.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg><b>CI</b></a></li>

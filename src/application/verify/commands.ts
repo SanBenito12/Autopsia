@@ -9,6 +9,8 @@ export interface ToolOptions {
 /** Herramientas propias del proyecto; vacío cuando no se encontró ninguna. */
 export interface ProjectTools {
   usesTypescript: boolean;
+  /** Sin linter instalado no hay nada que ejecutar: no es una comprobación pendiente. */
+  usesLinter: boolean;
   types: Command[];
   lint: Command[];
   tests: Command[];
@@ -26,6 +28,7 @@ const FLOW_SCRIPTS = ['test:e2e', 'e2e', 'e2e:ci'];
 const FLOW_FOLDERS = ['.maestro', 'maestro'];
 const LINT_SCRIPTS = ['lint:check', 'lint:ci', 'lint'];
 const TEST_SCRIPTS = ['test:ci', 'test'];
+const LINTERS = ['eslint', '@biomejs/biome', 'oxlint', 'xo', 'standard'];
 
 /** Verificar no debe reescribir el código de nadie, quedarse esperando ni dar por bueno un test que no existe. */
 const UNSAFE_SCRIPTS = [/--(fix|write|apply)\b/, /--watch(All)?\b(?!=false)/, /no test specified/i];
@@ -90,11 +93,17 @@ export interface ReleaseTools {
   build: Command[];
   /** Recorre la app como lo haría una persona */
   flows: Command[];
+  /** Una API en TypeScript puede ejecutarse sin compilar; una app con pantallas, no. */
+  needsBuild: boolean;
   /** Una API no tiene pantallas que recorrer. */
   hasScreens: boolean;
+  /** Hay versión de iOS, que solo se puede compilar en una Mac */
+  hasIos: boolean;
 }
 
 const SCREEN_PACKAGES = ['react-native', 'expo', 'next', 'react-dom', 'vue', 'svelte', 'astro'];
+
+const allDependencies = ({ dependencies, devDependencies }: Manifest): Record<string, string> => ({ ...dependencies, ...devDependencies });
 
 function releaseBuild(project: ProjectFolder, manifest: Manifest): Command[] {
   const gradle = process.platform === 'win32' ? 'gradlew.bat' : './gradlew';
@@ -106,10 +115,13 @@ export function findReleaseTools(project: ProjectFolder): ReleaseTools {
   const manifest = readManifest(project);
   const maestro = FLOW_FOLDERS.find((folder) => project.isDirectory(folder));
   const script = runScript(project, manifest, FLOW_SCRIPTS);
+  const hasScreens = SCREEN_PACKAGES.some((name) => name in allDependencies(manifest));
   return {
     build: releaseBuild(project, manifest),
     flows: script.length > 0 || !maestro ? script : [{ label: `maestro test ${maestro}`, program: 'maestro', args: ['test', maestro] }],
-    hasScreens: SCREEN_PACKAGES.some((name) => name in { ...manifest.dependencies, ...manifest.devDependencies }),
+    needsBuild: hasScreens || '@nestjs/core' in allDependencies(manifest),
+    hasScreens,
+    hasIos: project.isDirectory('ios') || 'expo' in allDependencies(manifest),
   };
 }
 
@@ -133,8 +145,12 @@ export function findProjectTools(project: ProjectFolder, { tsconfig }: ToolOptio
   const hasUnsafeLint = lint.length === 0 && LINT_SCRIPTS.some((name) => manifest.scripts?.[name]);
   return {
     usesTypescript: targets.length > 0,
+    usesLinter: lint.length > 0 || hasUnsafeLint || LINTERS.some((name) => name in allDependencies(manifest)),
     types: typeScript && !tsconfig && !isBlind ? runScript(project, manifest, TYPE_SCRIPTS) : compile,
-    lint: hasUnsafeLint ? localTool(project, 'eslint/bin/eslint.js', 'eslint .', ['.']) : lint,
+    lint: lint.length > 0 ? lint : [
+      ...localTool(project, 'eslint/bin/eslint.js', 'eslint .', ['.']),
+      ...localTool(project, '@biomejs/biome/bin/biome', 'biome ci .', ['ci', '.']),
+    ].slice(0, 1),
     tests: runScript(project, manifest, TEST_SCRIPTS),
   };
 }

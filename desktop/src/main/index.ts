@@ -7,9 +7,10 @@ import { registerIpc } from './ipc';
 import { buildMenu } from './menu';
 import { isDirectory } from './project-files';
 import { createWindow } from './window';
+import type { Lang } from '../shared/types';
 
-const engine = new EngineClient();
 let win: BrowserWindow | null = null;
+const engine = new EngineClient((event) => win?.webContents.send('engine:event', event));
 let watcher: { close: () => void } | null = null;
 // Carpeta pedida por argumento o al soltarla en el icono del Dock
 let pendingOpen: string | null =
@@ -58,12 +59,14 @@ app.on('before-quit', () => {
   engine.dispose();
 });
 
+const useLanguage = (lang: Lang): void => buildMenu((command) => win?.webContents.send('menu', command), lang);
+
 app.whenReady().then(() => {
   nativeTheme.themeSource = 'system';
   // Empaquetada, el icono viene del .icns; en desarrollo el Dock mostraría el de Electron
   if (!app.isPackaged) app.dock?.setIcon(path.join(__dirname, '../../build/icon.png'));
-  buildMenu((command) => win?.webContents.send('menu', command));
-  registerIpc({ engine, window: () => win, takePendingOpen, watch });
+  useLanguage(app.getLocale().startsWith('es') ? 'es' : 'en');
+  registerIpc({ engine, window: () => win, takePendingOpen, watch, useLanguage });
   openWindow();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) openWindow();

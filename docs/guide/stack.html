@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Your stack — Autopsia</title>
+<meta name="description" content="Autopsia recognizes what your project is built with from its package.json and folders, says so at the top (&quot;NestJS 11, Prisma 6 and Redis 5&quot;) and checks each technology with its own rules. A website g">
+<meta name="theme-color" content="#0c0b0c">
+<meta property="og:title" content="Your stack — Autopsia">
+<meta property="og:image" content="https://sanbenito12.github.io/Autopsia/og.png">
+<link rel="canonical" href="https://sanbenito12.github.io/Autopsia/guide/stack.html">
+<link rel="alternate" hreflang="en" href="https://sanbenito12.github.io/Autopsia/guide/stack.html">
+<link rel="alternate" hreflang="es" href="https://sanbenito12.github.io/Autopsia/guide/es/stack.html">
+<link rel="icon" href="../favicon.svg">
+<link rel="stylesheet" href="../autopsia.css">
+<link rel="stylesheet" href="../guide.css">
+<script src="../guide.js" defer></script>
+</head>
+<body class="guide" data-copied="copied" data-empty="No matches">
+<a class="skip" href="#content">Skip to content</a>
+<header class="site">
+<a class="brand" href="../index.html"><img src="../logo.svg" alt="" width="32" height="32">Autopsia</a>
+<nav aria-label="Main">
+<a href="index.html" aria-current="true">Docs</a>
+<a href="../index.html#demo">Demo</a>
+<a href="../index.html#download">Download</a>
+<a href="https://github.com/SanBenito12/Autopsia">GitHub</a>
+</nav>
+<a class="lang" href="es/stack.html" lang="es" aria-label="Español">ES</a>
+</header>
+<div class="shell">
+<div class="side">
+<input id="search" type="search" placeholder="Search the guide" aria-label="Search the guide" autocomplete="off">
+<div id="results" aria-live="polite"></div>
+<button id="contents" type="button" aria-expanded="false" hidden>Contents</button>
+<nav id="pages" aria-label="Guide">
+<h2>Start</h2>
+<ul><li><a href="index.html">Getting started</a></li>
+<li><a href="publish.html">Ready for production?</a></li>
+<li><a href="commands.html">Commands</a></li>
+<li><a href="desktop.html">Desktop app</a></li></ul>
+<h2>Reference</h2>
+<ul><li><a href="stack.html" aria-current="page">Your stack</a><ul><li><a href="#react-native-and-expo">React Native and Expo</a></li><li><a href="#nextjs">Next.js</a></li><li><a href="#astro">Astro</a></li><li><a href="#nestjs">NestJS</a></li><li><a href="#hono-and-express">Hono and Express</a></li><li><a href="#the-app-and-its-backend">The app and its backend</a></li><li><a href="#everything-else">Everything else</a></li></ul></li>
+<li><a href="configuration.html">Configuration</a></li>
+<li><a href="rules.html">Rules</a></li>
+<li><a href="ci.html">CI</a></li></ul>
+<h2>Recipes</h2>
+<ul><li><a href="hono.html">Hono and Express</a></li>
+<li><a href="feature-sliced.html">Feature-Sliced Design</a></li>
+<li><a href="features.html">Isolated features</a></li>
+<li><a href="expo-router.html">Expo Router</a></li></ul>
+</nav>
+</div>
+<main id="content">
+<h1>Your stack</h1>
+<p>Autopsia recognizes what your project is built with from its <code>package.json</code> and folders, says so at the top (&quot;NestJS 11, Prisma 6 and Redis 5&quot;) and checks each technology with its own rules. A website gets no React Native advice, and a backend gets none about React. It also tells you what you already do well, with the evidence.</p>
+<h2 id="react-native-and-expo"><a href="#react-native-and-expo">React Native and Expo</a></h2>
+<ul>
+<li>Text outside <code>&lt;Text&gt;</code>, and buttons that do nothing or lead to screens that do not exist.</li>
+<li>Camera, location, Bluetooth and other permissions missing from <code>AndroidManifest.xml</code> or <code>Info.plist</code>.</li>
+<li>Memory: timers, subscriptions and animations that stay alive after leaving the screen.</li>
+<li>Smoothness: long lists inside a <code>ScrollView</code>, animations without <code>useNativeDriver</code> and work repeated on every render. This comes from reading the code; to measure it, try the app on a phone.</li>
+<li>Before publishing: debug signing, a debuggable build, <code>localhost</code> in the code and <code>PrivacyInfo.xcprivacy</code> on iOS.</li>
+</ul>
+<h2 id="nextjs"><a href="#nextjs">Next.js</a></h2>
+<ul>
+<li>Server code that reaches the browser, and variables that are <code>undefined</code> there.</li>
+<li>Secrets with the <code>NEXT_PUBLIC_</code> prefix.</li>
+<li>Server actions that change data without checking who is calling.</li>
+<li>Async client components, which React cannot show.</li>
+</ul>
+<h2 id="astro"><a href="#astro">Astro</a></h2>
+<p>It reads <code>.astro</code> files: their imports, their HTML and their islands.</p>
+<ul>
+<li>Interactive components without <code>client:*</code>: they are shown but do not respond.</li>
+<li>Pages that load every island with <code>client:load</code>.</li>
+<li>Unsanitized HTML in <code>set:html</code> and private variables in the browser.</li>
+</ul>
+<h2 id="nestjs"><a href="#nestjs">NestJS</a></h2>
+<p>It follows controllers, modules, guards and DTOs, with the global prefix and version of each route.</p>
+<ul>
+<li>Routes that change data without a guard. The ones with <code>@Public()</code> are not reported.</li>
+<li>Request bodies without validation, and DTO fields without any rule.</li>
+<li>Controllers no module registers and routes hidden by another: <code>@Get(&#39;me&#39;)</code> after <code>@Get(&#39;:id&#39;)</code> never runs.</li>
+</ul>
+<h2 id="hono-and-express"><a href="#hono-and-express">Hono and Express</a></h2>
+<ul>
+<li>Routes that are open, not validated or registered before the middleware that should cover them.</li>
+<li>Responses without <code>await</code> and routes hidden by another one.</li>
+<li>What you promise in your <a href="hono.html">contracts</a>.</li>
+</ul>
+<h2 id="the-app-and-its-backend"><a href="#the-app-and-its-backend">The app and its backend</a></h2>
+<p>If the app and the API are in the same repository, or you say where it is with <a href="configuration.html#backend"><code>backend</code></a>, Autopsia checks that every route the app calls exists and accepts that method. It follows the functions that wrap <code>fetch</code> or axios.</p>
+<h2 id="everything-else"><a href="#everything-else">Everything else</a></h2>
+<p>React, Vite, TanStack, Zustand, Prisma, Drizzle, Supabase and any TypeScript or JavaScript project get the general rules: layers, cycles, bugs, security and tests that check nothing.</p>
+<p><code>.vue</code> and <code>.svelte</code> files are not read. If your project has them, the result is &quot;Not checked&quot;: nobody can call ready something that was not reviewed.</p>
+
+<p class="edit"><a href="https://github.com/SanBenito12/Autopsia/edit/main/docs/stack.md">Suggest a change to this page</a></p>
+<nav class="next"><a rel="prev" href="desktop.html">Desktop app</a><a rel="next" href="configuration.html">Configuration</a></nav>
+</main>
+</div>
+</body>
+</html>

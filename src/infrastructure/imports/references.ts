@@ -1,4 +1,4 @@
-import { CallExpression, Node, SourceFile, SyntaxKind, ts } from 'ts-morph';
+import { CallExpression, ImportDeclaration, Node, SourceFile, SyntaxKind, ts } from 'ts-morph';
 import { DependencyKind } from '../../domain/types';
 import { nodesOf } from '../checks/ast';
 import { exportIsTypeOnly, importIsTypeOnly } from './type-only';
@@ -13,9 +13,18 @@ export interface Reference {
   directiveLine: number;
   /** Archivo al que TypeScript resolvió el módulo */
   target?: SourceFile;
+  /** Lo que se trae por su nombre. Ausente si puede llegar el módulo entero. */
+  names?: string[];
   /** `import(variable)`: el módulo solo se conoce al ejecutar. */
   isComputed?: boolean;
 }
+
+const namesOf = (declaration: ImportDeclaration): string[] | undefined =>
+  declaration.getDefaultImport() || declaration.getNamespaceImport() ? undefined : declaration.getNamedImports().map((item) => item.getName());
+
+/** Vite: `./tarea.ts?worker` es el archivo `./tarea.ts`, cargado de otra manera. */
+const withoutQuery = (specifier: string, sf: SourceFile): SourceFile | undefined =>
+  specifier.includes('?') ? resolveCall(specifier.replace(/\?.*$/, ''), sf) : undefined;
 
 const importReferences = (sf: SourceFile): Reference[] => sf.getImportDeclarations().map((declaration) => ({
   specifier: declaration.getModuleSpecifierValue(),
@@ -23,7 +32,8 @@ const importReferences = (sf: SourceFile): Reference[] => sf.getImportDeclaratio
   typeOnly: importIsTypeOnly(declaration),
   at: declaration.getModuleSpecifier(),
   directiveLine: declaration.getStartLineNumber(),
-  target: declaration.getModuleSpecifierSourceFile(),
+  target: declaration.getModuleSpecifierSourceFile() ?? withoutQuery(declaration.getModuleSpecifierValue(), sf),
+  names: namesOf(declaration),
 }));
 
 /**
@@ -68,7 +78,7 @@ const callReferences = (sf: SourceFile): Reference[] => nodesOf(sf, SyntaxKind.C
     return [{ specifier, kind, typeOnly: false, at: call, directiveLine: call.getStartLineNumber(), isComputed: true }];
   }
   const specifier = argument.getLiteralValue();
-  return [{ specifier, kind, typeOnly: false, at: argument, directiveLine: argument.getStartLineNumber(), target: resolveCall(specifier, sf) }];
+  return [{ specifier, kind, typeOnly: false, at: argument, directiveLine: argument.getStartLineNumber(), target: resolveCall(specifier, sf) ?? withoutQuery(specifier, sf) }];
 });
 
 /** Imports, reexports, import() y require() de un archivo. */

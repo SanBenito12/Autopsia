@@ -1,7 +1,19 @@
 import type { CodeSnippetLine, Lang, Violation } from '@shared/types';
 import { guideFor } from './guides';
 
-const MAX_VIOLATIONS = 25;
+/** Estos problemas son un secreto escrito en el archivo: el código que lo rodea no debe salir del equipo. */
+const SECRETS: ReadonlySet<string> = new Set(['rule.hardcodedSecret', 'rule.guessableSecret']);
+
+const isSecret = ({ diagnostic }: Violation): boolean => SECRETS.has(diagnostic?.message.code ?? '');
+
+/** El fragmento, salvo que enseñe un secreto conocido, sea de este problema o de uno vecino. */
+export function shareableLines(all: Violation[], { file }: Violation, lines: CodeSnippetLine[]): CodeSnippetLine[] {
+  const secrets = all.filter((violation) => violation.file === file && isSecret(violation));
+  return secrets.some(({ line }) => !line || lines.some(({ num }) => num === line)) ? [] : lines;
+}
+
+/** Más que esto ya no cabe bien en una conversación. */
+const MAX_VIOLATIONS = 200;
 
 const TEXTS = {
   es: {
@@ -42,5 +54,5 @@ export function buildStepAiPrompt(lang: Lang, root: string, stepTitle: string, v
   const rows = violations.slice(0, MAX_VIOLATIONS).map(({ file, line, rule, message, detail }) =>
     `- \`${file}${line ? `:${line}` : ''}\` [\`${rule}\`]: ${message}${detail ? ` (${detail})` : ''}`);
   const rest = violations.length - rows.length;
-  return [`${TEXTS[lang].step(root, stepTitle)}\n`, ...rows, ...(rest > 0 ? [`- ... (${rest} more)`] : [])].join('\n');
+  return [`${TEXTS[lang].step(root, stepTitle)}\n`, ...rows, ...(rest > 0 ? [`- … (+${rest})`] : [])].join('\n');
 }
