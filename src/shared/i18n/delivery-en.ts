@@ -181,6 +181,8 @@ export const deliveryEn: Record<keyof typeof deliveryEs, string> = {
   "verify.missingBuildTools": "{p0} could not start: the Android SDK or Java is missing on this computer",
   "verify.missingFlows": "no flows that walk through the app: add .maestro/ or a test:e2e script",
   "verify.missingMaestro": "there are flows in {p0}, but Maestro is not installed or no emulator is open",
+  "verify.missingVariable": "this computer lacks the {p1|variable|variables} {p0}",
+  "verify.ownFiles": "only because of Autopsia’s own files ({p0}): format them or ignore them in your linter",
   "verify.notInstalled": "{p0} could not run: install the project’s dependencies",
   "verify.skipped": "not attempted: fix what fails first",
   "verify.notNeeded": "does not apply to this project",

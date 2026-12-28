@@ -156,7 +156,9 @@ export type EngineResult<T> = { ok: true; value: T } | { ok: false; message: str
 
 export interface AutopsiaApi {
   readonly platform: string;
-  pickFolder(): Promise<string | null>;
+  /** El menú de la ventana habla el mismo idioma que la interfaz. */
+  useLanguage(lang: Lang): Promise<void>;
+  pickFolder(lang: Lang): Promise<string | null>;
   scan(root: string, lang: Lang): Promise<EngineResult<ScanResponse>>;
   /** Ejecuta tipos, lint, tests y compilación del proyecto. null si se canceló. */
   ready(root: string, lang: Lang): Promise<EngineResult<ReadyView | null>>;

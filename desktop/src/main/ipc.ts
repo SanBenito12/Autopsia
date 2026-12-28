@@ -11,6 +11,8 @@ export interface AppSession {
   window(): BrowserWindow | null;
   takePendingOpen(): string | null;
   watch(root: string | null): void;
+  /** Pone en ese idioma lo que no dibuja la interfaz, como el menú */
+  useLanguage(lang: Lang): void;
 }
 
 const CANCELED = { ok: true, value: null } as const;
@@ -36,10 +38,10 @@ function registerEngine({ engine, window }: AppSession): void {
   ipcMain.handle('updateBaseline', (_e, root: string) => engine.call('updateBaseline', root));
   ipcMain.handle('compare', async (_e, root: string, lang: Lang) => {
     const report = await pickPath(window(), {
-      title: 'Compare with a previous JSON report',
+      title: lang === 'es' ? 'Comparar con un reporte JSON anterior' : 'Compare with a previous JSON report',
       defaultPath: root,
       properties: ['openFile'],
-      filters: [{ name: 'Autopsia report', extensions: ['json'] }],
+      filters: [{ name: lang === 'es' ? 'Reporte de Autopsia' : 'Autopsia report', extensions: ['json'] }],
     });
     return report ? engine.call('compare', root, report, lang) : CANCELED;
   });
@@ -59,9 +61,10 @@ function registerExports({ engine, window }: AppSession): void {
   ipcMain.handle('exportJson', exportAs('json'));
 }
 
-function registerFiles({ window, takePendingOpen, watch }: AppSession): void {
-  ipcMain.handle('pickFolder', () => pickPath(window(), {
-    title: 'Open a project',
+function registerFiles({ window, takePendingOpen, watch, useLanguage }: AppSession): void {
+  ipcMain.handle('useLanguage', (_e, lang: Lang) => useLanguage(lang));
+  ipcMain.handle('pickFolder', (_e, lang: Lang) => pickPath(window(), {
+    title: lang === 'es' ? 'Abrir un proyecto' : 'Open a project',
     properties: ['openDirectory'],
   }));
   ipcMain.handle('openInEditor', (_e, root: string, file: string, line?: number) => openInEditor(root, file, line));

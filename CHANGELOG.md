@@ -40,6 +40,9 @@ Autopsia now answers one question: is this project ready for production?
 - Your stack is recognized in every folder declared in `pnpm-workspace.yaml` or `workspaces`.
 - A `<button type="button">` without `onClick` is reported even inside a form.
 - A call to a route that does not exist is no longer described as a wrong method, and the suggestion is the route that differs in one word.
+- Tests that cannot run because an environment variable is missing on your computer are *Not checked*, and the variable is named.
+- When your linter only complains about files written by Autopsia, `ready` says so.
+- The desktop app's menu follows the language you choose.
 - `progress` understands file paths in parentheses and ignores generated files and files of another project.
 - `--fix` scripts, test commands that pass without tests and files that could not be read no longer count as evidence.
 

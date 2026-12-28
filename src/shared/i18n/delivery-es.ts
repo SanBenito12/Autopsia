@@ -181,6 +181,8 @@ export const deliveryEs = {
   "verify.missingBuildTools": "{p0} no pudo empezar: falta Android SDK o Java en este equipo",
   "verify.missingFlows": "no hay flujos que recorran la app: añade .maestro/ o un script test:e2e",
   "verify.missingMaestro": "hay flujos en {p0}, pero Maestro no está instalado o no hay un emulador abierto",
+  "verify.missingVariable": "en este equipo {p1|falta la variable|faltan las variables} {p0}",
+  "verify.ownFiles": "solo por archivos de Autopsia ({p0}): dales formato o ignóralos en tu linter",
   "verify.notInstalled": "no se pudo ejecutar {p0}: instala las dependencias del proyecto",
   "verify.skipped": "no se intentó: arregla antes lo que falla",
   "verify.notNeeded": "no aplica a este proyecto",

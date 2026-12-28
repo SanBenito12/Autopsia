@@ -59,6 +59,36 @@ describe('autopsia verify', () => {
     expect(report.steps.find((s) => s.id === 'lint')?.detail).toContain('npm run lint');
   });
 
+  it('si lo único que falta es una variable de entorno, la nombra en vez de culpar al código', async () => {
+    const tests = async (...output: string[]) => {
+      scripts({ test: 'node test.js' });
+      write('test.js', `console.log(${JSON.stringify(output.join('\n'))}); process.exit(1);`);
+      const { status, detail } = (await verifyProject(root)).steps.find((s) => s.id === 'tests')!;
+      return [status, detail];
+    };
+    const absent = 'Error: TEST_DATABASE_URL es obligatoria (sin fallback a DATABASE_URL).';
+    expect(await tests(absent, ' Test Files  2 failed | 4 passed (6)', '      Tests  28 passed (28)')).toEqual(['missing', 'this computer lacks the variable TEST_DATABASE_URL']);
+    expect(await tests('Error: Missing API_TOKEN', 'Error: REDIS_URL is not defined')).toEqual(['missing', 'this computer lacks the variables API_TOKEN, REDIS_URL']);
+    // Con cualquier otro fallo de por medio, el proyecto falla.
+    expect((await tests(absent, 'AssertionError: expected 1 to be 2'))[0]).toBe('failed');
+    expect((await tests(absent, '      Tests  1 failed | 27 passed (28)'))[0]).toBe('failed');
+    expect((await tests(absent, 'TypeError: rows.map is not a function'))[0]).toBe('failed');
+    expect((await tests('Error: INVALID_STATE received'))[0]).toBe('failed');
+  });
+
+  it('si el linter solo se queja de los archivos de Autopsia, lo dice', async () => {
+    const lint = async (...files: string[]) => {
+      const output = files.map((file) => `${file} format ━━━\n\n  × File content differs\n   31 │ + "files": ["src/env.ts"]\n`).join('\n');
+      scripts({ lint: 'node lint.js', test: OK });
+      write('lint.js', `console.log(${JSON.stringify(output)}); process.exit(1);`);
+      const { status, detail } = (await verifyProject(root)).steps.find((s) => s.id === 'lint')!;
+      return [status, detail.includes('Autopsia')];
+    };
+    expect(await lint('autopsia.config.json', './autopsia-report.json')).toEqual(['failed', true]);
+    expect(await lint('autopsia.config.json', 'src/domain/a.ts:3:1')).toEqual(['failed', false]);
+    expect(await lint()).toEqual(['failed', false]);
+  });
+
   it('enseña la salida sin colores y dice el archivo aunque quede lejos del final', async () => {
     write('lint.js', "console.log('\\u001b[31msrc/a.ts format\\u001b[0m'); for (let i = 0; i < 40; i++) console.log('detalle ' + i + '\\n'); process.exit(1);");
     scripts({ typecheck: OK, lint: 'node lint.js', test: OK });

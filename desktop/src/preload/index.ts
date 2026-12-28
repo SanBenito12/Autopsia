@@ -5,6 +5,7 @@ const invoke = (channel: string) => (...args: unknown[]) => ipcRenderer.invoke(c
 
 const api: AutopsiaApi = {
   platform: process.platform,
+  useLanguage: invoke('useLanguage') as AutopsiaApi['useLanguage'],
   pickFolder: invoke('pickFolder') as AutopsiaApi['pickFolder'],
   scan: invoke('scan') as AutopsiaApi['scan'],
   ready: invoke('ready') as AutopsiaApi['ready'],

@@ -154,3 +154,11 @@ test('la lista de proyectos recuerda cómo quedó cada uno', async ({ folder, op
   await page.locator('.recent-open').click();
   await expect(page.locator('.verdict')).toHaveText('No está listo');
 });
+
+test('el menú de la ventana habla el idioma elegido', async ({ folder, open }) => {
+  const { app, page } = await open({ project: healthy(folder) });
+  const menu = () => app.evaluate(({ Menu }) => Menu.getApplicationMenu()!.items.map(({ label }) => label).slice(-5));
+  await expect.poll(menu).toEqual(['Archivo', 'Edición', 'Ver', 'Ventana', 'Ayuda']);
+  await page.getByRole('button', { name: 'English' }).click();
+  await expect.poll(menu).toEqual(['File', 'Edit', 'View', 'Window', 'Help']);
+});

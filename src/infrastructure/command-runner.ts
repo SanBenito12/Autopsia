@@ -3,8 +3,8 @@ import * as path from 'path';
 import { Command, CommandResult } from '../application/ports';
 
 const isWindows = process.platform === 'win32';
-/** Solo se enseñan las últimas líneas: no hace falta guardar toda la salida. */
-const MAX_OUTPUT = 20_000;
+/** Los colores ocupan mucho: con menos, se perdería el principio, que es donde se nombra el archivo. */
+const MAX_OUTPUT = 1_000_000;
 
 /** Detiene también lo que lanzó el script: su grupo de procesos o, en Windows, su árbol. */
 function stop(child: ChildProcess): void {

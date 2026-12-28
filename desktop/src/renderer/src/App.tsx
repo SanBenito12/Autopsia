@@ -66,8 +66,8 @@ function useActions(project: Project, { lang, t, toast, report }: AppContext, se
     open(target).catch(report);
   }, [open, report, setTab]);
   const pick = useCallback(() => {
-    api.pickFolder().then((folder) => { if (folder) openProject(folder); }).catch(report);
-  }, [openProject, report]);
+    api.pickFolder(lang).then((folder) => { if (folder) openProject(folder); }).catch(report);
+  }, [openProject, lang, report]);
   const rescan = useCallback(() => { if (root) runScan(root).catch(report); }, [root, runScan, report]);
   const switchWatch = useCallback(() => { toggleWatch().catch(report); }, [toggleWatch, report]);
   const exportAs = useCallback((kind: 'html' | 'json') => {
@@ -102,7 +102,8 @@ export function App() {
   useEffect(() => {
     savePreference('lang', lang);
     document.documentElement.lang = lang;
-  }, [lang]);
+    api.useLanguage(lang).catch(report);
+  }, [lang, report]);
   useFirstTour(data !== null && data.result.totalFiles > 0, t);
   useWatch(project, rescan, context);
 

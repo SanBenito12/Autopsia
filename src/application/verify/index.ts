@@ -6,6 +6,7 @@ import { MessageKey, t } from '../../shared/i18n';
 import { Command, Ports } from '../ports';
 import { ScanOutcome, scanProject } from '../scan';
 import { findProjectTools } from './commands';
+import { lackingHere, ownFilesAtFault } from './environment';
 import { releaseSteps } from './release';
 
 /**
@@ -93,9 +94,6 @@ function tellingLines(output: string): string {
   return (where ? [where, '…', ...last] : last).join('\n');
 }
 
-/** Falta el programa que ejecuta el script: las dependencias no están instaladas en este equipo. */
-const NOT_INSTALLED = /command not found|: not found\b|is not recognized as an internal/i;
-
 /** Ejecuta los comandos de un paso en orden y se detiene en el primero que falla. */
 async function runStep(ports: Ports, id: StepId, commands: Command[], where: { root: string; timeoutSeconds: number; signal?: AbortSignal }): Promise<VerifyStep> {
   const started = Date.now();
@@ -103,8 +101,11 @@ async function runStep(ports: Ports, id: StepId, commands: Command[], where: { r
   for (const command of commands) {
     const { code, timedOut, output } = await ports.runCommand(command, where.root, where.timeoutSeconds, where.signal);
     if (code === 0) continue;
-    if (NOT_INSTALLED.test(output)) return { id, status: 'missing', detail: t('verify.notInstalled', { p0: command.label }) };
-    const detail = timedOut ? t('verify.timeout', { p0: command.label, p1: where.timeoutSeconds }) : elapsed(command.label);
+    const lacking = lackingHere(output, command.label);
+    if (lacking) return { id, status: 'missing', detail: lacking };
+    const own = id === 'lint' ? ownFilesAtFault(output) : [];
+    const failure = own.length > 0 ? t('verify.ownFiles', { p0: own.join(', ') }) : elapsed(command.label);
+    const detail = timedOut ? t('verify.timeout', { p0: command.label, p1: where.timeoutSeconds }) : failure;
     return { id, status: 'failed', detail, output: tellingLines(output) };
   }
   const labels = [...new Set(commands.map((command) => command.label))].join(', ');
